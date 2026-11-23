@@ -47,10 +47,14 @@ run "menu" --headless --path . --quit-after 120
 if [ $rapido = 1 ]; then
 	run "partita personaggio $char" --headless --path . --quit-after 300 -- --autostart --char=$char
 else
-for c in 0 1 2 3 4 5; do
+for c in 0 1 2 3 4 5 6; do
 	run "partita personaggio $c" --headless --path . --quit-after 300 -- --autostart --char=$c
 done
 fi
+# mappe reali (world/mappe.gd): si caricano, hanno collisioni e i nemici trovano la strada
+for m in largo_adua; do
+	run "partita mappa $m" --headless --path . --quit-after 400 -- --autostart --mappa=$m --nosalva
+done
 if [ $rapido = 0 ]; then
 echo "3) test giocatore: rampa e telecamera"
 out=$(timeout 240 "$G" --headless --fixed-fps 60 --path . -s res://tools/test_player.gd 2>&1)

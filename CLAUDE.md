@@ -10,6 +10,10 @@ c'è la classifica con uccisioni e assist, e ogni partita finita va nello STORIC
 Eccezioni: le texture delle persone vere (Matteo, Broski) sono ritagli delle loro foto (`StanzaFPS/textures/persone/`),
 e una persona vera può avere un modello fatto in Blender (`StanzaFPS/modelli/<look>.glb`): se c'è, il gioco usa quello.
 ANTONINO e MARIPA sono scansioni 3D fatte col telefono (app KIRI, `persongg/<nome>/`), adattate da `tools/blender_scan.py`.
+MICHELINO è un modello 3D completo in `.glb` (`persongg/mikelino.glb`), adattato dallo stesso script (gambe comprese).
+**Mappe**: oltre all'ufficio c'è **LARGO ADUA** (Bari, lungomare), una zona vera in scala 1:1 (omino = persona vera).
+Altra eccezione al "tutto da codice": è costruita in Blender da `tools/blender_mappa.py` coi dati di OpenStreetMap
++ Overture e le foto di Street View (solo come riferimento), ed esportata in `StanzaFPS/mappe/<zona>/<zona>.glb`.
 
 Questa guida serve a chiunque modifichi il gioco (persone o IA). Lingua del progetto: **italiano**
 (commenti, testi a schermo, nomi dei file di dati).
@@ -24,6 +28,8 @@ MauroSlime/
 ├─ Godot/                  motore (Godot_v4.7.2-stable_win64.exe + _console.exe)
 ├─ ft/                     foto della stanza vera + planimetria.pdf (riferimento per room.gd)
 ├─ persongg/               foto delle persone vere (riferimento per data/looks.gd)
+├─ mappe/<zona>/           dati delle mappe reali: osm.json, overture_edifici.json, mappa.json, streetview/ (foto e
+│                          confronti render_NN / confronto_NN), insegne/ (texture disegnate), <zona>.blend, anteprime
 ├─ blender/                file .blend delle persone (da aprire e ritoccare in Blender) + texture cotte
 └─ StanzaFPS/              PROGETTO GODOT
    ├─ project.godot, main.tscn
@@ -38,6 +44,8 @@ MauroSlime/
    │  ├─ world/kit.gd           funzioni per costruire: box, cyl, sphere, quad, mat, emis, glass...
    │  ├─ world/textures.gd      texture procedurali (moquette, vista finestra, schermi...)
    │  ├─ world/world_setup.gd   ambiente/luce generale + mesh di navigazione dei nemici
+   │  ├─ world/mappe.gd         elenco delle MAPPE, mappa scelta, punti (comparsa, nemici, graffette, veicoli, bordo)
+   │  ├─ world/mappa_reale.gd   carica una mappa reale (.glb), collisioni per nome, muri invisibili, cielo e sole
    │  ├─ actors/player.gd       giocatore: movimento, telecamere 1ª/3ª persona, sparo
    │  ├─ actors/character_model.gd  omino a blocchi / persona con foto + animazioni (copricapi qui)
    │  ├─ actors/gun_models.gd   modelli delle armi (oggetti d'ufficio, ricostruiti dalle foto)
@@ -58,6 +66,7 @@ MauroSlime/
    │  ├─ ui/menu.gd             schede del menu iniziale
    │  └─ ui/menu_stage.gd       vetrina 3D del menu (omini + telecamera)
    ├─ modelli/                modelli .glb esportati da Blender (es. matteo.glb); li usa character_model.gd
+   ├─ mappe/<zona>/           mappa reale per il gioco: <zona>.glb + punti_gioco.json (li scrive blender_mappa.py --esporta)
    ├─ textures/persone/       ritagli delle foto di persongg/ (li crea tools/foto_personaggi.py)
    ├─ archivio_personaggi_cubetti/  vecchia versione a quadratini di Matteo e Broski
    └─ tools/
@@ -74,6 +83,10 @@ MauroSlime/
       ├─ blender_scan.py        scansione 3D del telefono (.obj) -> persona del gioco (modelli/<look>.glb), gambe e scarpe inventate
       ├─ blender_testa.py       testa anatomica (naso, orbite, labbra, mento, orecchie) misurata sulla foto frontale
       ├─ foto_personaggi.py     ritaglia le foto di persongg/ in textures/persone/ (Python + Pillow + numpy)
+      ├─ mappa_osm.py           dati OSM (+ Overture) di una zona -> mappe/<zona>/mappa.json in metri locali
+      ├─ mappa_insegne.py       disegna da zero insegne, serrande, graffiti, pietra, mattoni (mappe/<zona>/insegne/)
+      ├─ blender_mappa.py       costruisce la zona in Blender, anteprime, viste uguali alle foto; --esporta = .glb per il gioco
+      ├─ mappa_confronti.py     foto Street View e render affiancati (mappe/<zona>/confronti.png)
       ├─ primo_piano.sh         primi piani di Matteo e Broski -> tools/shots/primi_piani.png
       └─ shots/                 screenshot generati da check.sh --shots
 ```
@@ -113,7 +126,7 @@ MauroSlime/
 | Aggiungere una persona vera con le foto | `tools/foto_personaggi.py` + `data/looks.gd` + `data/characters.gd` | foto in `persongg/<nome>/`, rettangoli di ritaglio in `CROPS`, `python tools/foto_personaggi.py --prova`; poi copia un blocco di LOOKS (forme ad anelli) e metti `"look": "nome"` nel personaggio |
 | Correggere un ritaglio di foto (faccia storta, sfondo che si vede) | `tools/foto_personaggi.py` | cambia il rettangolo in `CROPS`, rilancia lo script, poi `bash tools/primo_piano.sh` e guarda `tools/shots/primi_piani.png` |
 | Modello Blender di una persona vera | `tools/blender_persona.py` | `blender.exe -b --factory-startup --python tools/blender_persona.py -- --look=matteo --render`; ritocchi in `blender/<look>.blend`, poi esporta glTF in `modelli/<look>.glb` (pezzi `GambaSX GambaDX Busto Testa Braccia`). Per tornare al modello da codice cancella il `.glb`. Testa realistica: punti della faccia (occhi, naso, bocca, sagoma) in `FIT` di `tools/blender_testa.py`; chi non è in `FIT` usa la vecchia testa a uovo. Primo piano: aggiungi `--testa` → `blender/<look>_primo_piano.png` |
-| Persona da SCANSIONE 3D del telefono (es. Antonino, app KIRI: .obj + .jpg) | `tools/blender_scan.py` | `blender.exe -b --factory-startup --python tools/blender_scan.py -- --look=antonino --render --testa`; misure in `SCANS` (raddrizzare, collo, braccia, scala, gambe/scarpe inventate, triangoli e texture). `--punti` colora i pezzi per controllare i tagli, `--busto` primo piano di busto e braccia. Vestiti larghi con le maniche fuse al busto (Maripa): `code_arms` fa le braccia da codice e `side_trim` toglie i lembi rimasti. Le zone non viste dal telefono diventano materiali a tinta unita (maglia, pantaloni, pelle). Poi `"look": "nome"` nel personaggio (senza voce in looks.gd). Texture esportata in WebP: Godot non legge i JPEG scritti da Blender 5.3 |
+| Persona da SCANSIONE 3D del telefono (es. Antonino, app KIRI: .obj + .jpg) | `tools/blender_scan.py` | `blender.exe -b --factory-startup --python tools/blender_scan.py -- --look=antonino --render --testa`; misure in `SCANS` (raddrizzare, collo, braccia, scala, gambe/scarpe inventate, triangoli e texture). `--punti` colora i pezzi per controllare i tagli, `--busto` primo piano di busto e braccia. Vestiti larghi con le maniche fuse al busto (Maripa): `code_arms` fa le braccia da codice e `side_trim` toglie i lembi rimasti. Le zone non viste dal telefono diventano materiali a tinta unita (maglia, pantaloni, pelle). Poi `"look": "nome"` nel personaggio (senza voce in looks.gd). Texture esportata in WebP: Godot non legge i JPEG scritti da Blender 5.3. Modello `.glb` già completo (es. Michelino): in `SCANS` metti `"glb"` al posto di `"obj"` e `"keep_legs": True` (tiene le sue gambe invece di inventarle) |
 | Versione Minecraft (a cubi) di una persona vera | `data/looks_minecraft.gd` | disegni a quadratini e blocchi; nel menu il pulsante ASPETTO (tasto T) sceglie BLENDER o MINECRAFT; da riga di comando `--minecraft` |
 | Nuovo copricapo | `actors/character_model.gd` | nuovo caso nel `match` di `"hat"` in `setup()` |
 | Nuova arma (aspetto) | `actors/gun_models.gd` | nuovo caso nel `match kind`; lascia il nodo `Muzzle`; `red_dot = false` per gli oggetti d'ufficio (niente mirino) |
@@ -146,6 +159,8 @@ MauroSlime/
 | Testi e grafica di HUD e menu | `ui/hud.gd`, `ui/menu.gd` | |
 | Posizione degli omini e della telecamera nel menu | `ui/menu_stage.gd` | costanti in cima (metri reali) |
 | Vetrina del menu: buio, fari, piatti girevoli (omino e arma) | `ui/menu_stage.gd` | costanti in cima: `ROOM_DIM`/`AMBIENT_DIM` (quanto è buio), `PLATE_*`, `GUN_*`, `SPOT_*` (fari), `SPIN`/`KICK` (giro del piatto e giro in più quando scegli) |
+| Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST`; nel menu pulsante MAPPA (tasto N), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
+| Cambiare la mappa reale (Largo Adua) | `tools/blender_mappa.py` (+ `mappa_insegne.py`) | in Blender, poi `blender.exe -b --factory-startup --python tools/blender_mappa.py -- --zona=largo_adua --esporta` e `python tools/mappa_confronti.py ../mappe/largo_adua` per i confronti con le foto. Palazzi rifatti dalle foto: sezione `palazzi SPECIALI` (es. `ANGOLO_CA`, Piccolo Bar / Josa). Area giocabile: `BORDO`. Cosa è solido nel gioco: `SOLIDI` in `world/mappa_reale.gd` (per nome dell'oggetto) |
 | Logo del gioco | `textures/logo_mauro_of_duty.png` + `ui/menu.gd` (`_build_logo`) | il gioco si chiama **Mauro of Duty**; `config/name` in project.godot resta "MauroSlime FPS" apposta (da lì Godot sceglie la cartella dei salvataggi); il titolo della finestra lo mette `main.gd` |
 
 **Se cambi la stanza**, controlla anche: `ENEMY_SPAWNS`, `PLAYER_SPAWN`, `CAR_SPOT` e `PLANE_SPOT` (non dentro i mobili),

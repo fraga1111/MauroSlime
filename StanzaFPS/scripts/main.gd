@@ -11,6 +11,8 @@ const Config := preload("res://scripts/config.gd")
 const InputSetup := preload("res://scripts/game/input_setup.gd")
 const WorldSetup := preload("res://scripts/world/world_setup.gd")
 const Room := preload("res://scripts/world/room.gd")
+const Mappe := preload("res://scripts/world/mappe.gd")
+const MappaReale := preload("res://scripts/world/mappa_reale.gd")
 const Characters := preload("res://scripts/data/characters.gd")
 const Player := preload("res://scripts/actors/player.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
@@ -36,6 +38,9 @@ var munizioni: Munizioni          # scatole di graffette a terra
 var ondate: Ondate                # partita offline: ondate di nemici
 var nemici := true                # false = partita offline senza nemici (test automatici, --nonemici)
 var _nav: NavigationRegion3D      # dove possono camminare i nemici (calcolata all'inizio della partita)
+var _stanza: Node3D               # mappa su cui si cammina (dentro _nav): l'ufficio o una mappa reale
+var _soffitto: Node3D             # soffitto e luci dell'ufficio (via quando si gioca in un'altra mappa)
+var _mappa_caricata := "ufficio"  # mappa costruita adesso (il menu si vede sempre nell'ufficio)
 var player_index := 0            # personaggio scelto (serve alle ondate)
 var _pending := []               # client: partita da avviare quando il collegamento riesce
 var punteggi: Punteggi            # danni, punti, uccisioni e assist di ognuno (classifica)
@@ -77,7 +82,11 @@ func _ready() -> void:
 	var room := Node3D.new()                 # stanza e mobili (tutto ciò che ha una collisione)
 	room.name = "Stanza"
 	_nav.add_child(room)
-	Room.new().build(room, self)
+	_stanza = room
+	_soffitto = Node3D.new()
+	_soffitto.name = "Soffitto"
+	add_child(_soffitto)
+	Room.new().build(room, _soffitto)
 
 	rete = Rete.new()
 	rete.name = "Rete"
@@ -85,6 +94,7 @@ func _ready() -> void:
 	rete.joined.connect(_on_joined)
 	rete.join_failed.connect(_on_join_failed)
 	rete.host_closed.connect(_on_host_closed)
+	rete.mappa_known.connect(_on_mappa_known)
 	rete.coop_known.connect(func() -> void:
 		if player and ondate == null and nemici:
 			_start_waves(player_index))
@@ -127,7 +137,8 @@ func show_menu() -> void:
 # ---------------------------------------------------------------- multiplayer
 
 func _net_info(index: int, weapon: int, stile: String, player_name: String) -> Dictionary:
-	return {"name": player_name, "char": index, "weapon": weapon, "stile": stile, "ver": Rete.version()}
+	return {"name": player_name, "char": index, "weapon": weapon, "stile": stile, "ver": Rete.version(),
+			"mappa": Mappe.scelta}
 
 
 ## OSPITA: apre la partita su questo computer e ci entra subito.
@@ -183,6 +194,11 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 	var data: Dictionary = Characters.LIST[index].duplicate()
 	if stile != "":
 		data["stile"] = stile              # persone vere: "blender" o "minecraft" (scelto nel menu)
+	# la mappa la sceglie chi gioca offline o chi ospita; chi si unisce aspetta che glielo dica chi ospita
+	if not rete.online or rete.is_host:
+		_carica_mappa(Mappe.scelta)
+	else:
+		Mappe.scelta = _mappa_caricata
 	_spawn_vehicles()
 	if not rete.online:
 		# offline: il nome del menu serve alla classifica e allo storico
@@ -193,12 +209,7 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 	player = Player.new()
 	player.char_data = data
 	player.start_weapon = clampi(weapon, 0, Player.Weapons.LIST.size() - 1)
-	player.position = Room.PLAYER_SPAWN * Config.S
-	if rete.online:
-		# ogni giocatore compare un po' più in là, così non nascono uno dentro l'altro
-		var slot := 0 if rete.is_host else 1 + multiplayer.get_unique_id() % 4
-		var side := [0.0, 1.0, -1.0, 2.0, -2.0][slot] as float
-		player.position += Vector3(side * Config.SPAWN_SPREAD, 0, 0)
+	player.position = _my_spawn()
 	add_child(player)
 
 	hud = Hud.new()
@@ -232,7 +243,7 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 func _start_waves(index: int) -> void:
 	var leader := not rete.online or rete.is_host       # chi comanda i nemici (offline o chi ospita)
 	if leader:
-		WorldSetup.bake_navigation(_nav)
+		WorldSetup.bake_navigation(_nav, Mappe.nav_aabb())
 	ondate = Ondate.new()
 	ondate.name = "Ondate"
 	ondate.net = rete.online
@@ -335,14 +346,58 @@ func _spawn_vehicles() -> void:
 		return
 	macchinina = Macchinina.new()
 	macchinina.name = "Macchinina"
-	macchinina.position = Room.CAR_SPOT * Config.S
-	macchinina.rotation.y = deg_to_rad(Room.CAR_YAW)
+	macchinina.position = Mappe.car_spot()
+	macchinina.rotation.y = deg_to_rad(Mappe.car_yaw())
 	add_child(macchinina)
 	aeroplanino = Aeroplanino.new()
 	aeroplanino.name = "Aeroplanino"
-	aeroplanino.position = Room.PLANE_SPOT * Config.S
-	aeroplanino.rotation.y = deg_to_rad(Room.PLANE_YAW)
+	aeroplanino.position = Mappe.plane_spot()
+	aeroplanino.rotation.y = deg_to_rad(Mappe.plane_yaw())
 	add_child(aeroplanino)
+
+
+## Punto dove compare questo giocatore: in multiplayer ognuno un po' più in là, così non nascono uno dentro l'altro.
+func _my_spawn() -> Vector3:
+	var p := Mappe.player_spawn()
+	if rete.online:
+		var slot := 0 if rete.is_host else 1 + multiplayer.get_unique_id() % 4
+		var side := [0.0, 1.0, -1.0, 2.0, -2.0][slot] as float
+		p += Vector3(side * Config.SPAWN_SPREAD, 0, 0)
+	return p
+
+
+## Cambia la mappa su cui si gioca (world/mappe.gd). L'ufficio c'è già (si vede dietro il menu):
+## per una mappa reale si toglie l'ufficio e si carica il .glb (world/mappa_reale.gd).
+func _carica_mappa(id: String) -> void:
+	if id == _mappa_caricata or not Mappe.esiste(id):
+		return
+	if id == "ufficio":
+		return                     # dall'ufficio si parte sempre: per tornarci si ricarica la scena (menu)
+	for c in _stanza.get_children():
+		c.free()
+	for c in _soffitto.get_children():
+		c.free()
+	Mappe.scelta = id
+	MappaReale.build(id, _stanza, self)
+	_mappa_caricata = id
+
+
+## Chi si unisce: chi ospita ha detto su che mappa si gioca. Se non è questa, la carico e mi sposto lì.
+func _on_mappa_known(id: String) -> void:
+	if id == _mappa_caricata or not Mappe.esiste(id):
+		if not Mappe.esiste(id) and hud:
+			hud.show_message("Chi ospita gioca su una mappa che non hai (%s):\naggiorna il gioco!" % id, 5.0)
+		return
+	_carica_mappa(id)
+	if is_instance_valid(player):
+		player.place(_my_spawn(), 0.0)
+	if macchinina:
+		macchinina.position = Mappe.car_spot()
+		macchinina.rotation.y = deg_to_rad(Mappe.car_yaw())
+		aeroplanino.position = Mappe.plane_spot()
+		aeroplanino.rotation.y = deg_to_rad(Mappe.plane_yaw())
+	if hud:
+		hud.show_message("Mappa: %s" % Mappe.nome(id), 3.0)
 
 
 func _process(delta: float) -> void:
@@ -428,6 +483,8 @@ func _parse_debug_args() -> void:
 			_bench = 10.0 if a == "--fps" else float(a.substr(6))
 		elif a == "--pvp":
 			_auto_coop = false
+		elif a.begins_with("--mappa="):
+			Mappe.scelta = a.substr(8)
 		elif a == "--nonemici":
 			nemici = false
 		elif a == "--autostart":

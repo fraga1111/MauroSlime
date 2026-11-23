@@ -8,7 +8,7 @@ extends Node3D
 signal picked(text: String)
 
 const Config := preload("res://scripts/config.gd")
-const Room := preload("res://scripts/world/room.gd")
+const Mappe := preload("res://scripts/world/mappe.gd")
 
 ## Il giocatore locale (actors/player.gd), impostato da main.gd quando la partita parte
 var player: Node = null
@@ -66,10 +66,10 @@ func _physics_process(delta: float) -> void:
 
 ## Punto di comparsa libero (niente scatole già lì), oppure Vector3.INF se sono tutti occupati.
 func _free_spot() -> Vector3:
-	var spots: Array = Room.PICKUP_SPOTS.duplicate()
+	var spots: Array = Mappe.pickup_spots()
 	spots.shuffle()
 	for s in spots:
-		var p: Vector3 = s * Config.S
+		var p: Vector3 = s
 		var busy := false
 		for b in _boxes.values():
 			if (b as Node3D).global_position.distance_to(p) < 1.0:

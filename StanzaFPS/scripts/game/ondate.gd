@@ -20,7 +20,7 @@ signal enemies_changed(left: int)
 signal all_down(wave: int, score: int)        # co-op: tutti i giocatori a terra, partita finita
 
 const Config := preload("res://scripts/config.gd")
-const Room := preload("res://scripts/world/room.gd")
+const Mappe := preload("res://scripts/world/mappe.gd")
 const Characters := preload("res://scripts/data/characters.gd")
 const Weapons := preload("res://scripts/data/weapons.gd")
 const Nemico := preload("res://scripts/actors/nemico.gd")
@@ -210,21 +210,21 @@ func _pick_char() -> int:
 	return int(free[randi() % free.size()])
 
 
-## Punto di comparsa a caso tra quelli di room.gd, lontano da tutti i giocatori.
+## Punto di comparsa a caso tra quelli della mappa (world/mappe.gd), lontano da tutti i giocatori.
 func _pick_spawn() -> Vector3:
-	var spawns := Room.ENEMY_SPAWNS.duplicate()
+	var spawns := Mappe.enemy_spawns()
 	spawns.shuffle()
-	var pos: Vector3 = spawns[0] * Config.S
+	var pos: Vector3 = spawns[0]
 	var ts := targets()
 	for p in spawns:
-		var candidate: Vector3 = p * Config.S
+		var candidate: Vector3 = p
 		var near := false
 		for t in ts:
 			if candidate.distance_to(t.global_position) < Config.WAVE_MIN_SPAWN_DIST:
 				near = true
 		if near:
 			continue
-		if p.y > 0.5 and wave < Config.WAVE_DESK_FROM:
+		if Mappe.spawn_alto(p) and wave < Config.WAVE_DESK_FROM:
 			continue
 		pos = candidate
 		break

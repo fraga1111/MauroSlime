@@ -22,6 +22,7 @@ signal joined                                 # client: collegato all'host, si p
 signal join_failed(text: String)
 signal host_closed
 signal coop_known                             # client: chi ospita ha detto che la partita è in CO-OP
+signal mappa_known(id: String)                # client: chi ospita ha detto su che mappa si gioca (world/mappe.gd)
 
 const Config := preload("res://scripts/config.gd")
 const Avatar := preload("res://scripts/actors/avatar.gd")
@@ -204,6 +205,8 @@ Aggiornate tutti e due!" % [
 	av.hit.connect(_on_avatar_hit)
 	get_parent().add_child(av)
 	_avatars[id] = av
+	if id == 1 and info.has("mappa"):
+		mappa_known.emit(String(info["mappa"]))
 	if id == 1 and bool(info.get("coop", false)) and not coop:
 		coop = true
 		coop_known.emit()

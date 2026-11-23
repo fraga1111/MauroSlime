@@ -9,8 +9,9 @@ extends CanvasLayer
 ## TUTTI CONTRO TUTTI = ci si spara tra amici.
 ## Le partite aperte sulla rete compaiono da sole come pulsanti "ENTRA" (le annuncia game/rete.gd);
 ## nome e ultimo IP vengono salvati (user://multiplayer.cfg) e ritrovati alla prossima apertura.
+## Il pulsante MAPPA (tasto N) sceglie dove si gioca: l'ufficio o una zona vera (world/mappe.gd).
 ## Tasti: numeri o frecce sx/dx = personaggio, Q/E o frecce su/giu = arma, T = aspetto, M = multiplayer,
-## H = storico, Invio per giocare.
+## N = mappa, H = storico, Invio per giocare.
 
 signal selected(index: int)
 signal weapon_selected(weapon: int)
@@ -24,6 +25,7 @@ const Weapons := preload("res://scripts/data/weapons.gd")
 const Rete := preload("res://scripts/game/rete.gd")
 const LooksMinecraft := preload("res://scripts/data/looks_minecraft.gd")
 const Storico := preload("res://scripts/game/storico.gd")
+const Mappe := preload("res://scripts/world/mappe.gd")
 
 var index := 0
 var weapon := 0
@@ -44,6 +46,7 @@ static var last_name := ""
 static var last_ip := ""
 static var coop := true           # modo della partita che ospiti: CO-OP (ondate) o TUTTI CONTRO TUTTI
 var _mode_btn: Button
+var _map_btn: Button
 const SAVE := "user://multiplayer.cfg"
 var _mp_overlay: ColorRect        # velo + pannello MULTIPLAYER al centro (nascosto finché non lo apri)
 var _mp_btn: Button
@@ -117,6 +120,9 @@ func _ready() -> void:
 	_play_btn.pressed.connect(_play)
 	_style_btn = _button(row, Vector2(330, 54))
 	_style_btn.pressed.connect(toggle_style)
+	_map_btn = _button(row, Vector2(330, 54))
+	_map_btn.add_theme_font_size_override("font_size", 19)
+	_map_btn.pressed.connect(next_map)
 	_mp_btn = _button(row, Vector2(300, 54))
 	_mp_btn.add_theme_font_size_override("font_size", 19)
 	_mp_btn.pressed.connect(toggle_multiplayer)
@@ -461,6 +467,9 @@ func _load_settings() -> void:
 	if last_ip == "":
 		last_ip = String(cf.get_value("rete", "ip", ""))
 	coop = bool(cf.get_value("rete", "coop", coop))
+	var m := String(cf.get_value("gioco", "mappa", Mappe.scelta))
+	if Mappe.esiste(m) and not "--mappa=" in " ".join(OS.get_cmdline_user_args()):
+		Mappe.scelta = m
 
 
 func _save_settings() -> void:
@@ -468,6 +477,7 @@ func _save_settings() -> void:
 	cf.set_value("rete", "nome", last_name)
 	cf.set_value("rete", "ip", last_ip)
 	cf.set_value("rete", "coop", coop)
+	cf.set_value("gioco", "mappa", Mappe.scelta)
 	cf.save(SAVE)
 
 
@@ -569,6 +579,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			select((index + 1) % n)
 		KEY_T:
 			toggle_style()
+		KEY_N:
+			next_map()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			_play()
 		_:
@@ -604,6 +616,17 @@ func toggle_style() -> void:
 	style_changed.emit(index, style_of(index))
 
 
+## MAPPA (tasto N): la prossima della lista di world/mappe.gd.
+func next_map() -> void:
+	var i := 0
+	for k in Mappe.LIST.size():
+		if Mappe.LIST[k]["id"] == Mappe.scelta:
+			i = k
+	Mappe.scelta = String(Mappe.LIST[(i + 1) % Mappe.LIST.size()]["id"])
+	_save_settings()
+	_refresh()
+
+
 func _play() -> void:
 	_player_name()                    # il nome serve anche offline (classifica e storico)
 	_save_settings()
@@ -632,6 +655,9 @@ func _refresh() -> void:
 	_style_btn.text = "ASPETTO:  %s  (T)" % st.to_upper()
 	_style_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 2, dark))
 	_style_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 3, acc.darkened(0.6)))
+	_map_btn.text = "MAPPA:  %s  (N)" % Mappe.nome(Mappe.scelta)
+	_map_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 2, dark))
+	_map_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 3, acc.darkened(0.6)))
 	_play_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 3, acc.darkened(0.55)))
 	_play_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 4, acc.darkened(0.4)))
 	_play_btn.add_theme_stylebox_override("pressed", _style(acc, 1.0, 4, acc.darkened(0.3)))

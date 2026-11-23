@@ -9,7 +9,7 @@ extends Node3D
 signal taken(weapon: int, dropped: String)
 
 const Config := preload("res://scripts/config.gd")
-const Room := preload("res://scripts/world/room.gd")
+const Mappe := preload("res://scripts/world/mappe.gd")
 const Weapons := preload("res://scripts/data/weapons.gd")
 const GunModels := preload("res://scripts/actors/gun_models.gd")
 
@@ -60,9 +60,9 @@ static func pick_spot(p: Node3D) -> Vector3:
 		q.transform = Transform3D(Basis(), floor_p + Vector3(0, 0.7, 0))
 		if space.intersect_shape(q, 1).is_empty():
 			return floor_p
-	var best: Vector3 = Room.PLAYER_SPAWN * Config.S
-	for s in Room.PICKUP_SPOTS:
-		var c: Vector3 = s * Config.S
+	var best: Vector3 = Mappe.player_spawn()
+	for s in Mappe.pickup_spots():
+		var c: Vector3 = s
 		if c.distance_to(p.global_position) < best.distance_to(p.global_position):
 			best = c
 	return best + Vector3(0, 0.02, 0)

@@ -21,7 +21,8 @@ static func add_environment(parent: Node) -> void:
 
 ## Calcola dove possono camminare i nemici, partendo dalle collisioni dei figli di "nav".
 ## Pendenze oltre agent_max_slope e gradini oltre agent_max_climb (metri di gioco) non sono percorribili.
-static func bake_navigation(nav: NavigationRegion3D) -> void:
+## aabb: solo questa zona (mappe reali: l'area giocabile, così non si calcola tutta la città).
+static func bake_navigation(nav: NavigationRegion3D, aabb := AABB()) -> void:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = Config.LAYER_WORLD
@@ -31,5 +32,7 @@ static func bake_navigation(nav: NavigationRegion3D) -> void:
 	nm.agent_height = 1.5
 	nm.agent_max_climb = 0.5
 	nm.agent_max_slope = 40.0
+	if aabb.size != Vector3.ZERO:
+		nm.filter_baking_aabb = aabb
 	nav.navigation_mesh = nm
 	nav.bake_navigation_mesh(false)

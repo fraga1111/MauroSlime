@@ -101,6 +101,38 @@ SCANS = {
         "tris": {"Testa": 14000, "Busto": 8000, "Braccia": 5000},
         "tex": 2048,
     },
+    # MICHELINO: modello GLB COMPLETO (generato da una foto, persongg/mikelino.glb), gambe comprese.
+    # Giacca di pelle bordeaux, catena d'oro, pantaloni rossi con risvolti bianchi, borsa nera sulla spalla destra.
+    # "glb" al posto di "obj": la texture è quella del materiale; "keep_legs": le gambe sono quelle del modello.
+    "mikelino": {
+        "glb": "persongg/mikelino.glb",
+        "move": (0.0, 0.0), "yaw": 180.0, "center": (-0.04, 0.0),
+        "k": 0.9, "hip": -0.05,
+        "cut": -0.12,
+        "keep_legs": True, "leg_top": -0.10,     # sotto leg_top: gamba destra (x > 0) e sinistra (x < 0)
+        "neck_front": 0.69, "neck_back": 0.73, "head_rot": (0.0, 0.0, 0.0),
+        # braccio destro: tiene la cinghia della borsa davanti al petto (va su dal gomito al pugno)
+        "arm_r": [(0.25, 0.0, 0.62), (0.29, -0.03, 0.45), (0.30, -0.03, 0.32), (0.24, 0.08, 0.40),
+                  (0.15, 0.20, 0.52)],
+        "arm_l": [(-0.31, 0.0, 0.60), (-0.35, 0.0, 0.40), (-0.36, 0.0, 0.25), (-0.35, 0.04, 0.08),
+                  (-0.32, 0.08, -0.10)],
+        "joints": {"arm_r": ((0.30, -0.03, 0.32), (0.15, 0.20, 0.52)),     # gomito e pugno (se non scendono)
+                   "arm_l": ((-0.36, 0.0, 0.25), (-0.32, 0.08, -0.10))},
+        "front_y": {"arm_r": 0.12},      # davanti al petto (y più grande) il braccio vale anche dentro il busto
+        "arm_radius_of": {"arm_r": 0.075},       # braccio destro più stretto: non prende la borsa
+        "arm_radius": 0.09, "elbow_z": 0.25, "hand_z": -0.10, "pocket_shrink": 1.0,
+        "torso_half": (0.22, 0.22),
+        "armpit": 0.45,
+        "hip_half": 0.7,
+        "hem": -0.02,
+        "flatten": False,                # niente zone "non viste": il modello è tutto colorato
+        "maglia_sat": 1.0,
+        "colori": {"pelle": (0.66, 0.46, 0.34)},   # mani: dalla faccia prenderebbe il colore della barba
+        "code_arms": {"shoulder": 0.075, "elbow": 0.065, "cuff": 0.056, "hand": 0.04},
+        "leg_x": 0.135,
+        "tris": {"Testa": 12000, "Busto": 10000, "Braccia": 3000, "Gambe": 4000},
+        "tex": 2048,
+    },
 }
 SC = SCANS[LOOK]
 
@@ -122,15 +154,34 @@ def smoothstep(e0, e1, x):
 # ------------------------------------------------------------------ scansione
 def load_scan():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    path = os.path.join(ROOT, SC["obj"])
-    bpy.ops.wm.obj_import(filepath=path)
+    if "glb" in SC:
+        # modello glTF: la texture è l'immagine collegata al colore base del materiale
+        bpy.ops.import_scene.gltf(filepath=os.path.join(ROOT, SC["glb"]), merge_vertices=True)
+    else:
+        path = os.path.join(ROOT, SC["obj"])
+        bpy.ops.wm.obj_import(filepath=path)
     obs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     bpy.context.view_layer.update()
     ob = obs[0]
     ob.data.transform(ob.matrix_world)
+    ob.parent = None
     ob.matrix_world = Matrix()
+    for o in list(bpy.context.scene.objects):
+        if o.type != "MESH":
+            bpy.data.objects.remove(o)
     # texture
-    img = bpy.data.images.load(os.path.join(os.path.dirname(path), "3DModel.jpg"))
+    if "glb" in SC:
+        img = next(n.image for n in ob.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE" and
+                   any(l.to_socket.name == "Base Color" for l in n.outputs["Color"].links))
+    else:
+        img = bpy.data.images.load(os.path.join(os.path.dirname(path), "3DModel.jpg"))
+    if "glb" in SC:
+        # i modelli glTF sono spezzati lungo le cuciture della texture: salda i vertici doppi
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        bm.to_mesh(ob.data)
+        bm.free()
     # tieni solo il pezzo più grande (via i frammenti volanti)
     bpy.context.view_layer.objects.active = ob
     ob.select_set(True)
@@ -140,8 +191,19 @@ def load_scan():
     bpy.ops.object.mode_set(mode="OBJECT")
     parts = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     parts.sort(key=lambda o: len(o.data.polygons), reverse=True)
+    print("pezzi staccati:", [len(o.data.polygons) for o in parts[:12]])
+    keep = SC.get("keep_parts", 0)      # tieni anche i pezzi con almeno questa frazione delle facce del più grande
+    big = len(parts[0].data.polygons)
     for o in parts[1:]:
-        bpy.data.objects.remove(o)
+        if not keep or len(o.data.polygons) < keep * big:
+            bpy.data.objects.remove(o)
+    parts = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if len(parts) > 1:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in parts:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = parts[0]
+        bpy.ops.object.join()
     ob = parts[0]
     # raddrizza: sposta, ruota, centra (resta in unità della scansione)
     mx, my = SC["move"]
@@ -212,9 +274,16 @@ def classify(ob):
         outside = C[:, 0] * side > th
         # alla spalla: piano inclinato (dall'ascella in su il taglio si sposta verso fuori)
         sh = (C[:, 2] < pts[0][2] - 0.02) | (C[:, 0] * side > th + (C[:, 2] - SC["armpit"]) * 0.25)
-        rad = np.where(C[:, 2] < SC["hem"], SC["arm_radius"] * SC["pocket_shrink"], SC["arm_radius"])   # vicino alle tasche
-        m = (d < rad) & outside & sh & (lab == 0)
+        r0 = SC.get("arm_radius_of", {}).get(key, SC["arm_radius"])     # raggio diverso per un braccio
+        rad = np.where(C[:, 2] < SC["hem"], r0 * SC["pocket_shrink"], r0)   # vicino alle tasche
+        front = C[:, 1] > SC.get("front_y", {}).get(key, 9.0)     # davanti al petto (pugno sul petto)
+        m = (d < rad) & (outside | front) & sh & (lab == 0)
         lab[m] = li
+    if SC.get("keep_legs"):
+        # gambe del modello: 4 destra (x > 0), 5 sinistra
+        low = (C[:, 2] < SC["leg_top"]) & (lab == 0)
+        lab[low & (C[:, 0] >= 0)] = 4
+        lab[low & (C[:, 0] < 0)] = 5
     lab[(C[:, 2] < SC["cut"]) & (lab == 0)] = -1
     # lembi di manica rimasti sui fianchi (cardigan largo): via tutto quello che è più in fuori di side_trim
     if "side_trim" in SC:
@@ -324,6 +393,10 @@ def flatten_hidden(ob, lab, pix):
     # colore dei pantaloni della scansione: le gambe inventate saranno uguali
     SC.setdefault("pants", colors["pantaloni"])
     print("colore pantaloni preso dalla scansione:", ["%.2f" % c for c in SC["pants"]])
+    for k, c in SC.get("colori", {}).items():
+        colors[k] = c
+    if not SC.get("flatten", True):
+        return colors
     to_set = {k: np.zeros(len(lab), bool) for k in sel}
     th = min(SC["torso_half"])
     near_arm = np.zeros(len(lab), bool)
@@ -362,8 +435,9 @@ def rot_between(a, b):
     return np.array(Vector(a).normalized().rotation_difference(Vector(b).normalized()).to_matrix())
 
 
-def arm_joints(pts, hand_target, pole):
+def arm_joints(pts, hand_target, pole, key=None):
     """Spalla, gomito e polso della scansione (S, E, H) e nuovi gomito e mano (E2, T) per la posa di mira."""
+    jo = SC.get("joints", {}).get(key)
     pts = to_game(np.array(centered(pts)))
     S = pts[0]
     ez = 0.85 + (SC["elbow_z"] - SC["hip"]) * SC["k"]
@@ -376,6 +450,8 @@ def arm_joints(pts, hand_target, pole):
                 return a + (b - a) * t
         return pts[-1]
     E, H = at_z(ez), at_z(hz)
+    if jo:                                            # gomito e pugno dati a mano (braccio che risale)
+        E, H = to_game(np.array(centered(jo)))
     Lu, Lf = np.linalg.norm(E - S), np.linalg.norm(H - E)
     T = np.array(hand_target, float)
     d = np.linalg.norm(T - S)
@@ -411,6 +487,8 @@ def fix_texture(img, head):
     if img.size[0] != size:
         img.scale(size, size)
     w, h = img.size
+    if "hair_top_z" not in SC:                       # niente cima bianca da ricolorare
+        return save_texture(img)
     pix = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
     # facce in cima alla testa: maschera nella texture
     me = head.data
@@ -463,6 +541,10 @@ def fix_texture(img, head):
     rgb[pale] = fill[pale] * grain[pale][:, None]
     pix[..., :3] = rgb
     img.pixels.foreach_set(pix.ravel())
+    save_texture(img)
+
+
+def save_texture(img):
     img.name = "%s_scansione" % LOOK
     img.filepath_raw = os.path.join(OUT_BLEND, "%s_scansione.jpg" % LOOK)
     img.file_format = "JPEG"
@@ -640,7 +722,10 @@ def build():
     for m in mats:
         ob.data.materials.append(m)
     hem_g = 0.85 + (SC["hem"] - SC["hip"]) * SC["k"]
-    pieces = {nm: split(ob, lab, i, nm) for i, nm in ((0, "Busto"), (1, "Testa"), (2, "BraccioDX"), (3, "BraccioSX"))}
+    names = [(0, "Busto"), (1, "Testa"), (2, "BraccioDX"), (3, "BraccioSX")]
+    if SC.get("keep_legs"):
+        names += [(4, "GambaDX"), (5, "GambaSX")]
+    pieces = {nm: split(ob, lab, i, nm) for i, nm in names}
     bpy.data.objects.remove(ob)
     for o in pieces.values():
         set_verts(o, to_game(verts(o)))
@@ -659,7 +744,7 @@ def build():
     if "code_arms" in SC:
         joints = []
         for nm, key, hand, pole in arm_list:
-            S, E, H, E2, T = arm_joints(SC[key], arms_pivot + np.array(g2b(hand)), pole)
+            S, E, H, E2, T = arm_joints(SC[key], arms_pivot + np.array(g2b(hand)), pole, key)
             joints.append((S, E2, T))
             bpy.data.objects.remove(pieces[nm])
         arms = code_arms(joints, arms_pivot)
@@ -678,16 +763,20 @@ def build():
         bpy.ops.object.join()
         arms = pieces["BraccioDX"]
         arms.name = arms.data.name = "Braccia"
+    legs = {nm: pieces[nm] for nm in ("GambaDX", "GambaSX") if nm in pieces}
     pieces = {"Busto": pieces["Busto"], "Testa": head, "Braccia": arms}
+    pieces.update(legs)
 
     picks = {
         "Busto": lambda c: "pantaloni" if c.z < hem_g else "maglia",
         "Testa": lambda c: "pelle",
         "Braccia": lambda c: "maglia",
+        "GambaDX": lambda c: "pantaloni",
+        "GambaSX": lambda c: "pantaloni",
     }
     for nm, o in pieces.items():
         fill_holes(o, picks[nm])
-        decimate(o, SC["tris"][nm])
+        decimate(o, SC["tris"]["Gambe" if nm.startswith("Gamba") else nm])
         bpy.ops.object.select_all(action="DESELECT")
         o.select_set(True)
         bpy.context.view_layer.objects.active = o
@@ -704,6 +793,12 @@ def build():
     set_pivot(arms, tuple(arms_pivot), upper)
     print("perni (Godot): testa", (neck[0], neck[2], -neck[1]), "braccia", (0, arms_pivot[2], -arms_pivot[1]))
 
+    lx = SC["leg_x"]
+    if legs:
+        for nm, o in legs.items():
+            set_pivot(o, ((1 if nm == "GambaDX" else -1) * lx, 0.0, 0.85), root)
+        return save()
+
     # gambe e scarpe inventate
     pants = mat("pantaloni", SC["pants"], 0.9)
     sc = SC["shoe_colors"]
@@ -718,11 +813,13 @@ def build():
     stripe = loft([[dy, so[2] * 0.95, so[3] * 0.95, so[4]], [dy + 0.014, so[2] * 0.9, so[3] * 0.9, so[4]]], 2.6, True)
     leg = loft([[r[0], r[1] * ls, r[2] * ls, r[3]] for r in LEG], 2.2)
     shoe = loft([[r[0], r[1] * ss, r[2] * ss, r[3] * ss] for r in SHOE], 2.6)
-    lx = SC["leg_x"]
     for s, nome in ((-1, "GambaSX"), (1, "GambaDX")):
         mesh_obj(nome, [(leg[0], leg[1], pants), (shoe[0], shoe[1], upper_m), (sole[0], sole[1], sole_m),
                         (stripe[0], stripe[1], detail_m)], (s * lx, 0.85, 0), root)
+    return save()
 
+
+def save():
     bpy.context.scene.unit_settings.system = "METRIC"
     os.makedirs(OUT_BLEND, exist_ok=True)
     blend = os.path.join(OUT_BLEND, LOOK + ".blend")
@@ -776,10 +873,12 @@ def render_views(name, aim_z, ortho, res, angles, color="TEXTURE"):
 
 
 def show_labels(ob, lab):
-    """--punti: colora i pezzi della scansione grezza (busto grigio, testa blu, braccia rosso/verde, via nero)."""
+    """--punti: colora i pezzi della scansione grezza (busto grigio, testa blu, braccia rosso/verde,
+    gambe giallo/viola, via nero)."""
     me = ob.data
     me.materials.clear()
-    cols = {0: (0.6, 0.6, 0.6), 1: (0.2, 0.3, 1.0), 2: (1.0, 0.2, 0.2), 3: (0.2, 1.0, 0.2), -1: (0.05, 0.05, 0.05)}
+    cols = {0: (0.6, 0.6, 0.6), 1: (0.2, 0.3, 1.0), 2: (1.0, 0.2, 0.2), 3: (0.2, 1.0, 0.2), 4: (1.0, 0.8, 0.1),
+            5: (0.8, 0.3, 1.0), -1: (0.05, 0.05, 0.05)}
     for i, c in cols.items():
         m = bpy.data.materials.new("l%d" % i)
         m.diffuse_color = (*c, 1)

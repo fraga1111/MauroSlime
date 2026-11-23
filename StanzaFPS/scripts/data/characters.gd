@@ -52,4 +52,10 @@ const LIST := [
 		"look": "maripa", "scale": 0.97,
 		"accent": Color(1.0, 0.55, 0.75),
 	},
+	{
+		# modello 3D completo (persongg/mikelino.glb) -> modelli/mikelino.glb (tools/blender_scan.py --look=mikelino)
+		"name": "MICHELINO",
+		"look": "mikelino", "scale": 1.0,
+		"accent": Color(0.95, 0.75, 0.2),
+	},
 ]
