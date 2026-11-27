@@ -287,10 +287,12 @@ func _dim_room() -> void:
 
 func _restore_room() -> void:
 	for d in _dimmed:
-		var l: Light3D = d[0]
-		if is_instance_valid(l):
-			l.light_energy = float(d[1])
+		if is_instance_valid(d[0]):           # partendo su una mappa vera le luci dell'ufficio sono già state tolte
+			(d[0] as Light3D).light_energy = float(d[1])
 	_dimmed.clear()
+	# la luce generale si rimette solo se nessuno l'ha cambiata (una mappa vera mette la sua: world/mappa_reale.gd)
+	if _env and not is_equal_approx(_env.ambient_light_energy, _env_ambient * AMBIENT_DIM):
+		_env = null
 	if _env:
 		_env.ambient_light_energy = _env_ambient
 		_env.background_color = _env_bg

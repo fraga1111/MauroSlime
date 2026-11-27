@@ -118,7 +118,7 @@ func _ready() -> void:
 	_load_weapon(start_weapon)
 
 	collision_layer = Config.LAYER_PLAYER
-	collision_mask = Config.LAYER_WORLD | Config.LAYER_ENEMY | Config.LAYER_VEHICLE
+	collision_mask = Config.LAYER_WORLD | Config.LAYER_ENEMY | Config.LAYER_VEHICLE | Config.LAYER_FRIEND
 	floor_snap_length = 0.7
 	floor_max_angle = deg_to_rad(Config.MAX_SLOPE_DEG)
 	floor_constant_speed = true      # stessa velocità in piano e sulla rampa

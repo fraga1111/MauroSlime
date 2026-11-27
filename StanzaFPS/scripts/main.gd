@@ -6,6 +6,8 @@ extends Node3D
 ## GIOCA OFFLINE: arrivano ondate di nemici (gli omini del menu, game/ondate.gd), sempre più difficili.
 ## Multiplayer (OSPITA / UNISCITI): in CO-OP le stesse ondate contro tutti i giocatori insieme
 ## (comanda chi ospita), oppure TUTTI CONTRO TUTTI senza nemici. Il modo lo sceglie chi ospita.
+## DEATHMATCH A SQUADRE (game/deathmatch.gd): 3 contro 3, i posti liberi li prendono i bot; offline tu + 2 bot
+## contro 3 bot, online ognuno sceglie la squadra nel menu. Si gioca nelle zone piccole (world/mappe.gd, ZONE).
 
 const Config := preload("res://scripts/config.gd")
 const InputSetup := preload("res://scripts/game/input_setup.gd")
@@ -26,6 +28,7 @@ const Punteggi := preload("res://scripts/game/punteggi.gd")
 const Storico := preload("res://scripts/game/storico.gd")
 const Forziere := preload("res://scripts/game/forziere.gd")
 const Menu := preload("res://scripts/ui/menu.gd")
+const Deathmatch := preload("res://scripts/game/deathmatch.gd")
 
 var player: Player
 var macchinina: Macchinina        # Opel Agila bianca a terra (E per guidarla)
@@ -36,6 +39,7 @@ var _stage: MenuStage
 var rete: Rete                    # multiplayer (game/rete.gd)
 var munizioni: Munizioni          # scatole di graffette a terra
 var ondate: Ondate                # partita offline: ondate di nemici
+var dm: Deathmatch                # deathmatch a squadre (al posto delle ondate)
 var nemici := true                # false = partita offline senza nemici (test automatici, --nonemici)
 var _nav: NavigationRegion3D      # dove possono camminare i nemici (calcolata all'inizio della partita)
 var _stanza: Node3D               # mappa su cui si cammina (dentro _nav): l'ufficio o una mappa reale
@@ -66,6 +70,8 @@ var _auto_net := ""              # "host" oppure l'IP a cui unirsi
 var _auto_name := ""
 var _auto_coop := true           # --pvp: ospita in TUTTI CONTRO TUTTI
 var _auto_libero := false        # --libero: modo LIBERO (senza nemici) anche con --autostart
+var _auto_dm := false            # --deathmatch: deathmatch a squadre anche con --autostart
+var _auto_team := 0              # --squadra=2: nel deathmatch gioca nella squadra 2
 var _pose := ""
 var _bench := 0.0                # --fps: secondi di misura (stampa FPS e disegni, poi esce)
 var _bench_t := 0.0
@@ -104,6 +110,9 @@ func _ready() -> void:
 	rete.join_failed.connect(_on_join_failed)
 	rete.host_closed.connect(_on_host_closed)
 	rete.mappa_known.connect(_on_mappa_known)
+	rete.dm_known.connect(func() -> void:
+		if player and dm == null:
+			_start_dm())
 	rete.coop_known.connect(func() -> void:
 		if player and ondate == null and nemici:
 			_start_waves(player_index))
@@ -147,14 +156,29 @@ func show_menu() -> void:
 
 func _net_info(index: int, weapon: int, stile: String, player_name: String) -> Dictionary:
 	return {"name": player_name, "char": index, "weapon": weapon, "stile": stile, "ver": Rete.version(),
-			"mappa": Mappe.scelta}
+			"mappa": Mappe.scelta, "squadra": _want_team()}
+
+
+## Deathmatch a squadre? (menu, --deathmatch; chi si unisce lo sa da chi ospita: rete.deathmatch)
+func _is_dm() -> bool:
+	if rete.online and not rete.is_host:
+		return rete.deathmatch
+	return _auto_dm or (Menu.deathmatch and not _auto)
+
+
+## Squadra scelta (0 = squadra 1, 1 = squadra 2).
+func _want_team() -> int:
+	return _auto_team if _auto else Menu.squadra
 
 
 ## OSPITA: apre la partita su questo computer e ci entra subito.
 func host_game(index: int, weapon: int, stile: String, player_name: String, coop := true) -> void:
 	rete.my_info = _net_info(index, weapon, stile, player_name)
-	rete.my_info["coop"] = coop
-	rete.coop = coop
+	var dm_on := _is_dm()
+	rete.my_info["coop"] = coop and not dm_on
+	rete.coop = coop and not dm_on
+	rete.my_info["dm"] = dm_on
+	rete.deathmatch = dm_on
 	var err := rete.host()
 	if err != OK:
 		if _stage:
@@ -208,7 +232,8 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 		_carica_mappa(Mappe.scelta)
 	else:
 		Mappe.scelta = _mappa_caricata
-	_spawn_vehicles()
+	if Mappe.veicoli():
+		_spawn_vehicles()
 	if not rete.online:
 		# offline: il nome del menu serve alla classifica e allo storico
 		var nm := Menu.last_name if Menu.last_name != "" else String(data["name"])
@@ -247,7 +272,9 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 		nemici = false                   # modo LIBERO: niente ondate, solo la mappa e i veicoli
 		hud.show_message("MODO LIBERO: nessun nemico
 E = sali in macchina", 4.0)
-	if nemici and (not rete.online or (rete.coop and rete.is_host)):
+	if _is_dm():
+		_start_dm()
+	elif nemici and (not rete.online or (rete.coop and rete.is_host)):
 		_start_waves(index)
 	# chi si unisce in CO-OP crea le ondate quando chi ospita gli dice il modo (rete.coop_known)
 
@@ -290,6 +317,40 @@ func _start_waves(index: int) -> void:
 		hud.show_message("CO-OP: tutti insieme contro le ondate!", 3.0)
 
 
+## DEATHMATCH A SQUADRE (game/deathmatch.gd): chi comanda (offline o chi ospita) calcola la navigazione dei bot
+## e decide i posti; chi si unisce lo crea quando sa il modo (rete.dm_known).
+func _start_dm() -> void:
+	if dm:
+		return
+	var leader := not rete.online or rete.is_host
+	if leader:
+		WorldSetup.bake_navigation(_nav, Mappe.nav_aabb())
+	dm = Deathmatch.new()
+	dm.name = "Deathmatch"
+	dm.net = rete.online
+	dm.is_host = leader
+	dm.rete = rete
+	dm.player = player
+	dm.punteggi = punteggi
+	dm.spawn_parent = self
+	dm.want_team = int(rete.my_info.get("squadra", _want_team()))
+	add_child(dm)
+	dm.hud_changed.connect(hud.set_dm)
+	dm.message.connect(func(t: String) -> void: hud.show_message(t, 2.5))
+	dm.finished.connect(_on_dm_finished)
+	dm.start()
+	player.spawn_point = dm.spawn_point(dm.my_team)
+	player.place(player.spawn_point, PI if dm.my_team == 0 else 0.0)
+	hud.show_message("DEATHMATCH A SQUADRE\nSei nella SQUADRA %d  ·  primi a %d uccisioni" % [dm.my_team + 1, Config.DM_KILLS_TO_WIN], 4.0)
+
+
+func _on_dm_finished(winner: int, k: Array) -> void:
+	var title := "PAREGGIO!"
+	if winner >= 0:
+		title = "LA TUA SQUADRA HA VINTO!" if winner == dm.my_team else "HA VINTO LA SQUADRA %d" % (winner + 1)
+	_show_end(title, 0, "SQUADRA 1:  %d   ·   SQUADRA 2:  %d\n\nPremi INVIO per tornare al menu" % [int(k[0]), int(k[1])])
+
+
 ## Punti in alto a destra: della squadra e, se si gioca in tanti, anche i miei (game/punteggi.gd).
 func _update_score() -> void:
 	if hud == null or ondate == null:
@@ -321,13 +382,14 @@ func _spawn_chest() -> void:
 
 
 ## Classifica a fine partita (e salvataggio nello storico, game/storico.gd).
-func _show_end(title: String, wave: int) -> void:
+func _show_end(title: String, wave: int, footer := "") -> void:
 	game_over = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.show_message("")
 	var rows := punteggi.rows()
-	hud.show_scoreboard(title, rows, punteggi.my_id(),
-			"Arrivati all'ondata %d  ·  punti di squadra %d\n\nPremi INVIO per tornare al menu" % [wave, punteggi.total_points()])
+	if footer == "":
+		footer = "Arrivati all'ondata %d  ·  punti di squadra %d\n\nPremi INVIO per tornare al menu" % [wave, punteggi.total_points()]
+	hud.show_scoreboard(title, rows, punteggi.my_id(), footer)
 	_save_history(wave, rows)
 
 
@@ -338,11 +400,13 @@ func _save_history(wave: int, rows: Array) -> void:
 	_saved = true
 	var righe := []
 	for r in rows:
+		if int(r.get("peer", 0)) < 0:
+			continue                       # i bot del deathmatch non vanno nello storico
 		righe.append({"name": r["name"], "char": r["char"], "points": r["points"], "damage": r["damage"],
 				"kills": r["kills"], "assists": r["assists"], "heads": r["heads"], "deaths": r["deaths"]})
 	Storico.add({
 		"data": Time.get_datetime_string_from_system(false, true),
-		"modo": "offline" if not rete.online else ("coop" if rete.coop else "tutti contro tutti"),
+		"modo": "deathmatch" if dm else ("offline" if not rete.online else ("coop" if rete.coop else "tutti contro tutti")),
 		"ondata": wave,
 		"io": String(rete.my_info.get("name", "?")),
 		"personaggio": String(Characters.LIST[player_index]["name"]),
@@ -371,6 +435,9 @@ func _spawn_vehicles() -> void:
 
 ## Punto dove compare questo giocatore: in multiplayer ognuno un po' più in là, così non nascono uno dentro l'altro.
 func _my_spawn() -> Vector3:
+	if _is_dm():
+		var spots := Mappe.team_spawns(_want_team())
+		return spots[randi() % spots.size()]
 	var p := Mappe.player_spawn()
 	if rete.online:
 		var slot := 0 if rete.is_host else 1 + multiplayer.get_unique_id() % 4
@@ -404,6 +471,11 @@ func _on_mappa_known(id: String) -> void:
 	_carica_mappa(id)
 	if is_instance_valid(player):
 		player.place(_my_spawn(), 0.0)
+	if macchinina and not Mappe.veicoli():
+		macchinina.queue_free()              # zona piccola: niente veicoli
+		aeroplanino.queue_free()
+		macchinina = null
+		aeroplanino = null
 	if macchinina:
 		macchinina.position = Mappe.car_spot()
 		macchinina.rotation.y = deg_to_rad(Mappe.car_yaw())
@@ -460,6 +532,14 @@ func _on_health_changed(hp: float) -> void:
 
 func _on_player_died() -> void:
 	punteggi.death(punteggi.my_id())
+	if dm:
+		hud.show_message("SEI STATO STESO!\n\nRinasci tra %d secondi" % int(Config.DM_RESPAWN_TIME), Config.DM_RESPAWN_TIME)
+		await get_tree().create_timer(Config.DM_RESPAWN_TIME).timeout
+		if is_instance_valid(player) and dm and dm.running:
+			player.spawn_point = dm.spawn_point(dm.my_team)
+			player.respawn()
+			player.add_clips(1)
+		return
 	if rete.online and rete.coop:
 		hud.show_message("SEI A TERRA!\n\nRientri alla fine dell'ondata,\nse i tuoi amici resistono", 4.0)
 		return
@@ -583,6 +663,10 @@ func _parse_debug_args() -> void:
 			Mappe.scelta = a.substr(8)
 		elif a == "--libero":
 			_auto_libero = true
+		elif a == "--deathmatch":
+			_auto_dm = true
+		elif a.begins_with("--squadra="):
+			_auto_team = clampi(int(a.substr(10)) - 1, 0, 1)
 		elif a == "--nonemici":
 			nemici = false
 		elif a == "--autostart":

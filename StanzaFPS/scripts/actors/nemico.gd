@@ -11,6 +11,11 @@ extends CharacterBody3D
 ## se la colpisci, il danno viene mandato a chi ospita (game/ondate.gd).
 ## I nemici hanno un ALONE ROSSO (AURA_SHADER) per riconoscerli dagli amici, che non ce l'hanno.
 ## Chi li colpisce prende punti (i danni fatti), uccisioni e assist: li conta game/punteggi.gd.
+##
+## DEATHMATCH A SQUADRE (game/deathmatch.gd al posto di game/ondate.gd): lo stesso omino fa da BOT di una
+## squadra (team 0 o 1). Spara solo agli avversari (giocatori e bot); i compagni del giocatore di questo
+## computer (friend) hanno l'alone BLU, stanno sul livello LAYER_FRIEND (i tuoi colpi li attraversano) e non
+## si possono ferire. Il "manager" (ondate o deathmatch) dà bersagli (targets), danni e messaggi di rete.
 
 signal died
 
@@ -20,7 +25,11 @@ const CharacterModel := preload("res://scripts/actors/character_model.gd")
 const Weapons := preload("res://scripts/data/weapons.gd")
 const Effetti := preload("res://scripts/actors/effetti.gd")
 
-var ondate                       # game/ondate.gd: bersagli (targets), danni, messaggi di rete
+var ondate                       # game/ondate.gd o game/deathmatch.gd: bersagli (targets), danni, messaggi di rete
+var team := -1                   # DEATHMATCH: squadra 0 o 1 (-1 = nemico delle ondate, contro tutti i giocatori)
+var friend := false              # DEATHMATCH: compagno del giocatore di questo computer (alone blu, non si ferisce)
+var bot_id := 0                  # DEATHMATCH: numero del posto del bot (negativo, è la sua riga in classifica)
+var display_name := ""           # nome sopra la testa (vuoto = nome del personaggio)
 var net_id := 0                  # numero del nemico, uguale su tutti i computer
 var puppet := false              # true = copia mossa dalla rete (co-op, su chi non ospita)
 var char_index := 0
@@ -61,8 +70,8 @@ var _net_speed := 0.0
 
 
 func _ready() -> void:
-	collision_layer = Config.LAYER_ENEMY
-	collision_mask = 0 if puppet else Config.LAYER_WORLD | Config.LAYER_PLAYER | Config.LAYER_ENEMY | Config.LAYER_VEHICLE
+	collision_layer = Config.LAYER_FRIEND if friend else Config.LAYER_ENEMY
+	collision_mask = 0 if puppet else Config.LAYER_WORLD | Config.LAYER_PLAYER | Config.LAYER_ENEMY | Config.LAYER_VEHICLE | Config.LAYER_FRIEND
 	floor_max_angle = deg_to_rad(Config.MAX_SLOPE_DEG)
 	floor_snap_length = 0.4
 	if max_hp <= 0.0:
@@ -111,8 +120,26 @@ func _add_aura() -> void:
 	var m := ShaderMaterial.new()
 	m.shader = _aura_shader()
 	m.set_shader_parameter("grow", Config.ENEMY_AURA_GROW * (1.5 if boss else 1.0))
-	m.set_shader_parameter("tint", Config.ENEMY_AURA_COLOR)
+	m.set_shader_parameter("tint", Config.DM_FRIEND_AURA if friend else Config.ENEMY_AURA_COLOR)
 	for n in _model.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_overlay = m
+
+
+## DEATHMATCH: diventa compagno (alone blu, i miei colpi lo attraversano) o avversario (alone rosso).
+func set_friend(on: bool) -> void:
+	friend = on
+	if is_inside_tree() and not _dead:
+		collision_layer = Config.LAYER_FRIEND if on else Config.LAYER_ENEMY
+		_add_aura()
+
+
+## Alone (rosso = nemico, blu = compagno) per un modello qualsiasi: lo usa anche actors/avatar.gd nel deathmatch.
+static func aura_on(model: Node, color: Color, grow := Config.ENEMY_AURA_GROW) -> void:
+	var m := ShaderMaterial.new()
+	m.shader = _aura_shader()
+	m.set_shader_parameter("grow", grow)
+	m.set_shader_parameter("tint", color)
+	for n in model.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).material_overlay = m
 
 
@@ -141,7 +168,7 @@ void fragment() {
 
 
 func _update_label() -> void:
-	var name_txt := String(Characters.LIST[char_index]["name"])
+	var name_txt := display_name if display_name != "" else String(Characters.LIST[char_index]["name"])
 	if boss:
 		name_txt = "CAPO " + name_txt
 	var bars := int(ceil(10.0 * maxf(hp, 0.0) / max_hp))
@@ -234,11 +261,20 @@ func pitch() -> float:
 	return _pitch
 
 
+## DEATHMATCH: anche i bot sono bersagli (degli altri bot), come player.gd e avatar.gd.
+func is_alive() -> bool:
+	return not _dead and is_inside_tree()
+
+
+func chest_height() -> float:
+	return Config.PLAYER_HEIGHT * 0.65 * _scale
+
+
 ## Il giocatore vivo più vicino (in co-op anche gli omini degli altri, actors/avatar.gd).
 func _pick_target() -> Node3D:
 	var best: Node3D = null
 	var best_d := 1e9
-	for t in ondate.targets():
+	for t in ondate.targets(self):
 		var d: float = global_position.distance_to(t.global_position)
 		if d < best_d:
 			best_d = d
@@ -294,7 +330,7 @@ func _shoot(chest: Vector3) -> void:
 	var miss := (from + dir * along).distance_to(chest)
 	var wall := not hit.is_empty()
 	if along > 0.0 and along < from.distance_to(end) and miss < Config.ENEMY_HIT_RADIUS:
-		ondate.damage_target(_target, damage)
+		ondate.damage_target(_target, damage, self)
 		end = from + dir * along
 		wall = false
 	show_shot(end, normal, wall)
@@ -311,10 +347,12 @@ func show_shot(end: Vector3, normal: Vector3, wall: bool) -> void:
 
 ## Colpito dal giocatore (player.gd _shoot). Ritorna true se muore o se è un colpo in testa (X rossa).
 func take_hit(dmg: float, pos_hit: Vector3, dir: Vector3) -> bool:
-	if _dead:
-		return false
+	if _dead or friend:
+		return false                              # compagno di squadra (deathmatch): non si ferisce
 	var head := pos_hit.y - global_position.y > 1.48 * _scale
 	var amount := dmg * (Config.HEADSHOT_MULT if head else 1.0)
+	if ondate.has_method("hit_mult"):
+		amount *= ondate.hit_mult()               # deathmatch: i bot hanno la vita dei giocatori
 	if puppet:
 		ondate.send_hit(net_id, amount, head)      # il danno lo applica chi ospita
 		return head

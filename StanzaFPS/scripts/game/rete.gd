@@ -12,7 +12,9 @@ extends Node
 ## VERSIONE: un codice calcolato dai file degli script; se due giocatori ce l'hanno diverso, il gioco avvisa.
 ##
 ## MODO: chi ospita sceglie CO-OP (tutti insieme contro le ondate di nemici, game/ondate.gd; niente
-## danni tra amici) oppure TUTTI CONTRO TUTTI. Il modo viaggia nella presentazione di chi ospita (_info).
+## danni tra amici) oppure TUTTI CONTRO TUTTI oppure DEATHMATCH A SQUADRE (3 contro 3 con i bot, game/deathmatch.gd;
+## "dm" nella presentazione). Il modo viaggia nella presentazione di chi ospita (_info). Nel deathmatch ognuno dice
+## la squadra che vorrebbe ("squadra" nella presentazione); chi ospita decide i posti e li manda a tutti (teams).
 ##
 ## Questo nodo si chiama sempre "Rete" ed è figlio di Main: le chiamate rpc cercano lo stesso
 ## percorso su tutti i computer.
@@ -23,6 +25,7 @@ signal join_failed(text: String)
 signal host_closed
 signal coop_known                             # client: chi ospita ha detto che la partita è in CO-OP
 signal mappa_known(id: String)                # client: chi ospita ha detto su che mappa si gioca (world/mappe.gd)
+signal dm_known                               # client: chi ospita ha detto che la partita è un DEATHMATCH a squadre
 
 const Config := preload("res://scripts/config.gd")
 const Avatar := preload("res://scripts/actors/avatar.gd")
@@ -36,6 +39,9 @@ const SEND_RATE := 20.0                       # aggiornamenti al secondo
 var online := false
 var is_host := false
 var coop := false                             # true = tutti insieme contro le ondate (niente danni tra amici)
+var deathmatch := false                       # true = DEATHMATCH a squadre (niente danni tra compagni)
+var teams := {}                               # DEATHMATCH: id di rete -> squadra (0 o 1), lo decide chi ospita
+var dm_offline := false                       # DEATHMATCH da solo con i bot (nessuna rete)
 ## Chi sono io: {"name", "char", "stile", "weapon"}; impostato da main.gd prima di ospitare/unirsi
 var my_info := {}
 ## Il giocatore locale (actors/player.gd), impostato da main.gd quando la partita parte
@@ -92,6 +98,9 @@ func leave() -> void:
 	online = false
 	is_host = false
 	coop = false
+	deathmatch = false
+	dm_offline = false
+	teams.clear()
 	if _beacon:
 		_beacon.close()
 		_beacon = null
@@ -210,6 +219,9 @@ Aggiornate tutti e due!" % [
 	if id == 1 and bool(info.get("coop", false)) and not coop:
 		coop = true
 		coop_known.emit()
+	if id == 1 and bool(info.get("dm", false)) and not deathmatch:
+		deathmatch = true
+		dm_known.emit()
 	_apply_coop()
 	if first:
 		message.emit("%s è entrato in partita" % info.get("name", "?"))
@@ -282,8 +294,21 @@ func on_player_fired(to: Vector3, normal: Vector3, world: bool) -> void:
 
 
 func _on_avatar_hit(id: int, amount: float, head: bool) -> void:
-	if online and not coop:
-		_hit.rpc_id(id, amount * Config.PVP_DAMAGE, head)
+	if not online or coop:
+		return
+	if deathmatch and team_of(id) == team_of(multiplayer.get_unique_id()):
+		return                                     # deathmatch: un compagno di squadra non si ferisce
+	_hit.rpc_id(id, amount * (Config.DM_HIT_MULT if deathmatch else Config.PVP_DAMAGE), head)
+
+
+## true se si gioca un deathmatch a squadre (anche offline: game/deathmatch.gd mette dm_offline).
+func deathmatch_on() -> bool:
+	return deathmatch or dm_offline
+
+
+## DEATHMATCH: squadra del giocatore id (-1 se non si sa ancora).
+func team_of(id: int) -> int:
+	return int(teams.get(id, -1))
 
 
 ## Omini degli altri giocatori (li usano i nemici in co-op come bersagli).

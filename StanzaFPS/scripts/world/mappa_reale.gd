@@ -3,6 +3,9 @@ extends RefCounted
 ## carica mappe/<id>/<id>.glb, rende solidi i pezzi che si devono toccare (per NOME dell'oggetto,
 ## vedi SOLIDI), chiude l'area giocabile con muri invisibili e mette cielo e sole (mappe/<id>/atmosfera.json).
 ## Scala: 1 metro della città = 1 metro di gioco (l'omino è alto 1,8 m come una persona vera).
+## ZONA PICCOLA (world/mappe.gd, ZONE): si carica il .glb della mappa grande ("base") ma si tengono solo i
+## quadretti (80 m) entro Config.DM_ZONE_VIEW dal bordo della zona; gli altri si buttano (niente grafica né
+## collisioni) e una nebbia più fitta nasconde la fine della città.
 
 const Config := preload("res://scripts/config.gd")
 const Mappe := preload("res://scripts/world/mappe.gd")
@@ -17,7 +20,8 @@ const ALTEZZA_MURI := 40.0
 
 ## nav_root: ciò su cui si cammina (serve alla navigazione dei nemici). main: per luce e ambiente.
 static func build(id: String, nav_root: Node3D, main: Node) -> void:
-	var scena: PackedScene = load("res://mappe/%s/%s.glb" % [id, id])
+	var base := Mappe.glb(id)
+	var scena: PackedScene = load("res://mappe/%s/%s.glb" % [base, base])
 	var m := scena.instantiate() as Node3D
 	m.name = "Mappa_" + id
 	nav_root.add_child(m)
@@ -27,8 +31,12 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 	body.collision_layer = Config.LAYER_WORLD
 	body.collision_mask = 0
 	nav_root.add_child(body)
+	var vista := _vista_zona()
 	for n in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
+		if vista.size != Vector3.ZERO and not vista.intersects(mi.global_transform * mi.get_aabb()):
+			mi.queue_free()                  # zona piccola: questo pezzo di città è troppo lontano
+			continue
 		# ombre solo dai volumi grandi: i dettagli piccoli (ringhiere, persiane, cordoli...) rifatti per ogni
 		# cascata d'ombra triplicavano i triangoli (GT 710: da 4,5 a ~1,5 milioni)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _con_ombra(String(mi.name)) 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -62,7 +70,18 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 		cs.rotation.y = atan2(-d.z, d.x)
 		body.add_child(cs)
 
-	_cielo_e_sole(main, _atmosfera(id))
+	var a := _atmosfera(base)
+	if vista.size != Vector3.ZERO:
+		a["nebbia_densita"] = maxf(float(a["nebbia_densita"]), Config.DM_ZONE_FOG)
+	_cielo_e_sole(main, a)
+
+
+## Zona piccola: il riquadro (dal bordo + Config.DM_ZONE_VIEW) dove la città si disegna. Vuoto = mappa intera.
+static func _vista_zona() -> AABB:
+	if Mappe.zona().is_empty():
+		return AABB()
+	var box := Mappe.nav_aabb()
+	return box.grow(Config.DM_ZONE_VIEW)
 
 
 ## Oggetti del .glb che fanno ombra (il nome comincia così): solo i volumi grandi.

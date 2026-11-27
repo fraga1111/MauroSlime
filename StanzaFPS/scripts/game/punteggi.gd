@@ -8,6 +8,8 @@ extends Node
 ## Chi avvisa: actors/nemico.gd (danni ai nemici, tramite game/ondate.gd), game/rete.gd (danni tra giocatori),
 ## main.gd (giocatore a terra). La classifica la mostra ui/hud.gd (Tab in partita e a fine partita);
 ## a fine partita main.gd la salva nello storico (game/storico.gd).
+## DEATHMATCH: anche i BOT hanno la loro riga (id negativo, -1..-6 = il loro posto, vedi bots) e ogni riga ha la
+## squadra ("team": 0 o 1, -1 fuori dal deathmatch); la classifica a schermo li divide per squadra.
 ## Questo nodo si chiama sempre "Punteggi" ed è figlio di Main: le chiamate rpc cercano lo stesso percorso.
 
 signal changed
@@ -16,6 +18,7 @@ const Config := preload("res://scripts/config.gd")
 const Characters := preload("res://scripts/data/characters.gd")
 
 var rete                          # game/rete.gd: nomi e personaggi degli altri giocatori
+var bots := {}                    # DEATHMATCH (solo chi comanda): id del bot (negativo) -> {"name", "char", "squadra"}
 
 var _stats := {}                  # peer -> riga (solo chi comanda)
 var _hurt := {}                   # bersaglio ("e12" nemico, "p345" giocatore) -> {peer: danno}
@@ -88,16 +91,29 @@ func _apply(attacker: int, target: String, amount: float, head: bool, killed: bo
 func _row(peer: int) -> Dictionary:
 	if not _stats.has(peer):
 		_stats[peer] = {"peer": peer, "name": "?", "char": 0, "damage": 0.0, "kills": 0,
-				"assists": 0, "heads": 0, "deaths": 0}
+				"assists": 0, "heads": 0, "deaths": 0, "team": -1}
 	var s: Dictionary = _stats[peer]
 	var info := _info_of(peer)
 	if not info.is_empty():          # il nome si aggiorna finché il giocatore c'è (resta se esce)
 		s["name"] = String(info.get("name", s["name"]))
 		s["char"] = clampi(int(info.get("char", 0)), 0, Characters.LIST.size() - 1)
+	if peer < 0:
+		s["team"] = int(info.get("squadra", s["team"]))
+	elif rete and rete.deathmatch_on():
+		s["team"] = rete.team_of(peer)
 	return s
 
 
+## DEATHMATCH: un bot lascia il posto a un giocatore: via la sua riga.
+func remove_bot(id: int) -> void:
+	bots.erase(id)
+	_stats.erase(id)
+	_dirty = true
+
+
 func _info_of(peer: int) -> Dictionary:
+	if peer < 0:
+		return bots.get(peer, {})
 	if rete == null:
 		return {}
 	if peer == my_id():
@@ -115,6 +131,8 @@ func rows() -> Array:
 	if rete and _online():
 		for av in rete.avatars():
 			_row(av.peer_id)
+	for b in bots:
+		_row(b)
 	var out := []
 	for s in _stats.values():
 		var r: Dictionary = s.duplicate()

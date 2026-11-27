@@ -12,6 +12,7 @@ const LAYER_WORLD := 1      # stanza e mobili
 const LAYER_PLAYER := 2
 const LAYER_ENEMY := 4      # nemici; in multiplayer anche gli omini degli altri giocatori (actors/avatar.gd)
 const LAYER_VEHICLE := 8    # macchinina e aeroplanino (actors/veicolo.gd): ci si sbatte contro, i colpi passano
+const LAYER_FRIEND := 16    # DEATHMATCH: bot della TUA squadra (ci si sbatte contro, i tuoi colpi passano)
 
 # --- giocatore (uguale per tutti i personaggi) ---------------------------------
 const PLAYER_HP := 100.0
@@ -120,6 +121,24 @@ const PVP_DAMAGE := 5.0           # (solo TUTTI CONTRO TUTTI) danno a un altro g
 const HEADSHOT_MULT := 3.0        # colpo in testa: danno x questo
 const RESPAWN_TIME := 3.0         # secondi a terra prima di rientrare in partita
 const SPAWN_SPREAD := 1.2         # distanza tra i punti di comparsa dei giocatori (metri di gioco)
+
+# --- DEATHMATCH A SQUADRE (game/deathmatch.gd): 3 contro 3, i posti liberi li prendono i bot ----------
+const DM_PER_TEAM := 3            # posti per squadra (giocatori + bot)
+const DM_KILLS_TO_WIN := 20       # vince la prima squadra che arriva a tante uccisioni...
+const DM_TIME := 480.0            # ...o quella che ne ha di più allo scadere del tempo (secondi)
+const DM_RESPAWN_TIME := 3.0      # secondi a terra prima di rinascere al punto della propria squadra
+const DM_HIT_MULT := 5.0          # colpo di un giocatore = danno dell'arma x questo (come TUTTI CONTRO TUTTI, vita 100)
+const DM_BOT_HP := 100.0          # vita dei bot (come i giocatori)
+const DM_BOT_DAMAGE := 7.0        # danno di ogni colpo di un bot (a giocatori e bot)
+const DM_BOT_SPEED := 6.0
+const DM_BOT_FIRE_DELAY := 0.3    # secondi tra un colpo e l'altro della raffica
+const DM_BOT_BURST := 4
+const DM_BOT_BURST_PAUSE := 1.1
+const DM_BOT_SPREAD := 0.05       # imprecisione (radianti)
+const DM_BOT_REACTION := 0.55     # secondi prima di sparare quando vede qualcuno
+const DM_FRIEND_AURA := Color(0.15, 0.5, 1.0, 0.9)   # alone dei compagni di squadra (gli avversari ce l'hanno rosso)
+const DM_ZONE_FOG := 0.009        # nebbia nelle zone piccole (nasconde i palazzi lontani, che non si disegnano)
+const DM_ZONE_VIEW := 150.0       # zone piccole: si disegna la città solo fino a tanti metri dal bordo
 
 # --- telecamera in terza persona (actors/follow_camera.gd), metri di gioco -------
 const TP_FOV := 70.0

@@ -5,9 +5,9 @@
 #   bash tools/check.sh --rapido  -> solo importazione, menu e UNA partita (niente test di rampa/mosse): per modifiche piccole
 #   --char=N                      -> con --rapido, la partita è col personaggio N (default 0)
 #   --solo=nome1,nome2            -> fa SOLO questi screenshot (implica --shots), es. --solo=ritratti,menu
-#                                    nomi: menu stanza_dall_alto terza_persona spillatrice telefono pinza sopra_la_scrivania
+#                                    nomi: menu menu_personaggi stanza_dall_alto terza_persona spillatrice telefono pinza sopra_la_scrivania
 #                                          rampa muro_di_fianco spalle_al_muro visuale_frontale a_terra garage macchinina aeroplanino nemici
-#                                          forziere classifica storico ritratti armi largo_adua
+#                                          forziere classifica storico ritratti armi largo_adua deathmatch
 # Finisce con "TUTTO OK" oppure "CI SONO ERRORI".
 
 cd "$(dirname "$0")/.." || exit 1
@@ -56,6 +56,8 @@ fi
 for m in largo_adua; do
 	run "partita mappa $m" --headless --path . --quit-after 400 -- --autostart --mappa=$m --nosalva
 done
+# deathmatch a squadre nella zona piccola (game/deathmatch.gd): si carica, bot compresi
+run "partita deathmatch (zona piccolo)" --headless --path . --quit-after 400 -- --autostart --deathmatch --mappa=piccolo --nosalva
 if [ $rapido = 0 ]; then
 echo "3) test giocatore: rampa e telecamera"
 out=$(timeout 240 "$G" --headless --fixed-fps 60 --path . -s res://tools/test_player.gd 2>&1)
@@ -86,6 +88,15 @@ echo "8) test co-op online: chi ospita e un amico contro le stesse ondate"
 out=$(bash tools/test_coop.sh 2>&1)
 echo "$out" | tail -8
 echo "$out" | tail -1 | grep -q "TEST OK" || fail=1
+echo "9) test deathmatch: 2 compagni e 3 avversari bot, si muovono, si sparano, rinascono"
+out=$(timeout 300 "$G" --headless --fixed-fps 60 --path . -s res://tools/test_deathmatch.gd 2>&1)
+echo "$out" | grep -E "^bot|^dopo|TEST|ERROR" | head -30
+echo "$out" | grep -q "TEST OK" || fail=1
+echo "$out" | grep -qE "SCRIPT ERROR|Parse Error" && fail=1
+echo "10) test deathmatch online: chi ospita in squadra 1, l'amico in squadra 2, 2 bot per parte"
+out=$(bash tools/test_dm_online.sh 2>&1)
+echo "$out" | tail -6
+echo "$out" | tail -1 | grep -q "TEST OK" || fail=1
 
 fi
 
@@ -102,6 +113,7 @@ if [ $shots = 1 ]; then
 	dir=$(pwd -W 2>/dev/null || pwd)/tools/shots
 	if [ -z "$solo" ]; then rm -f tools/shots/*.png; fi
 	shot menu --path . --
+	shot menu_personaggi --path . -- --menu=personaggi
 	shot stanza_dall_alto --path . -- --autostart --overview
 	shot terza_persona --path . -- --autostart --char=0 --door
 	shot spillatrice --path . -- --autostart --char=4 --weapon=1 --door
@@ -123,6 +135,7 @@ if [ $shots = 1 ]; then
 	shot ritratti --path . -s res://tools/ritratti.gd --
 	shot armi --path . -s res://tools/armi.gd --
 	shot largo_adua --path . -- --autostart --mappa=largo_adua --nonemici --nosalva
+	shot deathmatch --path . -- --autostart --deathmatch --mappa=piccolo --nosalva --shotframe=400
 	ls tools/shots
 fi
 

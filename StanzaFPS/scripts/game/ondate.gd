@@ -100,7 +100,7 @@ func left() -> int:
 # ---------------------------------------------------------------- bersagli e danni (li usa nemico.gd)
 
 ## Giocatori vivi a cui sparare: il giocatore e, in co-op, gli omini degli amici.
-func targets() -> Array:
+func targets(_who: Node = null) -> Array:
 	var out := []
 	if player and is_instance_valid(player) and player.is_alive():
 		out.append(player)
@@ -111,7 +111,7 @@ func targets() -> Array:
 	return out
 
 
-func damage_target(t: Node, amount: float) -> void:
+func damage_target(t: Node, amount: float, _from: Node = null) -> void:
 	if t == null or not is_instance_valid(t):
 		return
 	if t == player:

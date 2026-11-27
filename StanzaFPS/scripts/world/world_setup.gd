@@ -36,3 +36,16 @@ static func bake_navigation(nav: NavigationRegion3D, aabb := AABB()) -> void:
 		nm.filter_baking_aabb = aabb
 	nav.navigation_mesh = nm
 	nav.bake_navigation_mesh(false)
+	# (Godot 4.7) la regione del nodo non passava i poligoni al server dei percorsi (map_get_path restava vuoto
+	# e i nemici andavano dritti contro i muri). Si mette la mesh calcolata in una regione creata sul server.
+	var map := nav.get_world_3d().navigation_map
+	var reg: RID
+	if nav.has_meta("regione"):
+		reg = nav.get_meta("regione")
+	else:
+		reg = NavigationServer3D.region_create()
+		nav.set_meta("regione", reg)
+		nav.tree_exiting.connect(func() -> void: NavigationServer3D.free_rid(reg))
+	NavigationServer3D.region_set_map(reg, map)
+	NavigationServer3D.region_set_navigation_mesh(reg, nm)
+	nav.enabled = false                   # niente doppioni, se un giorno la regione del nodo funziona

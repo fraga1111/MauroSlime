@@ -168,6 +168,13 @@ func is_alive() -> bool:
 	return _alive and _has_state
 
 
+## DEATHMATCH (game/deathmatch.gd): compagno di squadra del giocatore di questo computer = alone blu e i colpi
+## lo attraversano (LAYER_FRIEND, non si ferisce); avversario = alone rosso, si colpisce.
+func set_team_look(friend: bool) -> void:
+	collision_layer = Config.LAYER_FRIEND if friend else Config.LAYER_ENEMY
+	preload("res://scripts/actors/nemico.gd").aura_on(_model, Config.DM_FRIEND_AURA if friend else Config.ENEMY_AURA_COLOR)
+
+
 ## Altezza del petto da terra (dove mirano i nemici).
 func chest_height() -> float:
 	var h := Config.PLAYER_HEIGHT

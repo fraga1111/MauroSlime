@@ -3,7 +3,7 @@
 Sparatutto in prima/terza persona fatto in **Godot 4.7.2 + GDScript**. Il giocatore è un omino alto
 10 cm dentro un vero ufficio di circa 3 × 4,5 m (ricostruito dalle foto in `ft/`). GIOCA OFFLINE: ondate di nemici
 (gli stessi omini del menu) che ti sparano, sempre più difficili. Online (OSPITA) si sceglie CO-OP (le stesse ondate tutti insieme)
-o TUTTI CONTRO TUTTI. L'arma si sceglie nel menu; dopo ogni ondata un forziere ne dà una seconda (si portano 2 armi).
+o TUTTI CONTRO TUTTI o DEATHMATCH A SQUADRE (3 contro 3: i posti liberi li prendono i bot; offline tu + 2 bot contro 3 bot). L'arma si sceglie nel menu; dopo ogni ondata un forziere ne dà una seconda (si portano 2 armi).
 I nemici hanno un alone rosso e non usano mai i personaggi dei giocatori. Punti = danni fatti; a fine partita (e con Tab)
 c'è la classifica con uccisioni e assist, e ogni partita finita va nello STORICO (record e classifica di tutti i tempi, tasto H nel menu).
 **Tutto è generato da codice**: niente modelli 3D o scene da editor (c'è solo `main.tscn`, vuota).
@@ -12,6 +12,8 @@ e una persona vera può avere un modello fatto in Blender (`StanzaFPS/modelli/<l
 ANTONINO e MARIPA sono scansioni 3D fatte col telefono (app KIRI, `persongg/<nome>/`), adattate da `tools/blender_scan.py`.
 MICHELINO è un modello 3D completo in `.glb` (`persongg/mikelino.glb`), adattato dallo stesso script (gambe comprese).
 **Mappe**: oltre all'ufficio c'è **LARGO ADUA** (Bari, lungomare), una zona vera in scala 1:1 (omino = persona vera): da Piazza del Ferrarese e il porticciolo (Teatro Margherita, Molo San Nicola) fino a Piazza Diaz, tra Corso Cavour e il mare.
+Bari intera si gioca solo in modo LIBERO; per il deathmatch ci sono le **ZONE PICCOLE** (pezzi della stessa mappa, per ora
+**ZONA PICCOLO BAR**: l'incrocio Via Cognetti / Via de Nicolò / Via Abbrescia + l'angolo di Largo Adua; in futuro Via Sparano e due zone di Bari vecchia).
 Altra eccezione al "tutto da codice": è costruita in Blender da `tools/blender_mappa.py` coi dati di OpenStreetMap
 + Overture e le foto di Street View (solo come riferimento), ed esportata in `StanzaFPS/mappe/<zona>/<zona>.glb`.
 
@@ -44,7 +46,7 @@ MauroSlime/
    │  ├─ world/kit.gd           funzioni per costruire: box, cyl, sphere, quad, mat, emis, glass...
    │  ├─ world/textures.gd      texture procedurali (moquette, vista finestra, schermi...)
    │  ├─ world/world_setup.gd   ambiente/luce generale + mesh di navigazione dei nemici
-   │  ├─ world/mappe.gd         elenco delle MAPPE, mappa scelta, punti (comparsa, nemici, graffette, veicoli, bordo)
+   │  ├─ world/mappe.gd         elenco delle MAPPE (e in che modi si giocano), ZONE piccole, punti (comparsa, squadre, nemici, graffette, veicoli, bordo)
    │  ├─ world/mappa_reale.gd   carica una mappa reale (.glb), collisioni per nome, muri invisibili, cielo e sole
    │  ├─ actors/player.gd       giocatore: movimento, telecamere 1ª/3ª persona, sparo
    │  ├─ actors/character_model.gd  omino a blocchi / persona con foto + animazioni (copricapi qui)
@@ -55,6 +57,7 @@ MauroSlime/
    │  ├─ actors/macchinina.gd   Opel Agila bianca in scala 1:18, si guida (anche su per la rampa)
    │  ├─ actors/aeroplanino.gd  aeroplanino di carta a quadretti, si pilota in volo
    │  ├─ game/ondate.gd         ondate offline: quanti nemici, dove compaiono, quanto sono forti, punti
+   │  ├─ game/deathmatch.gd     DEATHMATCH A SQUADRE: posti (giocatori + bot), squadre, rinascita, tempo, fine (anche online)
    │  ├─ game/input_setup.gd    tasti
    │  ├─ game/rete.gd           MULTIPLAYER in rete locale: ospita / unisciti, faro per trovare le partite, versione
    │  ├─ game/munizioni.gd      scatole di graffette a terra (un caricatore in più per ogni arma)
@@ -63,7 +66,7 @@ MauroSlime/
    │  ├─ game/forziere.gd       forziere di fine ondata: dà una seconda arma
    │  ├─ actors/effetti.gd      colpi luminosi (tracer) e segni sui muri (buco o macchia colorata)
    │  ├─ ui/hud.gd              interfaccia in partita
-   │  ├─ ui/menu.gd             schede del menu iniziale
+   │  ├─ ui/menu.gd             menu iniziale stile CoD: foto di Mauro (textures/menu_mauro.webp) + voci a sinistra
    │  └─ ui/menu_stage.gd       vetrina 3D del menu (omini + telecamera)
    ├─ modelli/                modelli .glb esportati da Blender (es. matteo.glb); li usa character_model.gd
    ├─ mappe/<zona>/           mappa reale per il gioco: <zona>.glb + punti_gioco.json (li scrive blender_mappa.py --esporta)
@@ -77,6 +80,8 @@ MauroSlime/
       ├─ test_moves.gd          test di corsa, scivolata, a terra, visuale frontale, super salto (sedia)
       ├─ test_veicoli.gd        test di macchinina (gas, sterzo, rampa, scendere) e aeroplanino (decollo)
       ├─ test_novita.gd         test di classifica/assist, nemici (alone, niente tuo personaggio), forziere, zoom, storico
+      ├─ test_deathmatch.gd     test deathmatch offline nella zona Piccolo: 2+3 bot, navigazione, si sparano, rinascono
+      ├─ test_dm_online.sh / .gd  test deathmatch online: chi ospita in squadra 1, l'amico in squadra 2, 2 bot per parte
       ├─ ritratti.gd            screenshot di tutti i personaggi (davanti, 3/4, fianco, dietro)
       ├─ armi.gd                primo piano di tutte le armi (fianco, alto, dietro)
       ├─ graffette.gd           primo piano della scatola di graffette e delle macchie fluo
@@ -163,25 +168,27 @@ MauroSlime/
 | Luce generale / atmosfera | `world/world_setup.gd` | `add_environment()` |
 | Nuova texture (es. poster) | `world/textures.gd` | nuova funzione statica, poi in room.gd `quad(..., lit(Textures.nome()))` |
 | Comportamento dei nemici | `actors/nemico.gd` | movimento e mira in `_physics_process`, sparo in `_shoot`, colpi presi in `take_hit`; personaggi e statistiche per ondata in `game/ondate.gd` (`_spawn`) |
-| Multiplayer (ospita / unisciti, stessa rete) | `game/rete.gd`, `actors/avatar.gd`, `ui/menu.gd` | porta `PORT` (7777) e giocatori max in rete.gd; danno tra giocatori e rientro in `config.gd` (sezione multiplayer); pannello MULTIPLAYER al centro del menu (pulsante MULTIPLAYER o tasto M, `toggle_multiplayer`). La prima volta Windows chiede di consentire Godot sulla rete: rispondere Sì (reti private) |
-| Co-op online (ondate tutti insieme) | `game/ondate.gd` (parte "rete"), `actors/nemico.gd` (`puppet`) | chi ospita comanda i nemici e li manda agli altri; gli altri hanno copie e mandano i colpi a chi ospita. Pulsante MODO nel menu (`coop` in `ui/menu.gd`); numeri in `config.gd` (sezione CO-OP). Chi muore rientra a fine ondata, se cadono tutti finisce |
+| Multiplayer (ospita / unisciti, stessa rete) | `game/rete.gd`, `actors/avatar.gd`, `ui/menu.gd` | porta `PORT` (7777) e giocatori max in rete.gd; danno tra giocatori e rientro in `config.gd` (sezione multiplayer); schermata MULTIPLAYER del menu (MODO DI GIOCO → MULTIPLAYER, GIOCA in multiplayer o tasto M; `_screen_multiplayer`). La prima volta Windows chiede di consentire Godot sulla rete: rispondere Sì (reti private) |
+| Co-op online (ondate tutti insieme) | `game/ondate.gd` (parte "rete"), `actors/nemico.gd` (`puppet`) | chi ospita comanda i nemici e li manda agli altri; gli altri hanno copie e mandano i colpi a chi ospita. MODO DI GIOCO o schermata MULTIPLAYER nel menu (`coop` in `ui/menu.gd`); numeri in `config.gd` (sezione CO-OP). Chi muore rientra a fine ondata, se cadono tutti finisce |
+| DEATHMATCH A SQUADRE (3 contro 3 con i bot) | `game/deathmatch.gd` + `config.gd` | numeri nella sezione "DEATHMATCH" di config (`DM_KILLS_TO_WIN`, `DM_TIME`, `DM_BOT_*`, alone blu dei compagni `DM_FRIEND_AURA`); i bot sono `actors/nemico.gd` con `team` (il manager fa la parte di ondate.gd); posti e squadre in `_rebuild_roster` (chi ospita); classifica divisa per squadra in `hud.gd show_scoreboard`; nel menu MODO DI GIOCO → DEATHMATCH, in MULTIPLAYER la voce SQUADRA; da riga di comando `--deathmatch --squadra=2` |
+| Nuova ZONA piccola (es. Via Sparano, Bari vecchia) | `world/mappe.gd` | riga in `LIST` con `"base": "largo_adua"` e `"modi"`, e in `ZONE` bordo (rettangolo o poligono), `squadra1`/`squadra2` (3 punti ciascuna, dietro un angolo) e `graffette`, tutto in metri della mappa (x est, y nord: `tools/mappa_cerca.py`). Niente Blender: si usa lo stesso .glb. Prova: `tools/test_deathmatch.gd` (cambia `Mappe.scelta`) |
 | Munizioni a terra (graffette) | `config.gd` + `world/room.gd` | sezione "munizioni" (ogni quanto, quante, caricatori) e `PICKUP_SPOTS`; modello in `game/munizioni.gd` |
 | Colpi colorati di un'arma | `data/weapons.gd` | campi `tracer` (colpo che vola) e `splat` (macchia sul muro) |
 | Colpi in testa | `config.gd` | `HEADSHOT_MULT`; zona della testa in `actors/avatar.gd` (`take_hit`) |
 | Punti, uccisioni, assist, classifica | `game/punteggi.gd` + `config.gd` | `POINTS_PER_DAMAGE`; chi avvisa: `nemico.gd apply_damage` (via `ondate.enemy_damaged`), `rete.gd _hit` (tutti contro tutti); classifica a schermo in `ui/hud.gd show_scoreboard` (Tab e fine partita, `_show_end` in main.gd) |
-| Storico partite e record | `game/storico.gd` + `ui/menu.gd` | salvataggio in `main.gd _save_history`; record in `records()`, classifica di tutti i tempi in `leaderboard()`; pannello nel menu `toggle_history` (tasto H) |
+| Storico partite e record | `game/storico.gd` + `ui/menu.gd` | salvataggio in `main.gd _save_history`; record in `records()`, classifica di tutti i tempi in `leaderboard()`; voce STATISTICHE del menu, `toggle_history` (tasto H) |
 | Forziere di fine ondata (seconda arma) | `game/forziere.gd` + `config.gd` | sezione "forziere" (`MAX_WEAPONS`...); lo crea `main.gd _spawn_chest`; armi portate in `player.gd` (`owned`, `give_weapon`) |
 | Alone rosso dei nemici | `config.gd` + `actors/nemico.gd` | `ENEMY_AURA_COLOR`, `ENEMY_AURA_GROW`; shader `AURA_SHADER` |
 | Zoom (click destro forte, doppio click leggero) | `config.gd` + `actors/player.gd` | `TP_ADS_FOV`, `TP_ADS_LIGHT_FOV`, `ZOOM_DOUBLE_CLICK`, `ZOOM_HOLD`; logica in `_zoom_click` |
-| Modo LIBERO (niente nemici: si gira la mappa a piedi o in macchina) | `ui/menu.gd` + `main.gd` | pulsante LIBERO (tasto G) nel gruppo MODO, `Menu.libero` (salvato nelle impostazioni); in `start_game` mette `nemici = false` |
+| Modo LIBERO (niente nemici: si gira la mappa a piedi o in macchina) | `ui/menu.gd` + `main.gd` | voce LIBERO (tasto G) in MODO DI GIOCO, `Menu.libero` (salvato nelle impostazioni); in `start_game` mette `nemici = false` |
 | Tasti | `game/input_setup.gd` | dizionari `KEYS` e `MOUSE` |
-| Testi e grafica di HUD e menu | `ui/hud.gd`, `ui/menu.gd` | |
+| Testi e grafica di HUD e menu | `ui/hud.gd`, `ui/menu.gd` | menu: una funzione per schermata (`_screen_main`, `_screen_mappa`, `_screen_modo`, `_screen_multiplayer`, `_screen_opzioni`), voci con `_item(testo, azione, descrizione, valore, frecce)`; sfondo `textures/menu_mauro.webp`. La vetrina 3D si vede solo in PERSONAGGI e ARMA (`VETRINA`): nelle altre il 3D è spento (`disable_3d`) |
 | Posizione degli omini e della telecamera nel menu | `ui/menu_stage.gd` | costanti in cima (metri reali) |
 | Vetrina del menu: buio, fari, piatti girevoli (omino e arma) | `ui/menu_stage.gd` | costanti in cima: `ROOM_DIM`/`AMBIENT_DIM` (quanto è buio), `PLATE_*`, `GUN_*`, `SPOT_*` (fari), `SPIN`/`KICK` (giro del piatto e giro in più quando scegli) |
-| Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST`; nel menu gruppo MAPPA in basso, un pulsante per mappa (tasto N), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
+| Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST` (con `"modi"`: in quali modi di gioco c'è); nel menu voce MAPPA (solo le mappe del modo scelto) (tasto N = la prossima; descrizione in `DESCR_MAPPE` di menu.gd), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
 | Cambiare la mappa reale (Largo Adua) | `tools/mappa/` (+ `mappa_insegne.py`) | usa **`/mappa`**: dice quale file toccare (un file per argomento, numeri in `tools/mappa/zone/largo_adua.py`, palazzi dalle foto in `tools/mappa/speciali/`), le coordinate con `tools/mappa_cerca.py` e i comandi. Poi `blender.exe -b --factory-startup --python tools/blender_mappa.py -- --zona=largo_adua --esporta --niente_render`. Cosa è solido nel gioco: `SOLIDI` in `world/mappa_reale.gd` |
 | Luce della mappa reale (giorno / sera) | `StanzaFPS/mappe/<zona>/atmosfera.json` | cielo, ambiente, nebbia, sole: niente Blender, si vede alla partita dopo |
-| Logo del gioco | `textures/logo_mauro_of_duty.png` + `ui/menu.gd` (`_build_logo`) | il gioco si chiama **Mauro of Duty**; `config/name` in project.godot resta "MauroSlime FPS" apposta (da lì Godot sceglie la cartella dei salvataggi); il titolo della finestra lo mette `main.gd` |
+| Logo del gioco | `textures/logo_mauro_of_duty.png` + `ui/menu.gd` (`_build_column`) | il gioco si chiama **Mauro of Duty**; `config/name` in project.godot resta "MauroSlime FPS" apposta (da lì Godot sceglie la cartella dei salvataggi); il titolo della finestra lo mette `main.gd` |
 
 **Se cambi la stanza**, controlla anche: `ENEMY_SPAWNS`, `PLAYER_SPAWN`, `CAR_SPOT` e `PLANE_SPOT` (non dentro i mobili),
 le costanti di `ui/menu_stage.gd` (vetrina del menu), le pose di test in `main.gd` (`_apply_pose`)
@@ -221,4 +228,4 @@ Gli screenshot vanno **guardati** dopo modifiche grafiche o alla stanza (quali: 
 
 Opzioni da riga di comando del gioco, utili per provare (`Godot..._console.exe --path . -- <opzioni>`):
 `--autostart` (salta il menu), `--fps` o `--fps=SECONDI` (stampa FPS, disegni e triangoli ed esce; in partita F3 mostra/nasconde gli FPS), `--fps_prove` (con `--mappa=`: misura spegnendo una cosa alla volta, ombre, MSAA, alberi, dettagli..., e dice quanti ms costa ognuna sulla scheda video), `--char=N`, `--weapon=N` (arma di partenza), `--fp` (prima persona), `--shot=percorso.png` (screenshot dopo 90 frame ed esce),
-`--minecraft` (persone vere a cubi), `--nonemici` (offline senza ondate), `--libero` (modo LIBERO anche con --autostart), `--forziere` / `--classifica` (forziere o classifica finta, per gli screenshot), `--storico` (menu con lo storico d'esempio aperto), `--nosalva` (non scrive lo storico), `--host` / `--join=IP` / `--name=NOME` (multiplayer), `--shotframe=N` (screenshot al fotogramma N), `--overview` / `--desk` / `--door` / `--garage` (posizioni della telecamera o del giocatore), `--vista=x,y,quota,direzione,inclinazione` (mappa reale: telecamera ferma nel punto x est, y nord della mappa, bussola e inclinazione in gradi), `--front` (visuale frontale), `--prone` (sdraiato), `--guida` (seduto in macchinina), `--vola` (sull'aeroplanino in volo).
+`--minecraft` (persone vere a cubi), `--nonemici` (offline senza ondate), `--libero` (modo LIBERO anche con --autostart), `--deathmatch` (deathmatch a squadre, con `--mappa=piccolo`; `--squadra=2` per giocare nella squadra 2), `--forziere` / `--classifica` (forziere o classifica finta, per gli screenshot), `--storico` (menu con lo storico d'esempio aperto), `--menu=personaggi|arma|mappa|modo|multiplayer|opzioni` (menu aperto su quella schermata), `--nosalva` (non scrive lo storico), `--host` / `--join=IP` / `--name=NOME` (multiplayer), `--shotframe=N` (screenshot al fotogramma N), `--overview` / `--desk` / `--door` / `--garage` (posizioni della telecamera o del giocatore), `--vista=x,y,quota,direzione,inclinazione` (mappa reale: telecamera ferma nel punto x est, y nord della mappa, bussola e inclinazione in gradi), `--front` (visuale frontale), `--prone` (sdraiato), `--guida` (seduto in macchinina), `--vola` (sull'aeroplanino in volo).

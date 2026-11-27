@@ -26,6 +26,7 @@ var _fps: Label                  # in alto a sinistra: fotogrammi al secondo (F3
 var _fps_t := 0.0
 var _wave: Label                 # in alto a destra (solo offline): ondata, nemici rimasti, punti
 var _wave_n := 0
+var _dm_text := ""                # DEATHMATCH: uccisioni delle squadre e tempo (set_dm)
 var _left := 0
 var _score := 0
 var _my_score := -1              # i miei punti (solo online, quando non coincidono con quelli della squadra)
@@ -247,7 +248,17 @@ func set_score(score: int, mine := -1) -> void:
 	_draw_wave()
 
 
+## DEATHMATCH (game/deathmatch.gd): uccisioni delle due squadre e tempo, al posto di ondata e punti.
+func set_dm(text: String) -> void:
+	_dm_text = text
+	_draw_wave()
+
+
 func _draw_wave() -> void:
+	if _dm_text != "":
+		_wave.visible = true
+		_wave.text = _dm_text
+		return
 	_wave.visible = true
 	_wave.text = "ONDATA %d\nNemici: %d\nPunti: %d" % [_wave_n, _left, _score]
 	if _my_score >= 0:
@@ -289,9 +300,35 @@ func show_scoreboard(title: String, rows: Array, me: int, footer := "") -> void:
 	box.add_child(grid)
 	for h in ["#", "GIOCATORE", "PUNTI", "UCCISIONI", "ASSIST", "DANNI", "IN TESTA", "A TERRA"]:
 		grid.add_child(_cell(h, 18, Color(1, 1, 1, 0.6)))
+	# DEATHMATCH: righe divise per squadra (prima la squadra 1), con il totale delle uccisioni
+	var teams := false
+	for r in rows:
+		if int(r.get("team", -1)) >= 0:
+			teams = true
+	if teams:
+		var sorted := rows.duplicate()
+		sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+			if int(a.get("team", 9)) != int(b.get("team", 9)):
+				return int(a.get("team", 9)) < int(b.get("team", 9))
+			return int(a.get("kills", 0)) > int(b.get("kills", 0)))
+		rows = sorted
+	var last_team := -2
 	for i in rows.size():
 		var r: Dictionary = rows[i]
 		var mine := int(r.get("peer", 0)) == me
+		if teams and int(r.get("team", -1)) != last_team:
+			last_team = int(r.get("team", -1))
+			var tot := 0
+			for q in rows:
+				if int(q.get("team", -1)) == last_team:
+					tot += int(q.get("kills", 0))
+			var tc := Color(0.35, 0.65, 1.0) if last_team == 0 else Color(1.0, 0.4, 0.35)
+			grid.add_child(_cell("", 20, tc))
+			grid.add_child(_cell("SQUADRA %d" % (last_team + 1) if last_team >= 0 else "SENZA SQUADRA", 24, tc))
+			grid.add_child(_cell("", 20, tc))
+			grid.add_child(_cell("%d" % tot, 26, tc))
+			for k in 4:
+				grid.add_child(_cell("", 20, tc))
 		var ci := clampi(int(r.get("char", 0)), 0, Characters.LIST.size() - 1)
 		var accent: Color = Characters.LIST[ci]["accent"]
 		var c := Color(1.0, 0.95, 0.6) if mine else Color.WHITE
