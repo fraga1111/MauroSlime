@@ -6,8 +6,9 @@ extends RefCounted
 ## Per aggiungerne una: esportala da Blender e aggiungi una riga a LIST. Il menu crea la voce da solo.
 ## Chi ospita sceglie la mappa e la manda agli altri (game/rete.gd, "mappa" nelle info).
 ##
-## ZONE PICCOLE (per il DEATHMATCH, game/deathmatch.gd): un pezzo di una mappa reale grande. Usano lo STESSO .glb
-## ("base" in LIST): cambiano solo il bordo (muri invisibili), i punti delle due squadre e le graffette, scritti in
+## ZONE PICCOLE (per il DEATHMATCH, game/deathmatch.gd): un pezzo di una mappa reale grande ("base" in LIST): il
+## .glb è un RITAGLIO di quello grande (mappe/<id>/<id>.glb, tools/mappa_ritaglia_zona.py), punti_gioco.json e
+## atmosfera.json sono quelli della mappa grande; cambiano solo il bordo (muri invisibili), i punti delle due squadre e le graffette, scritti in
 ## ZONE in metri della mappa (x est, y nord, come tools/mappa_cerca.py e planimetria_palazzi.txt).
 ## La città lontana dal bordo non si disegna (world/mappa_reale.gd, Config.DM_ZONE_VIEW): pesa meno.
 ## "modi" = in quali modi di gioco si può scegliere la mappa (menu): ondate, libero, coop, pvp, dm.
@@ -47,11 +48,27 @@ static func glb(id: String) -> String:
 	return id
 
 
-## Modi in cui si può giocare sulla mappa id (vedi "modi" in LIST).
+## Il .glb da caricare per la mappa id: il RITAGLIO della zona (mappe/<id>/<id>.glb, lo fa
+## tools/mappa_ritaglia_zona.py) se c'è, altrimenti quello della mappa grande.
+static func scena(id: String) -> String:
+	var p := "res://mappe/%s/%s.glb" % [id, id]
+	if ResourceLoader.exists(p):
+		return p
+	var b := glb(id)
+	return "res://mappe/%s/%s.glb" % [b, b]
+
+
+## La mappa id c'è su questo PC? La mappa grande (largo_adua.glb, 160 MB) non sta su GitHub: chi ha scaricato
+## il gioco da lì non ce l'ha e non la vede nel menu (le zone piccole invece hanno il loro ritaglio).
+static func disponibile(id: String) -> bool:
+	return id == "ufficio" or ResourceLoader.exists(scena(id))
+
+
+## Modi in cui si può giocare sulla mappa id (vedi "modi" in LIST). Vuoto se la mappa non c'è su questo PC.
 static func modi(id: String) -> Array:
 	for m in LIST:
 		if m["id"] == id:
-			return m.get("modi", [])
+			return m.get("modi", []) if disponibile(id) else []
 	return []
 
 
@@ -97,7 +114,7 @@ static func nome(id: String) -> String:
 static func esiste(id: String) -> bool:
 	for m in LIST:
 		if m["id"] == id:
-			return true
+			return disponibile(id)
 	return false
 
 

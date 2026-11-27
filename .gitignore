@@ -16,3 +16,8 @@ mappe/largo_adua/dtm_puglia/
 mappe/largo_adua/problemi/
 mappe/dettagli/
 mappe/Screenshot*
+
+# mappa grande di Bari intera (160 MB, oltre il limite di GitHub): resta sul PC. Le zone piccole del
+# deathmatch hanno il loro ritaglio (StanzaFPS/mappe/<zona>/<zona>.glb, tools/mappa_ritaglia_zona.py)
+StanzaFPS/mappe/largo_adua/largo_adua.glb
+StanzaFPS/mappe/largo_adua/largo_adua.glb.import

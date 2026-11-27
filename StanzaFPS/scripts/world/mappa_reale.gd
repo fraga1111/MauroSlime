@@ -3,7 +3,7 @@ extends RefCounted
 ## carica mappe/<id>/<id>.glb, rende solidi i pezzi che si devono toccare (per NOME dell'oggetto,
 ## vedi SOLIDI), chiude l'area giocabile con muri invisibili e mette cielo e sole (mappe/<id>/atmosfera.json).
 ## Scala: 1 metro della città = 1 metro di gioco (l'omino è alto 1,8 m come una persona vera).
-## ZONA PICCOLA (world/mappe.gd, ZONE): si carica il .glb della mappa grande ("base") ma si tengono solo i
+## ZONA PICCOLA (world/mappe.gd, ZONE): si carica il suo ritaglio (o il .glb della mappa grande) e si tengono solo i
 ## quadretti (80 m) entro Config.DM_ZONE_VIEW dal bordo della zona; gli altri si buttano (niente grafica né
 ## collisioni) e una nebbia più fitta nasconde la fine della città.
 
@@ -21,7 +21,7 @@ const ALTEZZA_MURI := 40.0
 ## nav_root: ciò su cui si cammina (serve alla navigazione dei nemici). main: per luce e ambiente.
 static func build(id: String, nav_root: Node3D, main: Node) -> void:
 	var base := Mappe.glb(id)
-	var scena: PackedScene = load("res://mappe/%s/%s.glb" % [base, base])
+	var scena: PackedScene = load(Mappe.scena(id))
 	var m := scena.instantiate() as Node3D
 	m.name = "Mappa_" + id
 	nav_root.add_child(m)

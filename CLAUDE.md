@@ -12,7 +12,7 @@ e una persona vera può avere un modello fatto in Blender (`StanzaFPS/modelli/<l
 ANTONINO e MARIPA sono scansioni 3D fatte col telefono (app KIRI, `persongg/<nome>/`), adattate da `tools/blender_scan.py`.
 MICHELINO è un modello 3D completo in `.glb` (`persongg/mikelino.glb`), adattato dallo stesso script (gambe comprese).
 **Mappe**: oltre all'ufficio c'è **LARGO ADUA** (Bari, lungomare), una zona vera in scala 1:1 (omino = persona vera): da Piazza del Ferrarese e il porticciolo (Teatro Margherita, Molo San Nicola) fino a Piazza Diaz, tra Corso Cavour e il mare.
-Bari intera si gioca solo in modo LIBERO; per il deathmatch ci sono le **ZONE PICCOLE** (pezzi della stessa mappa, per ora
+Bari intera si gioca solo in modo LIBERO e NON sta su GitHub (`largo_adua.glb`, 160 MB, è in .gitignore: chi non ce l'ha non la vede nel menu); per il deathmatch ci sono le **ZONE PICCOLE** (ritagli della stessa mappa, `StanzaFPS/mappe/<zona>/<zona>.glb` fatti da `tools/mappa_ritaglia_zona.py`, per ora
 **ZONA PICCOLO BAR**: l'incrocio Via Cognetti / Via de Nicolò / Via Abbrescia + l'angolo di Largo Adua; in futuro Via Sparano e due zone di Bari vecchia).
 Altra eccezione al "tutto da codice": è costruita in Blender da `tools/blender_mappa.py` coi dati di OpenStreetMap
 + Overture e le foto di Street View (solo come riferimento), ed esportata in `StanzaFPS/mappe/<zona>/<zona>.glb`.
@@ -97,6 +97,7 @@ MauroSlime/
       │                         render, esporta (foto dell'utente per i dettagli: mappe/dettagli/<N>/, skill /dettagli)
       ├─ mappa_campionario.py   un palazzo per STILE (ottocento, liberty, moderno, anni70) fotografato in ~20 s
       │                         -> mappe/<zona>/campionario/ (per provare gli stili senza rifare la mappa)
+      ├─ mappa_ritaglia_zona.py ritaglio di una ZONA PICCOLA dal .glb grande -> mappe/<zona>/<zona>.glb (va su GitHub, il grande no)
       ├─ mappa_cerca.py         coordinate di vie, locali e muri dei palazzi (es. `python tools/mappa_cerca.py Abbrescia`)
       ├─ mappa_planimetria.py   planimetria con caselle (A1...) e palazzi numerati (mappe/<zona>/planimetria.png)
       ├─ mappa_altezze.py       altezze VERE dei palazzi (gronda - piede) dalla Carta Tecnica della Regione Puglia
@@ -171,7 +172,7 @@ MauroSlime/
 | Multiplayer (ospita / unisciti, stessa rete) | `game/rete.gd`, `actors/avatar.gd`, `ui/menu.gd` | porta `PORT` (7777) e giocatori max in rete.gd; danno tra giocatori e rientro in `config.gd` (sezione multiplayer); schermata MULTIPLAYER del menu (MODO DI GIOCO → MULTIPLAYER, GIOCA in multiplayer o tasto M; `_screen_multiplayer`). La prima volta Windows chiede di consentire Godot sulla rete: rispondere Sì (reti private) |
 | Co-op online (ondate tutti insieme) | `game/ondate.gd` (parte "rete"), `actors/nemico.gd` (`puppet`) | chi ospita comanda i nemici e li manda agli altri; gli altri hanno copie e mandano i colpi a chi ospita. MODO DI GIOCO o schermata MULTIPLAYER nel menu (`coop` in `ui/menu.gd`); numeri in `config.gd` (sezione CO-OP). Chi muore rientra a fine ondata, se cadono tutti finisce |
 | DEATHMATCH A SQUADRE (3 contro 3 con i bot) | `game/deathmatch.gd` + `config.gd` | numeri nella sezione "DEATHMATCH" di config (`DM_KILLS_TO_WIN`, `DM_TIME`, `DM_BOT_*`, alone blu dei compagni `DM_FRIEND_AURA`); i bot sono `actors/nemico.gd` con `team` (il manager fa la parte di ondate.gd); posti e squadre in `_rebuild_roster` (chi ospita); classifica divisa per squadra in `hud.gd show_scoreboard`; nel menu MODO DI GIOCO → DEATHMATCH, in MULTIPLAYER la voce SQUADRA; da riga di comando `--deathmatch --squadra=2` |
-| Nuova ZONA piccola (es. Via Sparano, Bari vecchia) | `world/mappe.gd` | riga in `LIST` con `"base": "largo_adua"` e `"modi"`, e in `ZONE` bordo (rettangolo o poligono), `squadra1`/`squadra2` (3 punti ciascuna, dietro un angolo) e `graffette`, tutto in metri della mappa (x est, y nord: `tools/mappa_cerca.py`). Niente Blender: si usa lo stesso .glb. Prova: `tools/test_deathmatch.gd` (cambia `Mappe.scelta`) |
+| Nuova ZONA piccola (es. Via Sparano, Bari vecchia) | `world/mappe.gd` | riga in `LIST` con `"base": "largo_adua"` e `"modi"`, e in `ZONE` bordo (rettangolo o poligono), `squadra1`/`squadra2` (3 punti ciascuna, dietro un angolo) e `graffette`, tutto in metri della mappa (x est, y nord: `tools/mappa_cerca.py`). Niente Blender: `python tools/mappa_ritaglia_zona.py --zona=<id>` ritaglia il .glb grande in `mappe/<id>/<id>.glb` (da rifare dopo ogni export della mappa grande). Prova: `tools/test_deathmatch.gd` (cambia `Mappe.scelta`) |
 | Munizioni a terra (graffette) | `config.gd` + `world/room.gd` | sezione "munizioni" (ogni quanto, quante, caricatori) e `PICKUP_SPOTS`; modello in `game/munizioni.gd` |
 | Colpi colorati di un'arma | `data/weapons.gd` | campi `tracer` (colpo che vola) e `splat` (macchia sul muro) |
 | Colpi in testa | `config.gd` | `HEADSHOT_MULT`; zona della testa in `actors/avatar.gd` (`take_hit`) |
