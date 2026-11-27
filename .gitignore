@@ -6,3 +6,13 @@ StanzaFPS/tools/shots/
 
 # impostazioni personali di Claude Code (non condividere)
 **/.claude/settings.local.json
+__pycache__/
+per_chatgpt/
+
+# mappe: dati scaricati, file rigenerati e foto di riferimento (restano sul PC, non nel repo)
+*.log
+mappe/largo_adua/ctr_puglia/
+mappe/largo_adua/dtm_puglia/
+mappe/largo_adua/problemi/
+mappe/dettagli/
+mappe/Screenshot*

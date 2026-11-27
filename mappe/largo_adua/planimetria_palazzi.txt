@@ -1,0 +1,850 @@
+# Palazzi della planimetria (numero, centro in metri x=est y=nord, altezza, strada più vicina)
+P1	centro (9, -65)	alto 19 m	Via Francesco Saverio Abbrescia
+P2	centro (-168, -148)	alto 19 m	Via Matteo Renato Imbriani
+P3	centro (-172, 108)	alto 19 m	Piazza Eroi del Mare
+P4	centro (-73, -148)	alto 17 m	Via Matteo Renato Imbriani
+P5	centro (-57, 13)	alto 18 m	Via Salvatore Cognetti	SPECIALE: liberty_cognetti_largo_adua
+P6	centro (-72, 41)	alto 19 m	Via Vito Nicola de Nicolò
+P7	centro (128, -126)	alto 18 m	Via Goffredo di Crollalanza
+P8	centro (-128, 105)	alto 18 m	Piazza Eroi del Mare
+P9	centro (-371, 266)	alto 19 m	Corso Cavour
+P10	centro (-256, -37)	alto 19 m	Via Salvatore Cognetti
+P11	centro (25, -173)	alto 19 m	Corso Sidney Sonnino
+P12	centro (321, -166)	alto 19 m	Via Ragusa
+P13	centro (-385, 449)	alto 19 m	Strada San Benedetto
+P14	centro (-163, -32)	alto 19 m	Via Salvatore Cognetti
+P15	centro (-346, 495)	alto 19 m	Lungomare Imperatore Augusto
+P16	centro (49, -123)	alto 20 m	Via Matteo Renato Imbriani
+P17	centro (-125, 30)	alto 18 m	Via Giuseppe Bozzi
+P18	centro (-377, 139)	alto 19 m	Via Abate Giacinto Gimma
+P19	centro (-268, 91)	alto 19 m	Via Sabino Fiorese
+P20	centro (-171, 27)	alto 21 m	Via Giuseppe Bozzi
+P21	centro (-403, 335)	alto 19 m	Corso Vittorio Emanuele Secondo
+P22	centro (-414, 433)	alto 19 m	Strada San Benedetto
+P23	centro (-116, -42)	alto 19 m	Via Vito Nicola de Nicolò
+P24	centro (-157, -102)	alto 19 m	Via Matteo Renato Imbriani
+P25	centro (-266, -147)	alto 19 m	Via Matteo Renato Imbriani
+P26	centro (-52, -58)	alto 17 m	Via Francesco Saverio Abbrescia	SPECIALE: angolo_piccolo_bar_josa
+P27	centro (-69, -55)	alto 17 m	Via Vito Nicola de Nicolò
+P28	centro (-362, 177)	alto 19 m	Via Abate Giacinto Gimma
+P29	centro (53, -69)	alto 19 m	Piazza Armando Diaz
+P30	centro (-299, 507)	alto 19 m	Lungomare Imperatore Augusto
+P31	centro (-365, 485)	alto 19 m	Lungomare Imperatore Augusto
+P32	centro (26, -28)	alto 19 m	Largo Adua
+P33	centro (-166, 51)	alto 19 m	Via Giuseppe Bozzi
+P34	centro (-54, 36)	alto 19 m	Largo Giordano Bruno
+P35	centro (-396, 279)	alto 47 m	Corso Vittorio Emanuele Secondo
+P36	centro (-401, 246)	alto 19 m	Via Niccolò Piccinni
+P37	centro (-378, 247)	alto 19 m	Via Niccolò Piccinni
+P38	centro (-190, 88)	alto 19 m	Via Ventiquattro Maggio
+P39	centro (-274, -45)	alto 19 m	Corso Cavour
+P40	centro (-274, -63)	alto 19 m	Corso Cavour
+P41	centro (-271, -90)	alto 19 m	Corso Cavour
+P42	centro (-226, -160)	alto 19 m	Via Nicola de Giosa
+P43	centro (-191, -157)	alto 19 m	Via Nicola de Giosa
+P44	centro (-228, -144)	alto 19 m	Via Matteo Renato Imbriani
+P45	centro (-187, -140)	alto 19 m	Via Matteo Renato Imbriani
+P46	centro (-247, -144)	alto 19 m	Via Matteo Renato Imbriani
+P47	centro (-267, -108)	alto 19 m	Via Matteo Renato Imbriani
+P48	centro (-250, -113)	alto 19 m	Via Matteo Renato Imbriani
+P49	centro (-109, -94)	alto 19 m	Via Vito Nicola de Nicolò
+P50	centro (-126, -78)	alto 19 m	Via Giuseppe Bozzi
+P51	centro (-126, -60)	alto 19 m	Via Giuseppe Bozzi
+P52	centro (-82, 7)	alto 19 m	Via Salvatore Cognetti
+P53	centro (-201, 105)	alto 19 m	Piazza Eroi del Mare
+P54	centro (-210, 86)	alto 19 m	Via Quarnaro
+P55	centro (-231, -106)	alto 19 m	Via Matteo Renato Imbriani
+P56	centro (-234, -73)	alto 19 m	Via Nicola de Giosa
+P57	centro (-236, -41)	alto 19 m	Via Nicola de Giosa
+P58	centro (-271, -164)	alto 19 m	Corso Cavour
+P59	centro (-195, -35)	alto 19 m	Via Salvatore Cognetti
+P60	centro (-193, -51)	alto 19 m	Via Montenegro
+P61	centro (-162, -49)	alto 19 m	Via Montenegro
+P62	centro (-180, 50)	alto 19 m	Via Fiume
+P63	centro (-170, 89)	alto 19 m	Via Ventiquattro Maggio
+P64	centro (-173, -103)	alto 19 m	Via Matteo Renato Imbriani
+P65	centro (-189, -104)	alto 19 m	Via Matteo Renato Imbriani
+P66	centro (-191, -86)	alto 19 m	Via Montenegro
+P67	centro (-175, -85)	alto 19 m	Via Montenegro
+P68	centro (-158, -84)	alto 19 m	Via Montenegro
+P69	centro (-74, -95)	alto 19 m	Via Vito Nicola de Nicolò
+P70	centro (-402, 325)	alto 19 m	Corso Vittorio Emanuele Secondo
+P71	centro (-376, 339)	alto 19 m	Corso Vittorio Emanuele Secondo
+P72	centro (-386, 327)	alto 19 m	Corso Vittorio Emanuele Secondo
+P73	centro (-394, 353)	alto 19 m	Strada San Benedetto
+P74	centro (-397, 345)	alto 19 m	Strada San Benedetto
+P75	centro (-339, -152)	alto 19 m	Via Dante Alighieri
+P76	centro (-354, -149)	alto 19 m	Via Dante Alighieri
+P77	centro (-367, -150)	alto 19 m	Via Dante Alighieri
+P78	centro (-376, -151)	alto 19 m	Via Dante Alighieri
+P79	centro (-374, -166)	alto 19 m	Via Melo da Bari
+P80	centro (-352, -84)	alto 19 m	Via Principe Amedeo
+P81	centro (-390, 417)	alto 19 m	Strada San Benedetto
+P82	centro (-395, 441)	alto 19 m	Strada San Benedetto
+P83	centro (-385, 435)	alto 19 m	Strada San Benedetto
+P84	centro (-379, 430)	alto 19 m	Strada San Benedetto
+P85	centro (-390, 381)	alto 19 m	Strada San Benedetto
+P86	centro (-375, 386)	alto 19 m	Strada San Benedetto
+P87	centro (-339, 482)	alto 14 m	Lungomare Imperatore Augusto
+P88	centro (-367, 471)	alto 19 m	Lungomare Imperatore Augusto
+P89	centro (-395, 176)	alto 19 m	Via Abate Giacinto Gimma
+P90	centro (-375, 170)	alto 19 m	Via Abate Giacinto Gimma
+P91	centro (-325, 491)	alto 19 m	Lungomare Imperatore Augusto
+P92	centro (-359, 121)	alto 19 m	Corso Cavour
+P93	centro (-362, 139)	alto 19 m	Via Abate Giacinto Gimma
+P94	centro (-367, 104)	alto 19 m	Via Alessandro Maria Calefati
+P95	centro (-391, 102)	alto 19 m	Via Alessandro Maria Calefati
+P96	centro (-393, 127)	alto 19 m	Via Melo da Bari
+P97	centro (-318, 509)	alto 19 m	Lungomare Imperatore Augusto
+P98	centro (-274, 514)	alto 19 m	Lungomare Imperatore Augusto
+P99	centro (-244, 525)	alto 19 m	Lungomare Imperatore Augusto
+P100	centro (-258, 520)	alto 19 m	Lungomare Imperatore Augusto
+P101	centro (-266, 517)	alto 19 m	Lungomare Imperatore Augusto
+P102	centro (-272, 521)	alto 19 m	Lungomare Imperatore Augusto
+P103	centro (-392, 55)	alto 19 m	Via Melo da Bari
+P104	centro (-394, 66)	alto 19 m	Via Melo da Bari
+P105	centro (-383, 69)	alto 19 m	Via Alessandro Maria Calefati
+P106	centro (-361, 63)	alto 19 m	Via Alessandro Maria Calefati
+P107	centro (-359, 41)	alto 19 m	Corso Cavour
+P108	centro (-387, 36)	alto 19 m	Via Melo da Bari
+P109	centro (-155, 284)	alto 19 m	Molo San Nicola
+P110	centro (-192, 251)	alto 4 m	Molo San Nicola
+P111	centro (-164, 276)	alto 19 m	Molo San Nicola
+P112	centro (-274, 164)	alto 19 m	Corso Cavour
+P113	centro (-384, -47)	alto 19 m	Via Melo da Bari
+P114	centro (-377, -13)	alto 19 m	Via Nicolò Putignani
+P115	centro (-358, -105)	alto 19 m	Via Dante Alighieri
+P116	centro (-405, 194)	alto 19 m	Via Melo da Bari
+P117	centro (-356, -43)	alto 19 m	Via Principe Amedeo
+P118	centro (-281, 322)	alto 11 m	Lungomare Imperatore Augusto
+P119	centro (-333, 347)	alto 19 m	Lungomare Imperatore Augusto
+P120	centro (165, -137)	alto 12 m	Via Zara
+P121	centro (-72, 337)	alto 19 m	Molo San Nicola
+P122	centro (220, -146)	alto 13 m	Piazza Armando Diaz
+P123	centro (303, -145)	alto 19 m	Piazza Armando Diaz
+P124	centro (-109, 320)	alto 19 m	Molo San Nicola
+P125	centro (95, -74)	alto 7 m	Piazza Armando Diaz
+P126	centro (-75, 361)	alto 19 m	Molo San Nicola
+P127	centro (-50, 336)	alto 19 m	Molo San Nicola
+P128	centro (-321, 500)	alto 19 m	Lungomare Imperatore Augusto
+P129	centro (-379, 410)	alto 19 m	Strada San Benedetto
+P130	centro (89, -89)	alto 19 m	Piazza Armando Diaz
+P131	centro (-329, 424)	alto 19 m	Lungomare Imperatore Augusto
+P132	centro (209, -168)	alto 14 m	Via Giuseppe Laudisi
+P133	centro (105, -64)	alto 19 m	Piazza Armando Diaz
+P134	centro (-377, 402)	alto 19 m	Strada San Benedetto
+P135	centro (-255, 17)	alto 13 m	Via Salvatore Cognetti
+P136	centro (-383, 410)	alto 19 m	Strada San Benedetto
+P137	centro (-283, 389)	alto 19 m	Lungomare Imperatore Augusto
+P138	centro (-36, -59)	alto 19 m	Via Francesco Saverio Abbrescia
+P139	centro (-76, 369)	alto 19 m	Molo San Nicola
+P140	centro (110, -163)	alto 20 m	Via Vincenzo de Romita
+P141	centro (-54, 349)	alto 19 m	Molo San Nicola
+P142	centro (-53, 526)	alto 19 m	Molo Sant'Antonio
+P143	centro (-368, 194)	alto 19 m	Corso Cavour
+P144	centro (-397, 206)	alto 19 m	Via Niccolò Piccinni
+P145	centro (-370, 212)	alto 19 m	Via Niccolò Piccinni
+P146	centro (-157, 282)	alto 19 m	Molo San Nicola
+P147	centro (-388, -13)	alto 19 m	Via Melo da Bari
+P148	centro (-349, -35)	alto 19 m	Corso Cavour
+P149	centro (-353, -10)	alto 19 m	Via Nicolò Putignani
+P150	centro (-369, -48)	alto 19 m	Via Principe Amedeo
+P151	centro (-387, -27)	alto 19 m	Via Melo da Bari
+P152	centro (-377, -84)	alto 19 m	Via Melo da Bari
+P153	centro (-277, 315)	alto 14 m	Lungomare Imperatore Augusto
+P154	centro (-278, 338)	alto 14 m	Lungomare Imperatore Augusto
+P155	centro (-280, 355)	alto 18 m	Lungomare Imperatore Augusto
+P156	centro (-346, 386)	alto 19 m	Lungomare Imperatore Augusto
+P157	centro (-109, -94)	alto 19 m	Via Vito Nicola de Nicolò
+P158	centro (-168, -148)	alto 17 m	Via Matteo Renato Imbriani
+P159	centro (-193, -51)	alto 19 m	Via Montenegro
+P160	centro (-162, -49)	alto 19 m	Via Montenegro
+P161	centro (-116, -42)	alto 19 m	Via Vito Nicola de Nicolò
+P162	centro (-72, 41)	alto 18 m	Via Vito Nicola de Nicolò
+P163	centro (-638, -312)	alto 26 m	Piazza Umberto Primo
+P164	centro (-813, 564)	alto 19 m	Corso Senatore Antonio De Tullio
+P165	centro (-705, 242)	alto 19 m	Via Niccolò Piccinni
+P166	centro (-602, 666)	alto 19 m	Vico del Carmine
+P167	centro (-626, 412)	alto 19 m	Largo Ignazio Chiurlia
+P168	centro (-592, 453)	alto 19 m	Corte Colagualano
+P169	centro (-537, 423)	alto 19 m	Strada Sagges
+P170	centro (-552, 472)	alto 19 m	Strada Lamberti
+P171	centro (-414, 677)	alto 19 m	Lungomare Imperatore Augusto
+P172	centro (-719, 94)	alto 19 m	Via Alessandro Maria Calefati
+P173	centro (61, -278)	alto 19 m	Via Muciaccia
+P174	centro (337, -274)	alto 19 m	Via Spalato
+P175	centro (-431, 558)	alto 19 m	Strada Lamberti
+P176	centro (-445, 520)	alto 19 m	Strada Lamberti
+P177	centro (-97, -310)	alto 19 m	Via Marcello Celentano
+P178	centro (-153, -252)	alto 19 m	Via Marcello Celentano
+P179	centro (-415, 579)	alto 19 m	Vico Corsioli
+P180	centro (-428, -177)	alto 19 m	Via Dante Alighieri
+P181	centro (-966, 220)	alto 19 m	Via Niccolò Piccinni
+P182	centro (-703, 364)	alto 19 m	Strada Santa Lucia
+P183	centro (-656, 171)	alto 19 m	Via Roberto da Bari
+P184	centro (-783, -218)	alto 19 m	Via Domenico Nicolai
+P185	centro (-509, 17)	alto 19 m	Via Nicolò Putignani
+P186	centro (-945, -71)	alto 19 m	Via Principe Amedeo
+P187	centro (-691, 541)	alto 19 m	Piazza Federico Secondo di Svevia
+P188	centro (-514, 565)	alto 19 m	Via Calò Carducci Jacopo
+P189	centro (-771, 15)	alto 19 m	Via Benedetto Cairoli
+P190	centro (-939, -145)	alto 19 m	Via Dante Alighieri
+P191	centro (-720, -203)	alto 19 m	Via Benedetto Cairoli
+P192	centro (-719, 440)	alto 19 m	Corte Lascia fare a Dio
+P193	centro (-777, -59)	alto 19 m	Via Marchese di Montrone
+P194	centro (-686, -200)	alto 19 m	Via Domenico Nicolai
+P195	centro (-400, -276)	alto 19 m	Via Melo da Bari
+P196	centro (-640, -49)	alto 19 m	Via Roberto da Bari
+P197	centro (-502, 530)	alto 19 m	Strada Lamberti
+P198	centro (-530, 724)	alto 19 m	Strada dietro Tresca
+P199	centro (-609, 528)	alto 19 m	Largo San Sabino
+P200	centro (-843, -200)	alto 19 m	Via Dante Alighieri
+P201	centro (-891, 303)	alto 19 m	Via Francesco Lombardi
+P202	centro (-468, 647)	alto 19 m	Lungomare Imperatore Augusto
+P203	centro (-803, 432)	alto 19 m	Via Boemondo
+P204	centro (-690, 583)	alto 19 m	Piazza Federico Secondo di Svevia
+P205	centro (-930, 475)	alto 19 m	Via Giovanni Palatucci
+P206	centro (-571, 646)	alto 19 m	Vico del Carmine
+P207	centro (-448, 375)	alto 19 m	Via Roberto il Guiscardo
+P208	centro (-667, 576)	alto 19 m	Arco della neve
+P209	centro (-801, 399)	alto 19 m	Piazza Giuseppe Massari
+P210	centro (-645, 26)	alto 19 m	Via Roberto da Bari
+P211	centro (-860, 219)	alto 19 m	Via Niccolò Piccinni
+P212	centro (-552, 697)	alto 19 m	Vico del Carmine
+P213	centro (-799, 233)	alto 19 m	Via Marchese di Montrone
+P214	centro (-227, -209)	alto 19 m	Via Cardassi
+P215	centro (-964, 60)	alto 21 m	Via Alessandro Maria Calefati
+P216	centro (-487, 618)	alto 19 m	Via Calò Carducci Jacopo
+P217	centro (-689, 408)	alto 19 m	Strada San Sebastiano
+P218	centro (-742, 332)	alto 11 m	Piazza della Libertà
+P219	centro (-682, 620)	alto 19 m	Via Tancredi
+P220	centro (-336, 572)	alto 19 m	Vico Corsioli
+P221	centro (-434, -106)	alto 19 m	Via Dante Alighieri
+P222	centro (-961, 148)	alto 19 m	Via Niccolò Piccinni
+P223	centro (-950, 3)	alto 19 m	Via Nicolò Putignani
+P224	centro (-934, -217)	alto 19 m	Via Dante Alighieri
+P225	centro (-507, -193)	alto 19 m	Piazza Umberto Primo
+P226	centro (-379, 552)	alto 19 m	Vico Corsioli
+P227	centro (-534, -50)	alto 19 m	Via Principe Amedeo
+P228	centro (-793, 161)	alto 19 m	Via Benedetto Cairoli
+P229	centro (-606, 763)	alto 19 m	Strada Tresca
+P230	centro (-928, -293)	alto 19 m	Via Domenico Nicolai
+P231	centro (-446, 281)	alto 19 m	Via Melo da Bari
+P232	centro (-702, -127)	alto 19 m	Via Dante Alighieri
+P233	centro (-651, 99)	alto 19 m	Via Roberto da Bari
+P234	centro (-294, 557)	alto 19 m	Lungomare Imperatore Augusto
+P235	centro (-520, 235)	alto 20 m	Via Niccolò Piccinni
+P236	centro (-724, 166)	alto 19 m	Via Niccolò Piccinni
+P237	centro (-843, -138)	alto 19 m	Via Dante Alighieri
+P238	centro (-453, -31)	alto 19 m	Via Nicolò Putignani
+P239	centro (-708, -54)	alto 19 m	Via Principe Amedeo
+P240	centro (-456, 576)	alto 19 m	Strada Lamberti
+P241	centro (-707, 397)	alto 19 m	Strada San Sebastiano
+P242	centro (-664, 254)	alto 19 m	Via Andrea da Bari
+P243	centro (252, -248)	alto 17 m	Via Giandomenico Petroni
+P244	centro (-849, -64)	alto 19 m	Via Principe Amedeo
+P245	centro (-970, 532)	alto 19 m	Piazza Giuseppe Massari
+P246	centro (-614, 156)	alto 19 m	Via Andrea da Bari
+P247	centro (-975, 316)	alto 19 m	Via Pasquale Villari
+P248	centro (-642, 718)	alto 19 m	Strada dietro San Vito
+P249	centro (-634, -122)	alto 19 m	Via Roberto da Bari
+P250	centro (367, -200)	alto 19 m	Via Dalmazia
+P251	centro (-707, 26)	alto 19 m	Via Alessandro Maria Calefati
+P252	centro (-581, -168)	alto 19 m	Via Dante Alighieri
+P253	centro (-568, -138)	alto 19 m	Via Dante Alighieri
+P254	centro (-607, 701)	alto 19 m	Vico del Carmine
+P255	centro (-542, 611)	alto 19 m	Via Tancredi
+P256	centro (-558, 330)	alto 19 m	Via Benedetto Petrone
+P257	centro (-502, 434)	alto 19 m	Strada Lamberti
+P258	centro (-635, 651)	alto 19 m	Corte Pavone
+P259	centro (-650, 446)	alto 19 m	Strada Bianchi Dottula
+P260	centro (-434, 651)	alto 19 m	Lungomare Imperatore Augusto
+P261	centro (-761, 418)	alto 19 m	Strada Arco Basso
+P262	centro (-520, 660)	alto 19 m	Vico del Carmine
+P263	centro (-854, 11)	alto 19 m	Via Nicolò Putignani
+P264	centro (-654, 505)	alto 19 m	Strada Bianchi Dottula
+P265	centro (-650, 812)	alto 19 m	Strada Santa Chiara
+P266	centro (-454, 199)	alto 19 m	Via Niccolò Piccinni
+P267	centro (-916, 459)	alto 19 m	Piazza Giuseppe Massari
+P268	centro (-727, 246)	alto 19 m	Corso Vittorio Emanuele Secondo
+P269	centro (-753, 241)	alto 19 m	Via Benedetto Cairoli
+P270	centro (-550, 563)	alto 19 m	Strada San Sabino
+P271	centro (-544, 593)	alto 19 m	Strada San Sabino
+P272	centro (-699, 519)	alto 19 m	Strada Attolini
+P273	centro (-691, 501)	alto 19 m	Strada Attolini
+P274	centro (-552, 238)	alto 30 m	Via Niccolò Piccinni
+P275	centro (-556, 259)	alto 33 m	Corso Vittorio Emanuele Secondo
+P276	centro (-542, 267)	alto 33 m	Corso Vittorio Emanuele Secondo
+P277	centro (-522, 268)	alto 33 m	Corso Vittorio Emanuele Secondo
+P278	centro (-539, 231)	alto 30 m	Via Niccolò Piccinni
+P279	centro (-569, -21)	alto 18 m	Via Nicolò Putignani
+P280	centro (-591, 157)	alto 19 m	Via Abate Giacinto Gimma
+P281	centro (-584, 174)	alto 19 m	Via Abate Giacinto Gimma
+P282	centro (-587, 184)	alto 19 m	Via Niccolò Piccinni
+P283	centro (-586, 195)	alto 19 m	Via Niccolò Piccinni
+P284	centro (-602, 194)	alto 19 m	Via Niccolò Piccinni
+P285	centro (-616, 184)	alto 19 m	Via Andrea da Bari
+P286	centro (312, -190)	alto 19 m	Via Ragusa
+P287	centro (288, -179)	alto 20 m	Via Giandomenico Petroni
+P288	centro (279, -189)	alto 20 m	Via Giandomenico Petroni
+P289	centro (287, -194)	alto 16 m	Via Dalmazia
+P290	centro (299, -196)	alto 16 m	Via Dalmazia
+P291	centro (307, -203)	alto 16 m	Via Ragusa
+P292	centro (-762, -265)	alto 19 m	Via Domenico Nicolai
+P293	centro (-473, 270)	alto 19 m	Corso Vittorio Emanuele Secondo
+P294	centro (-481, 252)	alto 19 m	Via Niccolò Piccinni
+P295	centro (-478, 240)	alto 19 m	Via Niccolò Piccinni
+P296	centro (-459, 240)	alto 19 m	Via Niccolò Piccinni
+P297	centro (-440, 243)	alto 19 m	Via Melo da Bari
+P298	centro (-446, 264)	alto 19 m	Via Melo da Bari
+P299	centro (-412, 261)	alto 19 m	Via Melo da Bari
+P300	centro (-595, 263)	alto 19 m	Corso Vittorio Emanuele Secondo
+P301	centro (-589, 245)	alto 19 m	Via Niccolò Piccinni
+P302	centro (-590, 229)	alto 19 m	Via Niccolò Piccinni
+P303	centro (-609, 225)	alto 19 m	Via Niccolò Piccinni
+P304	centro (-623, 224)	alto 19 m	Via Andrea da Bari
+P305	centro (-623, 235)	alto 19 m	Via Andrea da Bari
+P306	centro (-617, 255)	alto 19 m	Via Andrea da Bari
+P307	centro (-522, -130)	alto 19 m	Via Dante Alighieri
+P308	centro (-497, -125)	alto 19 m	Via Dante Alighieri
+P309	centro (-487, -114)	alto 19 m	Via Dante Alighieri
+P310	centro (-489, -99)	alto 19 m	Via Principe Amedeo
+P311	centro (-493, -89)	alto 19 m	Via Principe Amedeo
+P312	centro (-522, -94)	alto 19 m	Via Principe Amedeo
+P313	centro (-529, -108)	alto 19 m	Via Principe Amedeo
+P314	centro (-517, 162)	alto 19 m	Via Abate Giacinto Gimma
+P315	centro (-510, 175)	alto 19 m	Via Abate Giacinto Gimma
+P316	centro (-512, 197)	alto 19 m	Via Niccolò Piccinni
+P317	centro (-510, 205)	alto 19 m	Via Niccolò Piccinni
+P318	centro (-523, 202)	alto 19 m	Via Niccolò Piccinni
+P319	centro (-542, 193)	alto 19 m	Via Niccolò Piccinni
+P320	centro (-550, 176)	alto 19 m	Via Abate Giacinto Gimma
+P321	centro (-548, 167)	alto 19 m	Via Abate Giacinto Gimma
+P322	centro (-545, 161)	alto 19 m	Via Abate Giacinto Gimma
+P323	centro (-540, 94)	alto 19 m	Via Alessandro Maria Calefati
+P324	centro (-527, 91)	alto 19 m	Via Alessandro Maria Calefati
+P325	centro (-507, 96)	alto 19 m	Via Alessandro Maria Calefati
+P326	centro (-504, 118)	alto 27 m	Via Abate Giacinto Gimma
+P327	centro (-506, 127)	alto 19 m	Via Abate Giacinto Gimma
+P328	centro (-523, 124)	alto 19 m	Via Abate Giacinto Gimma
+P329	centro (-541, 129)	alto 19 m	Via Abate Giacinto Gimma
+P330	centro (-548, 119)	alto 19 m	Via Abate Giacinto Gimma
+P331	centro (-548, 107)	alto 19 m	Via Abate Giacinto Gimma
+P332	centro (-570, -37)	alto 19 m	Via Nicolò Putignani
+P333	centro (-565, -52)	alto 19 m	Via Principe Amedeo
+P334	centro (-572, -65)	alto 19 m	Via Principe Amedeo
+P335	centro (-596, -65)	alto 19 m	Via Principe Amedeo
+P336	centro (-602, -56)	alto 19 m	Via Andrea da Bari
+P337	centro (-600, -35)	alto 19 m	Via Andrea da Bari
+P338	centro (-593, -24)	alto 19 m	Via Nicolò Putignani
+P339	centro (-535, 13)	alto 19 m	Via Nicolò Putignani
+P340	centro (-537, 30)	alto 19 m	Via Nicolò Putignani
+P341	centro (-542, 45)	alto 19 m	Via Alessandro Maria Calefati
+P342	centro (-544, 57)	alto 19 m	Via Alessandro Maria Calefati
+P343	centro (-530, 55)	alto 19 m	Via Alessandro Maria Calefati
+P344	centro (-519, 60)	alto 19 m	Via Alessandro Maria Calefati
+P345	centro (-512, 60)	alto 19 m	Via Alessandro Maria Calefati
+P346	centro (-500, 57)	alto 19 m	Via Alessandro Maria Calefati
+P347	centro (-499, 42)	alto 19 m	Via Alessandro Maria Calefati
+P348	centro (-498, 23)	alto 19 m	Via Nicolò Putignani
+P349	centro (-265, -181)	alto 19 m	Via Cardassi
+P350	centro (-244, -180)	alto 19 m	Via Cardassi
+P351	centro (-225, -178)	alto 19 m	Via Cardassi
+P352	centro (-852, 317)	alto 19 m	Piazza Giuseppe Massari
+P353	centro (-879, 241)	alto 19 m	Corso Vittorio Emanuele Secondo
+P354	centro (-776, -3)	alto 19 m	Via Nicolò Putignani
+P355	centro (-531, -62)	alto 19 m	Via Principe Amedeo
+P356	centro (-522, -61)	alto 19 m	Via Principe Amedeo
+P357	centro (-498, -56)	alto 19 m	Via Principe Amedeo
+P358	centro (-492, -51)	alto 19 m	Via Principe Amedeo
+P359	centro (-495, -34)	alto 19 m	Via Nicolò Putignani
+P360	centro (-499, -18)	alto 19 m	Via Nicolò Putignani
+P361	centro (-517, -21)	alto 19 m	Via Nicolò Putignani
+P362	centro (-534, -26)	alto 19 m	Via Nicolò Putignani
+P363	centro (-533, -41)	alto 19 m	Via Principe Amedeo
+P364	centro (-571, 12)	alto 19 m	Via Nicolò Putignani
+P365	centro (-572, 25)	alto 19 m	Via Nicolò Putignani
+P366	centro (-572, 38)	alto 19 m	Via Alessandro Maria Calefati
+P367	centro (-574, 52)	alto 19 m	Via Alessandro Maria Calefati
+P368	centro (-598, 39)	alto 19 m	Via Andrea da Bari
+P369	centro (-602, 11)	alto 19 m	Via Andrea da Bari
+P370	centro (-577, 9)	alto 19 m	Via Nicolò Putignani
+P371	centro (-562, -175)	alto 19 m	Via Dante Alighieri
+P372	centro (-556, -196)	alto 19 m	Piazza Umberto Primo
+P373	centro (-561, -204)	alto 19 m	Piazza Umberto Primo
+P374	centro (-584, -205)	alto 19 m	Via Andrea da Bari
+P375	centro (-586, -177)	alto 19 m	Via Andrea da Bari
+P376	centro (-562, -137)	alto 19 m	Via Dante Alighieri
+P377	centro (-560, -125)	alto 19 m	Via Dante Alighieri
+P378	centro (-565, -113)	alto 19 m	Via Principe Amedeo
+P379	centro (-561, -101)	alto 19 m	Via Principe Amedeo
+P380	centro (-567, -97)	alto 19 m	Via Principe Amedeo
+P381	centro (-584, -96)	alto 19 m	Via Principe Amedeo
+P382	centro (-595, -102)	alto 19 m	Via Andrea da Bari
+P383	centro (-595, -110)	alto 19 m	Via Andrea da Bari
+P384	centro (-595, -117)	alto 19 m	Via Andrea da Bari
+P385	centro (-593, -124)	alto 19 m	Via Andrea da Bari
+P386	centro (-593, -136)	alto 19 m	Via Andrea da Bari
+P387	centro (-584, -138)	alto 19 m	Via Dante Alighieri
+P388	centro (-286, -220)	alto 19 m	Via Cardassi
+P389	centro (-275, -219)	alto 19 m	Via Cardassi
+P390	centro (-283, -243)	alto 19 m	Corso Cavour
+P391	centro (-283, -255)	alto 19 m	Corso Cavour
+P392	centro (-279, -265)	alto 19 m	Via Marcello Celentano
+P393	centro (-257, -260)	alto 19 m	Via Marcello Celentano
+P394	centro (-240, -258)	alto 19 m	Via Marcello Celentano
+P395	centro (-226, -264)	alto 19 m	Via Marcello Celentano
+P396	centro (-218, -265)	alto 19 m	Via Marcello Celentano
+P397	centro (-214, -262)	alto 19 m	Via Marcello Celentano
+P398	centro (-222, -241)	alto 19 m	Via Nicola de Giosa
+P399	centro (-219, -230)	alto 19 m	Via Nicola de Giosa
+P400	centro (-220, -214)	alto 19 m	Via Cardassi
+P401	centro (-787, -5)	alto 19 m	Via Nicolò Putignani
+P402	centro (-791, 12)	alto 19 m	Via Marchese di Montrone
+P403	centro (-796, 28)	alto 19 m	Via Marchese di Montrone
+P404	centro (-794, 37)	alto 19 m	Via Marchese di Montrone
+P405	centro (-777, 37)	alto 19 m	Via Alessandro Maria Calefati
+P406	centro (-773, 26)	alto 19 m	Via Benedetto Cairoli
+P407	centro (-437, -272)	alto 19 m	Piazza Umberto Primo
+P408	centro (-443, -255)	alto 19 m	Piazza Umberto Primo
+P409	centro (-442, -242)	alto 19 m	Piazza Umberto Primo
+P410	centro (-443, -228)	alto 19 m	Via Antonio Beatillo
+P411	centro (-428, -229)	alto 19 m	Via Antonio Beatillo
+P412	centro (-407, -227)	alto 19 m	Via Antonio Beatillo
+P413	centro (-403, -238)	alto 19 m	Via Melo da Bari
+P414	centro (-402, -252)	alto 19 m	Via Melo da Bari
+P415	centro (-404, -265)	alto 19 m	Via Melo da Bari
+P416	centro (-642, 331)	alto 19 m	Strada Palazzo dell'Intendenza
+P417	centro (-662, 334)	alto 19 m	Strada Palazzo dell'Intendenza
+P418	centro (-655, 236)	alto 19 m	Via Andrea da Bari
+P419	centro (-771, -133)	alto 19 m	Via Marchese di Montrone
+P420	centro (-168, -258)	alto 19 m	Via Marcello Celentano
+P421	centro (-178, -255)	alto 19 m	Via Marcello Celentano
+P422	centro (-181, -228)	alto 19 m	Via Nicola de Giosa
+P423	centro (-177, -211)	alto 19 m	Via Cardassi
+P424	centro (-153, -213)	alto 19 m	Via Cardassi
+P425	centro (-131, -212)	alto 19 m	Via Cardassi
+P426	centro (-116, -207)	alto 19 m	Via Cardassi
+P427	centro (-105, -207)	alto 19 m	Via Cardassi
+P428	centro (-90, -205)	alto 19 m	Via Cardassi
+P429	centro (-75, -202)	alto 19 m	Via Cardassi
+P430	centro (-65, -204)	alto 19 m	Via Cardassi
+P431	centro (-51, -203)	alto 19 m	Via Cardassi
+P432	centro (-33, -208)	alto 19 m	Via Francesco Saverio Abbrescia
+P433	centro (-25, -228)	alto 19 m	Via Francesco Saverio Abbrescia
+P434	centro (-18, -245)	alto 19 m	Via Francesco Saverio Abbrescia
+P435	centro (-25, -247)	alto 19 m	Via Marcello Celentano
+P436	centro (-33, -249)	alto 19 m	Via Marcello Celentano
+P437	centro (-41, -246)	alto 19 m	Via Marcello Celentano
+P438	centro (-57, -242)	alto 19 m	Via Marcello Celentano
+P439	centro (-69, -245)	alto 19 m	Via Marcello Celentano
+P440	centro (-82, -248)	alto 19 m	Via Marcello Celentano
+P441	centro (-99, -247)	alto 19 m	Via Marcello Celentano
+P442	centro (-110, -248)	alto 19 m	Via Marcello Celentano
+P443	centro (-121, -252)	alto 19 m	Via Marcello Celentano
+P444	centro (-135, -256)	alto 19 m	Via Marcello Celentano
+P445	centro (-937, 83)	alto 19 m	Via de Rossi
+P446	centro (-425, -51)	alto 19 m	Via Principe Amedeo
+P447	centro (-419, -44)	alto 19 m	Via Melo da Bari
+P448	centro (-425, -16)	alto 19 m	Via Nicolò Putignani
+P449	centro (-479, 535)	alto 19 m	Strada Lamberti
+P450	centro (-945, 428)	alto 19 m	Via Alfredo Oriani
+P451	centro (-926, 429)	alto 19 m	Via San Francesco d'Assisi
+P452	centro (-906, 439)	alto 19 m	Piazza Giuseppe Massari
+P453	centro (-421, 327)	alto 19 m	Corso Vittorio Emanuele Secondo
+P454	centro (-412, 357)	alto 19 m	Strada San Benedetto
+P455	centro (-417, 354)	alto 19 m	Strada San Benedetto
+P456	centro (-419, 345)	alto 19 m	Strada San Benedetto
+P457	centro (-439, 347)	alto 19 m	Strada San Benedetto
+P458	centro (-440, 354)	alto 19 m	Strada San Benedetto
+P459	centro (-457, 345)	alto 19 m	Via Roberto il Guiscardo
+P460	centro (-447, 357)	alto 19 m	Via Roberto il Guiscardo
+P461	centro (-454, 352)	alto 19 m	Via Roberto il Guiscardo
+P462	centro (-492, 344)	alto 19 m	Via Roberto il Guiscardo
+P463	centro (-511, 345)	alto 19 m	Via Roberto il Guiscardo
+P464	centro (-490, 356)	alto 19 m	Via Roberto il Guiscardo
+P465	centro (-482, 348)	alto 19 m	Via Roberto il Guiscardo
+P466	centro (-467, 355)	alto 19 m	Via Roberto il Guiscardo
+P467	centro (-470, 347)	alto 19 m	Via Roberto il Guiscardo
+P468	centro (-473, 353)	alto 19 m	Via Roberto il Guiscardo
+P469	centro (-525, 337)	alto 19 m	Via Roberto il Guiscardo
+P470	centro (-524, 350)	alto 19 m	Via Roberto il Guiscardo
+P471	centro (-552, 349)	alto 19 m	Via Roberto il Guiscardo
+P472	centro (-545, 339)	alto 19 m	Via Roberto il Guiscardo
+P473	centro (-560, 347)	alto 19 m	Via Roberto il Guiscardo
+P474	centro (-567, 348)	alto 19 m	Via Roberto il Guiscardo
+P475	centro (-567, 345)	alto 19 m	Via Roberto il Guiscardo
+P476	centro (-564, 339)	alto 19 m	Via Benedetto Petrone
+P477	centro (-594, 332)	alto 19 m	Strada Palazzo dell'Intendenza
+P478	centro (-610, 334)	alto 19 m	Strada Palazzo dell'Intendenza
+P479	centro (-626, 331)	alto 19 m	Strada Palazzo dell'Intendenza
+P480	centro (-635, 332)	alto 19 m	Strada Palazzo dell'Intendenza
+P481	centro (-361, -193)	alto 19 m	Via Antonio Beatillo
+P482	centro (-376, -180)	alto 19 m	Via Melo da Bari
+P483	centro (-374, -194)	alto 19 m	Via Melo da Bari
+P484	centro (-478, 202)	alto 19 m	Via Niccolò Piccinni
+P485	centro (-474, 187)	alto 19 m	Via Niccolò Piccinni
+P486	centro (-472, 167)	alto 19 m	Via Abate Giacinto Gimma
+P487	centro (-452, 166)	alto 19 m	Via Abate Giacinto Gimma
+P488	centro (-436, 166)	alto 19 m	Via Abate Giacinto Gimma
+P489	centro (-437, 182)	alto 19 m	Via Melo da Bari
+P490	centro (-531, -20)	alto 19 m	Via Nicolò Putignani
+P491	centro (-550, 365)	alto 19 m	Via Roberto il Guiscardo
+P492	centro (-550, 374)	alto 19 m	Strada San Bartolomeo
+P493	centro (-556, 375)	alto 19 m	Strada San Bartolomeo
+P494	centro (-566, 368)	alto 19 m	Strada San Bartolomeo
+P495	centro (-560, 373)	alto 19 m	Strada San Bartolomeo
+P496	centro (-557, 366)	alto 19 m	Via Roberto il Guiscardo
+P497	centro (-546, 377)	alto 19 m	Strada San Bartolomeo
+P498	centro (-544, 368)	alto 19 m	Via Roberto il Guiscardo
+P499	centro (-542, 377)	alto 19 m	Strada San Bartolomeo
+P500	centro (-537, 370)	alto 19 m	Via Roberto il Guiscardo
+P501	centro (-538, 378)	alto 19 m	Strada San Bartolomeo
+P502	centro (-531, 367)	alto 19 m	Via Roberto il Guiscardo
+P503	centro (-527, 367)	alto 19 m	Via Roberto il Guiscardo
+P504	centro (-530, 376)	alto 19 m	Strada San Bartolomeo
+P505	centro (-528, 381)	alto 19 m	Strada San Bartolomeo
+P506	centro (-524, 378)	alto 19 m	Strada San Bartolomeo
+P507	centro (-523, 369)	alto 19 m	Via Roberto il Guiscardo
+P508	centro (-518, 368)	alto 19 m	Via Roberto il Guiscardo
+P509	centro (-517, 378)	alto 19 m	Strada San Bartolomeo
+P510	centro (-513, 370)	alto 19 m	Via Roberto il Guiscardo
+P511	centro (-510, 367)	alto 19 m	Via Roberto il Guiscardo
+P512	centro (-506, 367)	alto 19 m	Via Roberto il Guiscardo
+P513	centro (-507, 376)	alto 19 m	Strada San Bartolomeo
+P514	centro (-493, 376)	alto 19 m	Vico San Benedetto
+P515	centro (-501, 368)	alto 19 m	Via Roberto il Guiscardo
+P516	centro (-488, 370)	alto 19 m	Vico San Benedetto
+P517	centro (-462, 379)	alto 19 m	Strada San Benedetto
+P518	centro (-468, 375)	alto 19 m	Via Roberto il Guiscardo
+P519	centro (-450, 398)	alto 19 m	Strada San Benedetto
+P520	centro (-465, 465)	alto 19 m	Strada Lamberti
+P521	centro (-459, 465)	alto 19 m	Strada Lamberti
+P522	centro (-448, 467)	alto 19 m	Strada San Benedetto
+P523	centro (-444, 477)	alto 19 m	Strada San Benedetto
+P524	centro (-450, 448)	alto 19 m	Strada San Benedetto
+P525	centro (-465, 424)	alto 19 m	Strada San Benedetto
+P526	centro (-509, 487)	alto 19 m	Strada Lamberti
+P527	centro (-493, 476)	alto 19 m	Strada Lamberti
+P528	centro (-528, 500)	alto 19 m	Strada Lamberti
+P529	centro (-508, 500)	alto 19 m	Strada Lamberti
+P530	centro (-495, 497)	alto 19 m	Strada Lamberti
+P531	centro (-490, 493)	alto 19 m	Strada Lamberti
+P532	centro (-480, 502)	alto 19 m	Strada Lamberti
+P533	centro (-473, 497)	alto 19 m	Strada Lamberti
+P534	centro (-473, 508)	alto 19 m	Strada Lamberti
+P535	centro (-474, 512)	alto 19 m	Strada Lamberti
+P536	centro (-485, 541)	alto 19 m	Strada Lamberti
+P537	centro (-481, 543)	alto 19 m	Strada Lamberti
+P538	centro (-483, 551)	alto 19 m	Strada Lamberti
+P539	centro (-474, 543)	alto 19 m	Strada Lamberti
+P540	centro (-476, 550)	alto 19 m	Strada Lamberti
+P541	centro (-489, 555)	alto 19 m	Strada Lamberti
+P542	centro (-496, 566)	alto 19 m	Via Calò Carducci Jacopo
+P543	centro (-481, 565)	alto 19 m	Strada Lamberti
+P544	centro (-477, 556)	alto 19 m	Strada Lamberti
+P545	centro (-485, 572)	alto 19 m	Via Calò Carducci Jacopo
+P546	centro (-476, 575)	alto 19 m	Strada Lamberti
+P547	centro (-481, 576)	alto 19 m	Via Calò Carducci Jacopo
+P548	centro (-482, 579)	alto 19 m	Via Calò Carducci Jacopo
+P549	centro (-492, 583)	alto 19 m	Via Calò Carducci Jacopo
+P550	centro (-500, 595)	alto 19 m	Via Calò Carducci Jacopo
+P551	centro (-493, 594)	alto 19 m	Via Calò Carducci Jacopo
+P552	centro (-487, 592)	alto 19 m	Via Calò Carducci Jacopo
+P553	centro (-545, 518)	alto 19 m	Via Calò Carducci Jacopo
+P554	centro (-456, 409)	alto 19 m	Strada San Benedetto
+P555	centro (-535, 390)	alto 19 m	Strada San Bartolomeo
+P556	centro (-541, 389)	alto 19 m	Strada San Bartolomeo
+P557	centro (-548, 388)	alto 19 m	Strada San Bartolomeo
+P558	centro (-554, 400)	alto 19 m	Via Filippo Corridoni
+P559	centro (-539, 395)	alto 19 m	Strada San Bartolomeo
+P560	centro (-518, 400)	alto 19 m	Strada San Bartolomeo
+P561	centro (-497, 395)	alto 19 m	Strada San Bartolomeo
+P562	centro (-492, 397)	alto 19 m	Strada San Bartolomeo
+P563	centro (-498, 405)	alto 19 m	Strada San Bartolomeo
+P564	centro (-487, 409)	alto 19 m	Strada San Bartolomeo
+P565	centro (-485, 400)	alto 19 m	Strada San Bartolomeo
+P566	centro (-479, 397)	alto 19 m	Strada San Benedetto
+P567	centro (-479, 407)	alto 19 m	Strada San Benedetto
+P568	centro (-478, 411)	alto 19 m	Strada San Benedetto
+P569	centro (-466, 402)	alto 19 m	Strada San Benedetto
+P570	centro (-456, 403)	alto 19 m	Strada San Benedetto
+P571	centro (-592, 398)	alto 19 m	Via Filippo Corridoni
+P572	centro (-581, 419)	alto 19 m	Strada Sagges
+P573	centro (-584, 412)	alto 19 m	Via Filippo Corridoni
+P574	centro (-573, 428)	alto 19 m	Via Filippo Corridoni
+P575	centro (-584, 427)	alto 19 m	Strada Sagges
+P576	centro (-581, 428)	alto 19 m	Strada Sagges
+P577	centro (-597, 351)	alto 19 m	Strada Palazzo dell'Intendenza
+P578	centro (-594, 354)	alto 19 m	Strada Palazzo dell'Intendenza
+P579	centro (-598, 359)	alto 19 m	Strada Tresca vecchia
+P580	centro (-615, 358)	alto 19 m	Strada Tresca vecchia
+P581	centro (-623, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P582	centro (-619, 351)	alto 19 m	Strada Palazzo dell'Intendenza
+P583	centro (-612, 353)	alto 19 m	Strada Palazzo dell'Intendenza
+P584	centro (-606, 351)	alto 19 m	Strada Palazzo dell'Intendenza
+P585	centro (-629, 354)	alto 19 m	Strada Palazzo dell'Intendenza
+P586	centro (-634, 359)	alto 19 m	Strada Tresca vecchia
+P587	centro (-629, 360)	alto 19 m	Strada Tresca vecchia
+P588	centro (-625, 361)	alto 19 m	Strada Tresca vecchia
+P589	centro (-637, 358)	alto 19 m	Strada Tresca vecchia
+P590	centro (-639, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P591	centro (-640, 359)	alto 19 m	Strada Tresca vecchia
+P592	centro (-644, 355)	alto 19 m	Strada Tresca vecchia
+P593	centro (-648, 358)	alto 19 m	Strada Tresca vecchia
+P594	centro (-649, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P595	centro (-653, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P596	centro (-653, 357)	alto 19 m	Strada Tresca vecchia
+P597	centro (-659, 358)	alto 19 m	Strada Tresca vecchia
+P598	centro (-658, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P599	centro (-663, 358)	alto 19 m	Strada Tresca vecchia
+P600	centro (-664, 353)	alto 19 m	Strada Palazzo dell'Intendenza
+P601	centro (-667, 357)	alto 19 m	Strada Tresca vecchia
+P602	centro (-666, 352)	alto 19 m	Strada Palazzo dell'Intendenza
+P603	centro (-670, 353)	alto 19 m	Strada Palazzo dell'Intendenza
+P604	centro (-673, 356)	alto 19 m	Strada Tresca vecchia
+P605	centro (-549, 126)	alto 19 m	Via Abate Giacinto Gimma
+P606	centro (-455, 93)	alto 19 m	Via Alessandro Maria Calefati
+P607	centro (-445, 95)	alto 19 m	Via Alessandro Maria Calefati
+P608	centro (-430, 93)	alto 19 m	Via Alessandro Maria Calefati
+P609	centro (-432, 102)	alto 19 m	Via Melo da Bari
+P610	centro (-431, 120)	alto 19 m	Via Melo da Bari
+P611	centro (-437, 131)	alto 19 m	Via Abate Giacinto Gimma
+P612	centro (-450, 133)	alto 19 m	Via Abate Giacinto Gimma
+P613	centro (-459, 135)	alto 19 m	Via Abate Giacinto Gimma
+P614	centro (-469, 129)	alto 19 m	Via Abate Giacinto Gimma
+P615	centro (-471, 117)	alto 19 m	Via Abate Giacinto Gimma
+P616	centro (-471, 108)	alto 19 m	Via Alessandro Maria Calefati
+P617	centro (-468, 95)	alto 19 m	Via Alessandro Maria Calefati
+P618	centro (-468, 34)	alto 19 m	Via Nicolò Putignani
+P619	centro (-461, 17)	alto 19 m	Via Nicolò Putignani
+P620	centro (-435, 22)	alto 19 m	Via Nicolò Putignani
+P621	centro (-424, 40)	alto 19 m	Via Melo da Bari
+P622	centro (-433, 61)	alto 19 m	Via Alessandro Maria Calefati
+P623	centro (-461, 57)	alto 19 m	Via Alessandro Maria Calefati
+P624	centro (-428, 524)	alto 19 m	Strada Lamberti
+P625	centro (-420, 533)	alto 19 m	Strada Lamberti
+P626	centro (-411, 540)	alto 19 m	Strada Lamberti
+P627	centro (-402, 544)	alto 19 m	Vico Corsioli
+P628	centro (-410, 550)	alto 19 m	Vico Corsioli
+P629	centro (-415, 551)	alto 19 m	Vico Corsioli
+P630	centro (-423, 553)	alto 19 m	Strada Lamberti
+P631	centro (-436, 537)	alto 19 m	Strada Lamberti
+P632	centro (-430, 541)	alto 19 m	Strada Lamberti
+P633	centro (-437, 548)	alto 19 m	Strada Lamberti
+P634	centro (-434, 552)	alto 19 m	Strada Lamberti
+P635	centro (-323, 589)	alto 19 m	Vico Corsioli
+P636	centro (-206, 539)	alto 19 m	Lungomare Imperatore Augusto
+P637	centro (-359, 563)	alto 19 m	Vico Corsioli
+P638	centro (-906, 768)	alto 19 m	Corso Senatore Antonio De Tullio
+P639	centro (-618, 449)	alto 19 m	Strada Bianchi Dottula
+P640	centro (-842, -278)	alto 19 m	Via Domenico Nicolai
+P641	centro (-749, 795)	alto 19 m	Corso Senatore Antonio De Tullio
+P642	centro (-801, 766)	alto 19 m	Corso Senatore Antonio De Tullio
+P643	centro (-794, 773)	alto 19 m	Corso Senatore Antonio De Tullio
+P644	centro (-785, 783)	alto 19 m	Corso Senatore Antonio De Tullio
+P645	centro (-834, -229)	alto 19 m	Via Domenico Nicolai
+P646	centro (-813, -227)	alto 19 m	Via Domenico Nicolai
+P647	centro (-759, -221)	alto 19 m	Via Domenico Nicolai
+P648	centro (-728, -225)	alto 21 m	Via Domenico Nicolai
+P649	centro (-668, -210)	alto 19 m	Via Domenico Nicolai
+P650	centro (-698, -209)	alto 19 m	Via Domenico Nicolai
+P651	centro (-718, -218)	alto 19 m	Via Domenico Nicolai
+P652	centro (-640, -186)	alto 19 m	Via Dante Alighieri
+P653	centro (-635, -216)	alto 19 m	Via Domenico Nicolai
+P654	centro (-677, -216)	alto 19 m	Via Domenico Nicolai
+P655	centro (-332, -188)	alto 19 m	Via Antonio Beatillo
+P656	centro (-515, -168)	alto 11 m	Via Dante Alighieri
+P657	centro (-251, -232)	alto 19 m	Via Cardassi
+P658	centro (-868, 69)	alto 19 m	Via Alessandro Maria Calefati
+P659	centro (-790, 71)	alto 27 m	Via Alessandro Maria Calefati
+P660	centro (-356, -250)	alto 19 m	Via Melo da Bari
+P661	centro (-866, 84)	alto 19 m	Via Abate Giacinto Gimma
+P662	centro (-800, 106)	alto 11 m	Via Marchese di Montrone
+P663	centro (-515, 763)	alto 19 m	Strada dietro Tresca
+P664	centro (-596, 584)	alto 19 m	Via Tancredi
+P665	centro (-430, 611)	alto 19 m	Vico Corsioli
+P666	centro (-761, 356)	alto 19 m	Via Boemondo
+P667	centro (-541, 694)	alto 19 m	Vico del Carmine
+P668	centro (-419, 408)	alto 19 m	Strada San Benedetto
+P669	centro (-650, 775)	alto 19 m	Strada Santa Chiara
+P670	centro (-471, -261)	alto 19 m	Piazza Umberto Primo
+P671	centro (-567, 767)	alto 19 m	Strada dietro Tresca
+P672	centro (-669, 541)	alto 19 m	Piazza Federico Secondo di Svevia
+P673	centro (-624, 776)	alto 19 m	Strada Santa Chiara
+P674	centro (-706, 389)	alto 19 m	Strada San Sebastiano
+P675	centro (-373, 572)	alto 19 m	Vico Corsioli
+P676	centro (-789, 407)	alto 19 m	Via Boemondo
+P677	centro (-805, -210)	alto 19 m	Via Domenico Nicolai
+P678	centro (-662, 778)	alto 19 m	Strada Santa Chiara
+P679	centro (-784, 741)	alto 19 m	Corso Senatore Antonio De Tullio
+P680	centro (-452, 746)	alto 19 m	Lungomare Imperatore Augusto
+P681	centro (-574, 548)	alto 19 m	Largo San Sabino
+P682	centro (-363, 582)	alto 19 m	Vico Corsioli
+P683	centro (-686, 774)	alto 19 m	Corso Senatore Antonio De Tullio
+P684	centro (-760, -202)	alto 19 m	Via Benedetto Cairoli
+P685	centro (-720, 617)	alto 19 m	Via Ruggiero il Normanno
+P686	centro (-803, 788)	alto 4 m	Corso Senatore Antonio De Tullio
+P687	centro (258, -185)	alto 17 m	Via Giandomenico Petroni
+P688	centro (-606, 610)	alto 19 m	Via Tancredi
+P689	centro (-918, 358)	alto 19 m	Via Pasquale Villari
+P690	centro (-643, 754)	alto 19 m	Strada Tresca
+P691	centro (-952, 3)	alto 19 m	Via Nicolò Putignani
+P692	centro (159, -211)	alto 12 m	Via Giuseppe Volpe
+P693	centro (-716, 477)	alto 19 m	Corte Lascia fare a Dio
+P694	centro (-900, 769)	alto 19 m	Corso Senatore Antonio De Tullio
+P695	centro (-589, 618)	alto 19 m	Via Tancredi
+P696	centro (-576, 620)	alto 19 m	Via Tancredi
+P697	centro (-83, 548)	alto 19 m	Molo Sant'Antonio
+P698	centro (17, -228)	alto 19 m	Via Francesco Saverio Abbrescia
+P699	centro (-865, 155)	alto 19 m	Via Niccolò Piccinni
+P700	centro (-350, 604)	alto 19 m	Vico Corsioli
+P701	centro (-778, -188)	alto 19 m	Via Dante Alighieri
+P702	centro (-879, 677)	alto 19 m	Corso Senatore Antonio De Tullio
+P703	centro (-625, 604)	alto 19 m	Arco della neve
+P704	centro (-946, -68)	alto 19 m	Via Nicolò Putignani
+P705	centro (-490, 697)	alto 19 m	Strada dietro Tresca
+P706	centro (-854, -223)	alto 19 m	Via Domenico Nicolai
+P707	centro (185, -244)	alto 19 m	Via Fratelli Giorgio e Michele de Vincentis
+P708	centro (-626, -193)	alto 19 m	Via Andrea da Bari
+P709	centro (222, -246)	alto 19 m	Via Fratelli Giorgio e Michele de Vincentis
+P710	centro (-904, 361)	alto 19 m	Via Pasquale Villari
+P711	centro (137, -203)	alto 13 m	Via Giuseppe Volpe
+P712	centro (-939, -224)	alto 19 m	Via Domenico Nicolai
+P713	centro (-927, 739)	alto 19 m	Corso Senatore Antonio De Tullio
+P714	centro (-636, 641)	alto 19 m	Corte Pavone
+P715	centro (-691, 628)	alto 19 m	Via Ruggiero il Normanno
+P716	centro (-618, 440)	alto 19 m	Strada Bianchi Dottula
+P717	centro (-141, 532)	alto 19 m	Molo Sant'Antonio
+P718	centro (-710, 494)	alto 19 m	Strada Attolini
+P719	centro (-801, 394)	alto 19 m	Piazza Giuseppe Massari
+P720	centro (-675, 576)	alto 19 m	Piazza Federico Secondo di Svevia
+P721	centro (-342, 584)	alto 19 m	Vico Corsioli
+P722	centro (-717, 604)	alto 19 m	Piazza Federico Secondo di Svevia
+P723	centro (-361, 552)	alto 19 m	Vico Corsioli
+P724	centro (-716, 601)	alto 19 m	Piazza Federico Secondo di Svevia
+P725	centro (-422, 543)	alto 19 m	Strada Lamberti
+P726	centro (-453, 715)	alto 19 m	Lungomare Imperatore Augusto
+P727	centro (-482, 679)	alto 19 m	Vico del Carmine
+P728	centro (-676, 573)	alto 19 m	Piazza Federico Secondo di Svevia
+P729	centro (-796, -210)	alto 19 m	Via Domenico Nicolai
+P730	centro (197, -190)	alto 10 m	Via Raffaele d'Addosio
+P731	centro (-949, 724)	alto 19 m	Corso Senatore Antonio De Tullio
+P732	centro (-609, 445)	alto 19 m	Strada Bianchi Dottula
+P733	centro (-638, 590)	alto 19 m	Arco della neve
+P734	centro (-584, 620)	alto 19 m	Via Tancredi
+P735	centro (-461, 741)	alto 19 m	Lungomare Imperatore Augusto
+P736	centro (-717, 438)	alto 19 m	Corte Lascia fare a Dio
+P737	centro (-584, 617)	alto 19 m	Via Tancredi
+P738	centro (-623, 780)	alto 19 m	Strada Santa Chiara
+P739	centro (-533, 645)	alto 19 m	Vico del Carmine
+P740	centro (-729, 445)	alto 19 m	Corte Lascia fare a Dio
+P741	centro (-487, 481)	alto 19 m	Strada Lamberti
+P742	centro (-806, 759)	alto 19 m	Corso Senatore Antonio De Tullio
+P743	centro (-357, 599)	alto 19 m	Vico Corsioli
+P744	centro (-549, -232)	alto 19 m	Piazza Umberto Primo
+P745	centro (-625, 733)	alto 19 m	Strada Tresca
+P746	centro (-415, 534)	alto 19 m	Strada Lamberti
+P747	centro (-380, 569)	alto 19 m	Vico Corsioli
+P748	centro (-893, 756)	alto 19 m	Corso Senatore Antonio De Tullio
+P749	centro (-463, 751)	alto 19 m	Lungomare Imperatore Augusto
+P750	centro (-579, 764)	alto 19 m	Strada dietro Tresca
+P751	centro (-537, 440)	alto 19 m	Strada Sagges
+P752	centro (-343, 598)	alto 19 m	Vico Corsioli
+P753	centro (-587, 748)	alto 19 m	Strada dietro Tresca
+P754	centro (-488, 421)	alto 19 m	Strada San Bartolomeo
+P755	centro (-675, 483)	alto 19 m	Strada Bianchi Dottula
+P756	centro (-532, 286)	alto 19 m	Corso Vittorio Emanuele Secondo
+P757	centro (-670, 481)	alto 19 m	Strada Bianchi Dottula
+P758	centro (-316, 600)	alto 19 m	Vico Corsioli
+P759	centro (-541, 439)	alto 19 m	Strada Sagges
+P760	centro (-781, 405)	alto 19 m	Via Boemondo
+P761	centro (-694, 619)	alto 19 m	Via Ruggiero il Normanno
+P762	centro (-199, 543)	alto 19 m	Lungomare Imperatore Augusto
+P763	centro (-115, 532)	alto 19 m	Molo Sant'Antonio
+P764	centro (-799, -204)	alto 19 m	Via Dante Alighieri
+P765	centro (-914, 251)	alto 19 m	Via de Rossi
+P766	centro (21, -267)	alto 19 m	Via Francesco Saverio Abbrescia
+P767	centro (164, -253)	alto 19 m	Corso Sidney Sonnino
+P768	centro (-824, -144)	alto 19 m	Via Dante Alighieri
+P769	centro (-213, 538)	alto 19 m	Lungomare Imperatore Augusto
+P770	centro (-533, 454)	alto 19 m	Strada Lamberti
+P771	centro (-635, 708)	alto 19 m	Strada dietro San Vito
+P772	centro (-598, 631)	alto 19 m	Via Tancredi
+P773	centro (-651, 388)	alto 19 m	Strada Tresca vecchia
+P774	centro (-440, 619)	alto 19 m	Lungomare Imperatore Augusto
+P775	centro (-628, 395)	alto 19 m	Largo Ignazio Chiurlia
+P776	centro (-937, 755)	alto 19 m	Corso Senatore Antonio De Tullio
+P777	centro (-566, 634)	alto 19 m	Via Tancredi
+P778	centro (-691, 624)	alto 19 m	Via Ruggiero il Normanno
+P779	centro (-460, 632)	alto 19 m	Lungomare Imperatore Augusto
+P780	centro (-522, 656)	alto 19 m	Vico del Carmine
+P781	centro (-632, 494)	alto 19 m	Via Bianchi Dottula
+P782	centro (-643, 785)	alto 19 m	Strada Santa Chiara
+P783	centro (-121, 531)	alto 19 m	Molo Sant'Antonio
+P784	centro (-770, -215)	alto 19 m	Via Domenico Nicolai
+P785	centro (-464, 636)	alto 19 m	Lungomare Imperatore Augusto
+P786	centro (147, -232)	alto 19 m	Via Giuseppe Volpe
+P787	centro (-654, 478)	alto 19 m	Strada Bianchi Dottula
+P788	centro (-493, 423)	alto 19 m	Strada San Bartolomeo
+P789	centro (-501, 631)	alto 19 m	Vico del Carmine
+P790	centro (-582, 680)	alto 19 m	Vico del Carmine
+P791	centro (-351, 585)	alto 19 m	Vico Corsioli
+P792	centro (-707, 456)	alto 19 m	Corte Lascia fare a Dio
+P793	centro (-517, 683)	alto 19 m	Vico del Carmine
+P794	centro (-579, 623)	alto 19 m	Via Tancredi
+P795	centro (-762, 780)	alto 19 m	Corso Senatore Antonio De Tullio
+P796	centro (-497, 526)	alto 19 m	Strada Lamberti
+P797	centro (-511, 626)	alto 19 m	Via Tancredi
+P798	centro (-714, 406)	alto 19 m	Strada San Sebastiano
+P799	centro (-611, 439)	alto 19 m	Strada Bianchi Dottula
+P800	centro (-678, -213)	alto 19 m	Via Domenico Nicolai
+P801	centro (-721, -182)	alto 19 m	Via Dante Alighieri
+P802	centro (-763, 442)	alto 19 m	Strada Arco Basso
+P803	centro (93, -196)	alto 15 m	Via Vincenzo de Romita
+P804	centro (-496, 657)	alto 19 m	Vico del Carmine
+P805	centro (-599, 758)	alto 19 m	Strada Tresca
+P806	centro (-449, 559)	alto 19 m	Strada Lamberti
+P807	centro (-747, 454)	alto 19 m	Strada Arco Alto
+P808	centro (-699, -183)	alto 19 m	Via Dante Alighieri
+P809	centro (-634, -206)	alto 19 m	Via Domenico Nicolai
+P810	centro (-917, 339)	alto 19 m	Via Pasquale Villari
+P811	centro (-932, 746)	alto 19 m	Corso Senatore Antonio De Tullio
+P812	centro (-676, 533)	alto 19 m	Piazza Federico Secondo di Svevia
+P813	centro (85, -211)	alto 17 m	Corso Sidney Sonnino
+P814	centro (-437, 561)	alto 19 m	Strada Lamberti
+P815	centro (-925, 720)	alto 19 m	Corso Senatore Antonio De Tullio
+P816	centro (-668, -213)	alto 19 m	Via Domenico Nicolai
+P817	centro (-427, 159)	alto 19 m	Via Abate Giacinto Gimma
+P818	centro (-711, -245)	alto 19 m	Parcheggio sotterraneo
+P819	centro (-591, 91)	alto 19 m	Via Alessandro Maria Calefati
+P820	centro (-589, 103)	alto 19 m	Via Alessandro Maria Calefati
+P821	centro (-332, -172)	alto 19 m	Corso Cavour
+P822	centro (-346, -191)	alto 19 m	Via Antonio Beatillo
+P823	centro (-332, -269)	alto 14 m	Corso Cavour
+P824	centro (-326, -256)	alto 19 m	Corso Cavour
+P825	centro (-330, -221)	alto 19 m	Via Antonio Beatillo
+P826	centro (-332, -236)	alto 19 m	Corso Cavour
+P827	centro (-779, 94)	alto 27 m	Via Benedetto Cairoli
+P828	centro (-775, 78)	alto 24 m	Via Benedetto Cairoli
+P829	centro (-800, 79)	alto 24 m	Via Marchese di Montrone
+P830	centro (-781, 108)	alto 11 m	Via Benedetto Cairoli
+P831	centro (-794, 109)	alto 11 m	Via Abate Giacinto Gimma
+P832	centro (-797, 92)	alto 11 m	Via Marchese di Montrone
+P833	centro (-522, -179)	alto 11 m	Via Dante Alighieri
+P834	centro (-492, -169)	alto 19 m	Via Dante Alighieri
+P835	centro (-487, -197)	alto 19 m	Piazza Umberto Primo
+P836	centro (-677, -258)	alto 4 m	Parcheggio sotterraneo
+P837	centro (-564, -17)	alto 21 m	Via Nicolò Putignani
+P838	centro (-562, -14)	alto 19 m	Via Nicolò Putignani
+P839	centro (-520, -264)	alto 19 m	Piazza Umberto Primo
+P840	centro (-689, 758)	alto 19 m	Corso Senatore Antonio De Tullio
+P841	centro (-663, -240)	alto 19 m	Via Domenico Nicolai
+P842	centro (81, -260)	alto 19 m	Via Muciaccia
+P843	centro (-579, 220)	alto 19 m	Via Niccolò Piccinni
+P844	centro (-801, 354)	alto 19 m	Piazza Giuseppe Massari
+P845	centro (-442, 406)	alto 19 m	Strada San Benedetto
+P846	centro (-696, 233)	alto 19 m	Via Niccolò Piccinni
+P847	centro (61, -278)	alto 19 m	Via Muciaccia
+P848	centro (-33, -208)	alto 19 m	Via Francesco Saverio Abbrescia
+P849	centro (185, -244)	alto 19 m	Via Fratelli Giorgio e Michele de Vincentis

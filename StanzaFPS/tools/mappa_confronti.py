@@ -9,7 +9,7 @@ cart = sys.argv[1]
 sv = os.path.join(cart, "streetview")
 coppie = []
 for r in sorted(glob.glob(os.path.join(sv, "render_*.png"))):
-    num = os.path.basename(r)[7:9]
+    num = os.path.basename(r)[7:-4]                     # anche a 3 cifre (render_100)
     foto = [f for f in glob.glob(os.path.join(sv, num + "_*")) if f.endswith((".jpg", ".webp"))]
     if not foto: continue
     a = Image.open(foto[0]).convert("RGB"); a = a.resize((800, int(800 * a.height / a.width)))

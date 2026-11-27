@@ -3,13 +3,15 @@ extends CanvasLayer
 ## poi l'arma (un pulsante per ogni voce di data/weapons.gd).
 ## Per le persone vere (MATTEO, BROSKI) il pulsante ASPETTO sceglie lo stile: BLENDER o MINECRAFT.
 ## In alto il logo "Mauro of Duty" (textures/logo_mauro_of_duty.png).
-## Il pulsante MULTIPLAYER (tasto M) apre al centro il pannello della rete: OSPITA apre la partita su questo
+## In basso, a gruppi: MODO (OFFLINE / LIBERO senza nemici / MULTIPLAYER), MAPPA (un pulsante per mappa), GIOCA, STORICO.
+## MULTIPLAYER (tasto M) apre al centro il pannello della rete: OSPITA apre la partita su questo
 ## computer (gli amici sulla stessa rete scrivono il tuo IP), UNISCITI entra nella partita di chi ospita.
 ## Il pulsante MODO (lo decide chi ospita): CO-OP = tutti insieme contro le ondate di nemici,
 ## TUTTI CONTRO TUTTI = ci si spara tra amici.
 ## Le partite aperte sulla rete compaiono da sole come pulsanti "ENTRA" (le annuncia game/rete.gd);
 ## nome e ultimo IP vengono salvati (user://multiplayer.cfg) e ritrovati alla prossima apertura.
-## Il pulsante MAPPA (tasto N) sceglie dove si gioca: l'ufficio o una zona vera (world/mappe.gd).
+## Il gruppo MAPPA (tasto N = la prossima) sceglie dove si gioca: l'ufficio o una zona vera (world/mappe.gd).
+## GIOCA (Invio): in OFFLINE parte la partita, in MULTIPLAYER apre il pannello OSPITA / UNISCITI.
 ## Tasti: numeri o frecce sx/dx = personaggio, Q/E o frecce su/giu = arma, T = aspetto, M = multiplayer,
 ## N = mappa, H = storico, Invio per giocare.
 
@@ -46,7 +48,11 @@ static var last_name := ""
 static var last_ip := ""
 static var coop := true           # modo della partita che ospiti: CO-OP (ondate) o TUTTI CONTRO TUTTI
 var _mode_btn: Button
-var _map_btn: Button
+var _map_btns: Array[Button] = []  # un pulsante per mappa (gruppo MAPPA)
+var _offline_btn: Button           # gruppo MODO: OFFLINE / MULTIPLAYER (_mp_btn)
+static var online := false         # modo scelto: false = gioca da solo, true = GIOCA apre il multiplayer
+static var libero := false         # modo LIBERO (offline): niente nemici, si gira la mappa a piedi o in macchina
+var _free_btn: Button              # gruppo MODO: LIBERO (tasto G)
 const SAVE := "user://multiplayer.cfg"
 var _mp_overlay: ColorRect        # velo + pannello MULTIPLAYER al centro (nascosto finché non lo apri)
 var _mp_btn: Button
@@ -66,77 +72,86 @@ func _ready() -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(0, 0, 0, 0.5)
 	shade.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	shade.offset_top = -270.0
+	shade.offset_top = -356.0
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(shade)
 
+	# IN ALTO: logo piccolo al centro, STORICO a destra
 	_build_logo(root)
-	var sub := _label(root, 24, HORIZONTAL_ALIGNMENT_CENTER)
-	sub.text = "Scegli il tuo omino da 10 cm"
-	sub.offset_top = 206.0
-	sub.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	var hist_btn := _button(root, Vector2(230, 48))
+	hist_btn.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	hist_btn.offset_left = -254.0
+	hist_btn.offset_right = -24.0
+	hist_btn.offset_top = 22.0
+	hist_btn.offset_bottom = 70.0
+	hist_btn.text = "STORICO  (H)"
+	hist_btn.add_theme_font_size_override("font_size", 19)
+	hist_btn.pressed.connect(toggle_history)
 
-	# schede dei personaggi
-	var bar := HBoxContainer.new()
-	bar.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bar.offset_top = -258.0
-	bar.offset_bottom = -188.0
-	bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	bar.add_theme_constant_override("separation", 24)
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(bar)
+	# IN BASSO, dall'alto in giù: personaggi · arma · modo e mappa · GIOCA (grande, verde) · tasti
+	var bar := _riga(root, -346.0, 66.0, 24)
 	for i in Characters.LIST.size():
 		var card := _make_card(i)
 		bar.add_child(card)
 		_cards.append(card)
 
-	# armi: si sceglie dopo il personaggio
-	var wrow := HBoxContainer.new()
-	wrow.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	wrow.offset_top = -172.0
-	wrow.offset_bottom = -118.0
-	wrow.alignment = BoxContainer.ALIGNMENT_CENTER
-	wrow.add_theme_constant_override("separation", 16)
-	wrow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(wrow)
+	var wrow := _riga(root, -270.0, 48.0, 16)
 	for i in Weapons.LIST.size():
-		var wb := _button(wrow, Vector2(260, 54))
+		var wb := _button(wrow, Vector2(250, 48))
 		wb.text = String(Weapons.LIST[i]["name"])
 		wb.add_theme_font_size_override("font_size", 19)
 		wb.pressed.connect(select_weapon.bind(i))
 		_weapon_btns.append(wb)
-
-	# pulsanti in basso
-	var row := HBoxContainer.new()
-	row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	row.offset_top = -98.0
-	row.offset_bottom = -44.0
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 24)
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(row)
-	_play_btn = _button(row, Vector2(300, 54))
-	_play_btn.text = "GIOCA OFFLINE  (Invio)"
-	_play_btn.pressed.connect(_play)
-	_style_btn = _button(row, Vector2(330, 54))
+	_style_btn = _button(wrow, Vector2(250, 48))      # ASPETTO: solo per le persone vere
+	_style_btn.add_theme_font_size_override("font_size", 19)
 	_style_btn.pressed.connect(toggle_style)
-	_map_btn = _button(row, Vector2(330, 54))
-	_map_btn.add_theme_font_size_override("font_size", 19)
-	_map_btn.pressed.connect(next_map)
-	_mp_btn = _button(row, Vector2(300, 54))
-	_mp_btn.add_theme_font_size_override("font_size", 19)
-	_mp_btn.pressed.connect(toggle_multiplayer)
-	var hist_btn := _button(row, Vector2(260, 54))
-	hist_btn.text = "STORICO E RECORD  (H)"
-	hist_btn.add_theme_font_size_override("font_size", 19)
-	hist_btn.pressed.connect(toggle_history)
 
-	var help := _label(root, 13, HORIZONTAL_ALIGNMENT_CENTER)
+	var row := _riga(root, -212.0, 70.0, 70)
+	var modo := _gruppo(row, "MODO")
+	_offline_btn = _button(modo, Vector2(190, 46))
+	_offline_btn.text = "OFFLINE"
+	_offline_btn.add_theme_font_size_override("font_size", 19)
+	_offline_btn.pressed.connect(set_online.bind(false))
+	_free_btn = _button(modo, Vector2(190, 46))
+	_free_btn.text = "LIBERO  (G)"
+	_free_btn.tooltip_text = "Niente nemici: giri la mappa a piedi o in macchina"
+	_free_btn.add_theme_font_size_override("font_size", 19)
+	_free_btn.pressed.connect(set_libero)
+	_mp_btn = _button(modo, Vector2(230, 46))
+	_mp_btn.add_theme_font_size_override("font_size", 19)
+	_mp_btn.pressed.connect(set_online.bind(true))
+	var mappe := _gruppo(row, "MAPPA  (N)")
+	for m in Mappe.LIST:
+		var mb := _button(mappe, Vector2(240, 46))
+		mb.text = String(m["nome"])
+		mb.add_theme_font_size_override("font_size", 19)
+		mb.pressed.connect(select_map.bind(String(m["id"])))
+		_map_btns.append(mb)
+
+	var prow := _riga(root, -132.0, 74.0, 0)
+	_play_btn = _button(prow, Vector2(480, 74))
+	_play_btn.add_theme_font_size_override("font_size", 34)
+	_play_btn.pivot_offset = Vector2(240, 37)
+	_play_btn.pressed.connect(_play_or_online)
+	for st in ["font_color", "font_hover_color", "font_pressed_color"]:
+		_play_btn.add_theme_color_override(st, Color(0.02, 0.12, 0.03))
+	var verde := Color(0.25, 1.0, 0.3)               # verde fluo
+	_play_btn.add_theme_stylebox_override("normal", _style(Color(0.75, 1.0, 0.7), 1.0, 3, verde))
+	_play_btn.add_theme_stylebox_override("hover", _style(Color.WHITE, 1.0, 4, verde.lightened(0.25)))
+	_play_btn.add_theme_stylebox_override("pressed", _style(Color.WHITE, 1.0, 4, verde.darkened(0.2)))
+	for k in ["normal", "hover", "pressed"]:
+		var sb := _play_btn.get_theme_stylebox(k) as StyleBoxFlat
+		sb.shadow_color = Color(0.25, 1.0, 0.3, 0.55)     # alone verde intorno
+		sb.shadow_size = 14
+		sb.set_corner_radius_all(18)
+
+	var help := _label(root, 12, HORIZONTAL_ALIGNMENT_CENTER)
 	help.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	help.offset_top = -40.0
-	help.offset_bottom = -3.0
+	help.offset_top = -42.0
+	help.offset_bottom = -4.0
+	help.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	help.text = "WASD muovi · Shift (o tasto laterale del mouse) corri · Spazio salta · B super salto · F scivolata · Ctrl accovacciati · Z a terra · Tab classifica\nClick sx spara · Click dx ZOOM forte (doppio click = zoom leggero) · 1 / 2, rotellina o Q cambia arma (la seconda arriva dal forziere) · R ricarica · T aspetto · V visuale frontale · E sali in macchinina o sull'aeroplanino · Esc libera il mouse"
-	help.modulate = Color(1, 1, 1, 0.75)
+	help.modulate = Color(1, 1, 1, 0.6)
 
 	_root = root
 	_build_net_panel(root)
@@ -279,11 +294,11 @@ func _build_logo(root: Control) -> void:
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	logo.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	logo.offset_left = -270.0
-	logo.offset_right = 270.0
-	logo.offset_top = 0.0
-	logo.offset_bottom = 205.0
-	logo.pivot_offset = Vector2(270.0, 102.0)
+	logo.offset_left = -150.0
+	logo.offset_right = 150.0
+	logo.offset_top = 6.0
+	logo.offset_bottom = 120.0
+	logo.pivot_offset = Vector2(150.0, 57.0)
 	root.add_child(logo)
 	_logo = logo
 
@@ -400,15 +415,43 @@ func toggle_multiplayer() -> void:
 		get_viewport().gui_release_focus()
 
 
-## Testo del pulsante MULTIPLAYER: avvisa quando sulla rete c'è una partita aperta.
+## Testo del pulsante MULTIPLAYER (gruppo MODO): avvisa quando sulla rete c'è una partita aperta.
 func _show_mp_button() -> void:
 	if _mp_btn == null:
 		return
 	var n := _found.size()
-	_mp_btn.text = "MULTIPLAYER  (M)" if n == 0 else "MULTIPLAYER · %d partit%s!" % [n, "a" if n == 1 else "e"]
-	var c := Color(0.35, 0.95, 0.4)
-	_mp_btn.add_theme_stylebox_override("normal", _style(c, 0.9, 4 if n > 0 else 2, c.darkened(0.6) if n > 0 else Color(0.05, 0.06, 0.08)))
-	_mp_btn.add_theme_stylebox_override("hover", _style(c, 0.95, 4, c.darkened(0.45)))
+	_mp_btn.text = "MULTIPLAYER  (M)" if n == 0 else "MULTIPLAYER · %d!" % n
+	_mp_btn.tooltip_text = "" if n == 0 else "%d partit%s aperta sulla rete" % [n, "a" if n == 1 else "e"]
+	_refresh()
+
+
+## MODO: OFFLINE (si gioca da soli contro le ondate) o MULTIPLAYER (apre il pannello della rete).
+func set_online(v: bool) -> void:
+	online = v
+	libero = false
+	_save_settings()
+	if _mp_overlay.visible != v:
+		toggle_multiplayer()
+	_refresh()
+
+
+## MODO LIBERO (pulsante LIBERO o tasto G): offline senza nemici, solo la mappa, il personaggio e i veicoli.
+func set_libero() -> void:
+	if _mp_overlay.visible:
+		toggle_multiplayer()
+	online = false
+	libero = true
+	_save_settings()
+	_refresh()
+
+
+## GIOCA (o Invio): offline parte la partita, in multiplayer apre il pannello OSPITA / UNISCITI.
+func _play_or_online() -> void:
+	if online:
+		if not _mp_overlay.visible:
+			toggle_multiplayer()
+	else:
+		_play()
 
 
 func _show_mode() -> void:
@@ -420,6 +463,9 @@ func _process(_delta: float) -> void:
 	if _logo:
 		# il logo "respira" piano
 		_logo.scale = Vector2.ONE * (1.0 + sin(Time.get_ticks_msec() / 1000.0 * 1.6) * 0.015)
+	if _play_btn:
+		# GIOCA "pulsa" piano: è il pulsante da premere
+		_play_btn.scale = Vector2.ONE * (1.0 + sin(Time.get_ticks_msec() / 1000.0 * 3.0) * 0.025)
 	if _listen == null:
 		return
 	var before := _found.size()
@@ -467,6 +513,7 @@ func _load_settings() -> void:
 	if last_ip == "":
 		last_ip = String(cf.get_value("rete", "ip", ""))
 	coop = bool(cf.get_value("rete", "coop", coop))
+	libero = bool(cf.get_value("gioco", "libero", libero))
 	var m := String(cf.get_value("gioco", "mappa", Mappe.scelta))
 	if Mappe.esiste(m) and not "--mappa=" in " ".join(OS.get_cmdline_user_args()):
 		Mappe.scelta = m
@@ -478,6 +525,7 @@ func _save_settings() -> void:
 	cf.set_value("rete", "ip", last_ip)
 	cf.set_value("rete", "coop", coop)
 	cf.set_value("gioco", "mappa", Mappe.scelta)
+	cf.set_value("gioco", "libero", libero)
 	cf.save(SAVE)
 
 
@@ -551,7 +599,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if key == KEY_M:
-		toggle_multiplayer()
+		set_online(true)
 		get_viewport().set_input_as_handled()
 		return
 	if key == KEY_H:
@@ -581,8 +629,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_style()
 		KEY_N:
 			next_map()
+		KEY_G:
+			set_libero()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			_play()
+			_play_or_online()
 		_:
 			return
 	get_viewport().set_input_as_handled()
@@ -622,7 +672,12 @@ func next_map() -> void:
 	for k in Mappe.LIST.size():
 		if Mappe.LIST[k]["id"] == Mappe.scelta:
 			i = k
-	Mappe.scelta = String(Mappe.LIST[(i + 1) % Mappe.LIST.size()]["id"])
+	select_map(String(Mappe.LIST[(i + 1) % Mappe.LIST.size()]["id"]))
+
+
+## Pulsanti del gruppo MAPPA.
+func select_map(id: String) -> void:
+	Mappe.scelta = id
 	_save_settings()
 	_refresh()
 
@@ -645,22 +700,21 @@ func _refresh() -> void:
 	var acc: Color = Characters.LIST[index]["accent"]
 	var dark := Color(0.05, 0.06, 0.08)
 	for i in _weapon_btns.size():
-		var on := i == weapon
-		var wb := _weapon_btns[i]
-		wb.add_theme_stylebox_override("normal", _style(acc if on else Color(0.35, 0.35, 0.4), 0.9 if on else 0.7, 4 if on else 2, acc.darkened(0.6) if on else dark))
-		wb.add_theme_stylebox_override("hover", _style(acc if on else Color(0.6, 0.6, 0.65), 0.9, 4 if on else 3, acc.darkened(0.5) if on else dark))
-		wb.add_theme_color_override("font_color", Color.WHITE if on else Color(1, 1, 1, 0.7))
+		_scelta(_weapon_btns[i], i == weapon, acc)
 	var st := style_of(index)
 	_style_btn.visible = st != ""
 	_style_btn.text = "ASPETTO:  %s  (T)" % st.to_upper()
 	_style_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 2, dark))
 	_style_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 3, acc.darkened(0.6)))
-	_map_btn.text = "MAPPA:  %s  (N)" % Mappe.nome(Mappe.scelta)
-	_map_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 2, dark))
-	_map_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 3, acc.darkened(0.6)))
-	_play_btn.add_theme_stylebox_override("normal", _style(acc, 0.9, 3, acc.darkened(0.55)))
-	_play_btn.add_theme_stylebox_override("hover", _style(acc, 0.95, 4, acc.darkened(0.4)))
-	_play_btn.add_theme_stylebox_override("pressed", _style(acc, 1.0, 4, acc.darkened(0.3)))
+	# MODO e MAPPA: il pulsante scelto ha il colore del personaggio, come l'arma
+	_scelta(_offline_btn, not online and not libero, acc)
+	_scelta(_free_btn, not online and libero, acc)
+	_scelta(_mp_btn, online, Color(0.35, 0.95, 0.4))
+	if _found.size() > 0 and not online:             # partita aperta sulla rete: il pulsante si fa notare
+		_mp_btn.add_theme_stylebox_override("normal", _style(Color(0.35, 0.95, 0.4), 0.9, 3, dark))
+	for k in _map_btns.size():
+		_scelta(_map_btns[k], Mappe.LIST[k]["id"] == Mappe.scelta, acc)
+	_play_btn.text = "▶  GIOCA ONLINE" if online else ("▶  GIRA LA MAPPA" if libero else "▶  GIOCA")
 
 
 func _make_card(i: int) -> Button:
@@ -680,6 +734,48 @@ func _make_card(i: int) -> Button:
 	for st in ["font_color", "font_hover_color", "font_pressed_color"]:
 		b.add_theme_color_override(st, accent)
 	return b
+
+
+## Pulsante di una scelta (arma, modo, mappa): acceso = bordo e fondo del colore, spento = grigio.
+func _scelta(b: Button, on: bool, acc: Color) -> void:
+	var dark := Color(0.05, 0.06, 0.08)
+	b.add_theme_stylebox_override("normal", _style(acc if on else Color(0.35, 0.35, 0.4), 0.9 if on else 0.7, 4 if on else 2, acc.darkened(0.6) if on else dark))
+	b.add_theme_stylebox_override("hover", _style(acc if on else Color(0.6, 0.6, 0.65), 0.9, 4 if on else 3, acc.darkened(0.5) if on else dark))
+	b.add_theme_color_override("font_color", Color.WHITE if on else Color(1, 1, 1, 0.7))
+
+
+## Gruppo di pulsanti con un titolo piccolo sopra (MODO, MAPPA). Ritorna la riga dove mettere i pulsanti.
+## Riga di pulsanti centrata, ancorata in basso: top = distanza dal fondo (negativa), alta h.
+func _riga(root: Control, top: float, h: float, sep: int) -> HBoxContainer:
+	var r := HBoxContainer.new()
+	r.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	r.offset_top = top
+	r.offset_bottom = top + h
+	r.alignment = BoxContainer.ALIGNMENT_CENTER
+	r.add_theme_constant_override("separation", sep)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(r)
+	return r
+
+
+func _gruppo(parent: Control, titolo: String) -> HBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(v)
+	var t := Label.new()
+	t.text = titolo
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t.add_theme_font_size_override("font_size", 15)
+	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.4))
+	t.add_theme_color_override("font_outline_color", Color.BLACK)
+	t.add_theme_constant_override("outline_size", 6)
+	v.add_child(t)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(h)
+	return h
 
 
 func _button(parent: Control, min_size: Vector2) -> Button:

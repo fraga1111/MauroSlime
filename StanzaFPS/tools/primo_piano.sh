@@ -10,7 +10,7 @@ for r in 0 1; do
 	for c in 0 1 2 3; do
 		x=$(python -c "print(($c-1.5)*1.3)")
 		y=$(python -c "print(1.55-$r*2.3)")
-		timeout 90 "$G" --path . -s res://tools/ritratti.gd -- --from=3 --cam=$x,$y,0.7 --shot="$dir/_pp_${r}_${c}.png" >/dev/null 2>&1
+		timeout 90 "$G" --position -30000,-30000 --path . -s res://tools/ritratti.gd -- --from=3 --cam=$x,$y,0.7 --shot="$dir/_pp_${r}_${c}.png" >/dev/null 2>&1
 	done
 done
 python - "$dir" <<'EOF'

@@ -21,8 +21,8 @@ const Weapons := preload("res://scripts/data/weapons.gd")
 const MODELS_CENTER := Vector3(-0.55, 0.0, 1.05)   # omini in fila, centrati qui
 const MODEL_SPACING := 0.15                        # si stringe da sola se gli omini sono tanti
 const ROW_MAX_WIDTH := 0.44
-const CAM_POS := Vector3(-0.55, 0.075, 1.4)
-const CAM_LOOK := Vector3(-0.55, 0.03, 1.05)
+const CAM_POS := Vector3(-0.55, 0.062, 1.4)
+const CAM_LOOK := Vector3(-0.55, 0.017, 1.05)   # più in basso = omini più in alto sullo schermo
 
 # buio e fari (energie delle luci; misure in metri di gioco)
 const ROOM_DIM := 0.08            # le luci della stanza scendono all'8%

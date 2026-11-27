@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
 # CONTROLLO COMPLETO DEL PROGETTO (da Git Bash):
 #   bash tools/check.sh           -> importa, avvia menu e partite senza grafica, test di rampa e telecamera
-#   bash tools/check.sh --shots   -> in più salva screenshot in tools/shots/ (apre una finestra per qualche secondo)
+#   bash tools/check.sh --shots   -> in più salva screenshot in tools/shots/ (la finestra di Godot si apre FUORI dallo schermo: non si vede)
 #   bash tools/check.sh --rapido  -> solo importazione, menu e UNA partita (niente test di rampa/mosse): per modifiche piccole
 #   --char=N                      -> con --rapido, la partita è col personaggio N (default 0)
 #   --solo=nome1,nome2            -> fa SOLO questi screenshot (implica --shots), es. --solo=ritratti,menu
 #                                    nomi: menu stanza_dall_alto terza_persona spillatrice telefono pinza sopra_la_scrivania
 #                                          rampa muro_di_fianco spalle_al_muro visuale_frontale a_terra garage macchinina aeroplanino nemici
-#                                          forziere classifica storico ritratti armi
+#                                          forziere classifica storico ritratti armi largo_adua
 # Finisce con "TUTTO OK" oppure "CI SONO ERRORI".
 
 cd "$(dirname "$0")/.." || exit 1
 G=$(ls ../Godot/Godot_v*_console.exe 2>/dev/null | head -1)
+FUORI="--position -30000,-30000"   # finestre degli screenshot FUORI dallo schermo: non disturbano chi lavora al PC
 if [ -z "$G" ]; then
 	echo "Godot non trovato in ../Godot (serve il file Godot_v..._console.exe)"
 	exit 1
@@ -92,7 +93,7 @@ fi
 shot() {
 	local name=$1; shift
 	[ -n "$solo" ] && [[ "$solo" != *",$name,"* ]] && return
-	timeout 90 "$G" "$@" "--shot=$dir/$name.png" >/dev/null 2>&1
+	timeout 90 "$G" $FUORI "$@" "--shot=$dir/$name.png" >/dev/null 2>&1
 }
 
 if [ $shots = 1 ]; then
@@ -121,6 +122,7 @@ if [ $shots = 1 ]; then
 	shot storico --path . -- --storico
 	shot ritratti --path . -s res://tools/ritratti.gd --
 	shot armi --path . -s res://tools/armi.gd --
+	shot largo_adua --path . -- --autostart --mappa=largo_adua --nonemici --nosalva
 	ls tools/shots
 fi
 

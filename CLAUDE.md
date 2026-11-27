@@ -11,7 +11,7 @@ Eccezioni: le texture delle persone vere (Matteo, Broski) sono ritagli delle lor
 e una persona vera può avere un modello fatto in Blender (`StanzaFPS/modelli/<look>.glb`): se c'è, il gioco usa quello.
 ANTONINO e MARIPA sono scansioni 3D fatte col telefono (app KIRI, `persongg/<nome>/`), adattate da `tools/blender_scan.py`.
 MICHELINO è un modello 3D completo in `.glb` (`persongg/mikelino.glb`), adattato dallo stesso script (gambe comprese).
-**Mappe**: oltre all'ufficio c'è **LARGO ADUA** (Bari, lungomare), una zona vera in scala 1:1 (omino = persona vera).
+**Mappe**: oltre all'ufficio c'è **LARGO ADUA** (Bari, lungomare), una zona vera in scala 1:1 (omino = persona vera): da Piazza del Ferrarese e il porticciolo (Teatro Margherita, Molo San Nicola) fino a Piazza Diaz, tra Corso Cavour e il mare.
 Altra eccezione al "tutto da codice": è costruita in Blender da `tools/blender_mappa.py` coi dati di OpenStreetMap
 + Overture e le foto di Street View (solo come riferimento), ed esportata in `StanzaFPS/mappe/<zona>/<zona>.glb`.
 
@@ -67,6 +67,7 @@ MauroSlime/
    │  └─ ui/menu_stage.gd       vetrina 3D del menu (omini + telecamera)
    ├─ modelli/                modelli .glb esportati da Blender (es. matteo.glb); li usa character_model.gd
    ├─ mappe/<zona>/           mappa reale per il gioco: <zona>.glb + punti_gioco.json (li scrive blender_mappa.py --esporta)
+   │                          + atmosfera.json (luce giorno/sera, si scrive a mano)
    ├─ textures/persone/       ritagli delle foto di persongg/ (li crea tools/foto_personaggi.py)
    ├─ archivio_personaggi_cubetti/  vecchia versione a quadratini di Matteo e Broski
    └─ tools/
@@ -86,6 +87,23 @@ MauroSlime/
       ├─ mappa_osm.py           dati OSM (+ Overture) di una zona -> mappe/<zona>/mappa.json in metri locali
       ├─ mappa_insegne.py       disegna da zero insegne, serrande, graffiti, pietra, mattoni (mappe/<zona>/insegne/)
       ├─ blender_mappa.py       costruisce la zona in Blender, anteprime, viste uguali alle foto; --esporta = .glb per il gioco
+      ├─ mappa/                 i PEZZI della mappa (li usa blender_mappa.py): zone/<zona>.py (numeri della zona),
+      │                         base, lungomare, suolo, arredo, palazzi, banchine, strade_dettagli, giardini, viali (palme e chioschi), rotonde (piazze sul mare, scogliere), speciali/<palazzo>.py,
+      │                         render, esporta (foto dell'utente per i dettagli: mappe/dettagli/<N>/, skill /dettagli)
+      ├─ mappa_campionario.py   un palazzo per STILE (ottocento, liberty, moderno, anni70) fotografato in ~20 s
+      │                         -> mappe/<zona>/campionario/ (per provare gli stili senza rifare la mappa)
+      ├─ mappa_cerca.py         coordinate di vie, locali e muri dei palazzi (es. `python tools/mappa_cerca.py Abbrescia`)
+      ├─ mappa_planimetria.py   planimetria con caselle (A1...) e palazzi numerati (mappe/<zona>/planimetria.png)
+      ├─ mappa_altezze.py       altezze VERE dei palazzi (gronda - piede) dalla Carta Tecnica della Regione Puglia
+      │                         (mappe/<zona>/ctr_puglia/*.zip -> altezze_ctr.json, la usa mappa/base.py)
+      ├─ mappa_quote.py         QUOTE DEL TERRENO: ~90 quote a campione (griglia ogni 150 m) dalla stessa Carta Tecnica
+      │                         -> quote_suolo.json; mappa/terreno.py triangola e alza tutta la mappa (0 = Piazza Mercantile)
+      ├─ ctr_puglia.py          lettore comune dei file della Carta Tecnica (UTM -> metri della mappa)
+      ├─ mappa_problemi.py      PROBLEMI 3D della mappa costruita (Blender, sul .blend): palazzi affogati/sospesi, gradini,
+      │                         buchi nel suolo, quote sospette -> mappe/<zona>/problemi/problemi.json
+      ├─ mappa_problemi_disegna.py  li disegna (mappe/<zona>/problemi/mappa_problemi.png) coi punti peggiori numerati
+      │                         e la riga --vista=... per fotografarli nel gioco (punti_peggiori.json)
+      ├─ mappa_segna_foto.py    vista dall'alto con le foto di Street View segnate (mappe/<zona>/mappa_foto.png)
       ├─ mappa_confronti.py     foto Street View e render affiancati (mappe/<zona>/confronti.png)
       ├─ primo_piano.sh         primi piani di Matteo e Broski -> tools/shots/primi_piani.png
       └─ shots/                 screenshot generati da check.sh --shots
@@ -155,12 +173,14 @@ MauroSlime/
 | Forziere di fine ondata (seconda arma) | `game/forziere.gd` + `config.gd` | sezione "forziere" (`MAX_WEAPONS`...); lo crea `main.gd _spawn_chest`; armi portate in `player.gd` (`owned`, `give_weapon`) |
 | Alone rosso dei nemici | `config.gd` + `actors/nemico.gd` | `ENEMY_AURA_COLOR`, `ENEMY_AURA_GROW`; shader `AURA_SHADER` |
 | Zoom (click destro forte, doppio click leggero) | `config.gd` + `actors/player.gd` | `TP_ADS_FOV`, `TP_ADS_LIGHT_FOV`, `ZOOM_DOUBLE_CLICK`, `ZOOM_HOLD`; logica in `_zoom_click` |
+| Modo LIBERO (niente nemici: si gira la mappa a piedi o in macchina) | `ui/menu.gd` + `main.gd` | pulsante LIBERO (tasto G) nel gruppo MODO, `Menu.libero` (salvato nelle impostazioni); in `start_game` mette `nemici = false` |
 | Tasti | `game/input_setup.gd` | dizionari `KEYS` e `MOUSE` |
 | Testi e grafica di HUD e menu | `ui/hud.gd`, `ui/menu.gd` | |
 | Posizione degli omini e della telecamera nel menu | `ui/menu_stage.gd` | costanti in cima (metri reali) |
 | Vetrina del menu: buio, fari, piatti girevoli (omino e arma) | `ui/menu_stage.gd` | costanti in cima: `ROOM_DIM`/`AMBIENT_DIM` (quanto è buio), `PLATE_*`, `GUN_*`, `SPOT_*` (fari), `SPIN`/`KICK` (giro del piatto e giro in più quando scegli) |
-| Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST`; nel menu pulsante MAPPA (tasto N), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
-| Cambiare la mappa reale (Largo Adua) | `tools/blender_mappa.py` (+ `mappa_insegne.py`) | in Blender, poi `blender.exe -b --factory-startup --python tools/blender_mappa.py -- --zona=largo_adua --esporta` e `python tools/mappa_confronti.py ../mappe/largo_adua` per i confronti con le foto. Palazzi rifatti dalle foto: sezione `palazzi SPECIALI` (es. `ANGOLO_CA`, Piccolo Bar / Josa). Area giocabile: `BORDO`. Cosa è solido nel gioco: `SOLIDI` in `world/mappa_reale.gd` (per nome dell'oggetto) |
+| Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST`; nel menu gruppo MAPPA in basso, un pulsante per mappa (tasto N), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
+| Cambiare la mappa reale (Largo Adua) | `tools/mappa/` (+ `mappa_insegne.py`) | usa **`/mappa`**: dice quale file toccare (un file per argomento, numeri in `tools/mappa/zone/largo_adua.py`, palazzi dalle foto in `tools/mappa/speciali/`), le coordinate con `tools/mappa_cerca.py` e i comandi. Poi `blender.exe -b --factory-startup --python tools/blender_mappa.py -- --zona=largo_adua --esporta --niente_render`. Cosa è solido nel gioco: `SOLIDI` in `world/mappa_reale.gd` |
+| Luce della mappa reale (giorno / sera) | `StanzaFPS/mappe/<zona>/atmosfera.json` | cielo, ambiente, nebbia, sole: niente Blender, si vede alla partita dopo |
 | Logo del gioco | `textures/logo_mauro_of_duty.png` + `ui/menu.gd` (`_build_logo`) | il gioco si chiama **Mauro of Duty**; `config/name` in project.godot resta "MauroSlime FPS" apposta (da lì Godot sceglie la cartella dei salvataggi); il titolo della finestra lo mette `main.gd` |
 
 **Se cambi la stanza**, controlla anche: `ENEMY_SPAWNS`, `PLAYER_SPAWN`, `CAR_SPOT` e `PLANE_SPOT` (non dentro i mobili),
@@ -179,10 +199,12 @@ box(Vector3(0.3, 0.02, 0.2), Vector3(-1.2, 0, 0.3), Color(0.2, 0.2, 0.8), true, 
 ## Lavorare veloce (regole per l'IA)
 
 - **Leggi solo il ramo che serve**: usa la tabella "Dove cambiare cosa" e i comandi su misura
-  (`/personaggio`, `/scansione`, `/arma`, `/stanza`, `/bilancia`, in `.claude/skills/`). Nei file grossi
+  (`/personaggio`, `/scansione`, `/arma`, `/stanza`, `/bilancia`, `/mappa`, `/dettagli` (screenshot → dettagli della mappa), in `.claude/skills/`). Nei file grossi
   (player.gd, character_model.gd, room.gd, blender_scan.py) trova la funzione con Grep e leggi solo quelle righe.
 - **Prima tutte le modifiche, poi i controlli UNA volta sola alla fine** con `/prova`, che sceglie il controllo
   più leggero e solo gli screenshot che servono. Non lanciare check.sh dopo ogni singola modifica.
+  Niente Godot a metà lavoro (né `--shot`, `--vista`, `--fps`): all'utente dà fastidio che si apra mentre fa altro.
+  check.sh apre le finestre degli screenshot FUORI dallo schermo (`--position -30000,-30000`): fai lo stesso se lanci Godot a mano.
 
 ## Verificare (alla fine del lavoro)
 
@@ -198,5 +220,5 @@ bash tools/check.sh --shots               # completo + tutti gli screenshot in t
 Gli screenshot vanno **guardati** dopo modifiche grafiche o alla stanza (quali: vedi `/prova`).
 
 Opzioni da riga di comando del gioco, utili per provare (`Godot..._console.exe --path . -- <opzioni>`):
-`--autostart` (salta il menu), `--fps` o `--fps=SECONDI` (stampa FPS, disegni e triangoli ed esce; in partita F3 mostra/nasconde gli FPS), `--char=N`, `--weapon=N` (arma di partenza), `--fp` (prima persona), `--shot=percorso.png` (screenshot dopo 90 frame ed esce),
-`--minecraft` (persone vere a cubi), `--nonemici` (offline senza ondate), `--forziere` / `--classifica` (forziere o classifica finta, per gli screenshot), `--storico` (menu con lo storico d'esempio aperto), `--nosalva` (non scrive lo storico), `--host` / `--join=IP` / `--name=NOME` (multiplayer), `--shotframe=N` (screenshot al fotogramma N), `--overview` / `--desk` / `--door` / `--garage` (posizioni della telecamera o del giocatore), `--front` (visuale frontale), `--prone` (sdraiato), `--guida` (seduto in macchinina), `--vola` (sull'aeroplanino in volo).
+`--autostart` (salta il menu), `--fps` o `--fps=SECONDI` (stampa FPS, disegni e triangoli ed esce; in partita F3 mostra/nasconde gli FPS), `--fps_prove` (con `--mappa=`: misura spegnendo una cosa alla volta, ombre, MSAA, alberi, dettagli..., e dice quanti ms costa ognuna sulla scheda video), `--char=N`, `--weapon=N` (arma di partenza), `--fp` (prima persona), `--shot=percorso.png` (screenshot dopo 90 frame ed esce),
+`--minecraft` (persone vere a cubi), `--nonemici` (offline senza ondate), `--libero` (modo LIBERO anche con --autostart), `--forziere` / `--classifica` (forziere o classifica finta, per gli screenshot), `--storico` (menu con lo storico d'esempio aperto), `--nosalva` (non scrive lo storico), `--host` / `--join=IP` / `--name=NOME` (multiplayer), `--shotframe=N` (screenshot al fotogramma N), `--overview` / `--desk` / `--door` / `--garage` (posizioni della telecamera o del giocatore), `--vista=x,y,quota,direzione,inclinazione` (mappa reale: telecamera ferma nel punto x est, y nord della mappa, bussola e inclinazione in gradi), `--front` (visuale frontale), `--prone` (sdraiato), `--guida` (seduto in macchinina), `--vola` (sull'aeroplanino in volo).

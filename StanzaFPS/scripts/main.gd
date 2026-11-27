@@ -51,11 +51,13 @@ var _best_wave_pts := 0          # i miei punti nella mia ondata migliore (recor
 var _saved := false              # partita già salvata nello storico
 
 # opzioni da riga di comando, solo per test automatici (vedi CLAUDE.md):
-#   --autostart  --char=N  --weapon=N  --minecraft  --host  --join=IP  --name=NOME  --shot=file.png  --overview | --desk | --door | --ramp | --wall | --back
+#   --libero (modo LIBERO: niente nemici)  --autostart  --char=N  --weapon=N  --minecraft  --host  --join=IP  --name=NOME  --shot=file.png  --overview | --desk | --door | --ramp | --wall | --back
+#   --vista=x,y,quota,direzione,inclinazione (telecamera ferma su una mappa reale, metri della mappa)
 #   --guida (seduto in macchinina)  --vola (sull'aeroplanino, già in volo)  --nosalva (niente storico)
 var _shot_path := ""
 var _shot_frames := 0
 var _shot_at := 90               # --shotframe=N: fotogramma dello screenshot
+var _vista := ""                 # --vista=x,y,quota,direzione,inclinazione: telecamera ferma su una mappa reale
 var _auto := false
 var _auto_char := 0
 var _auto_weapon := 0
@@ -63,10 +65,17 @@ var _auto_style := ""
 var _auto_net := ""              # "host" oppure l'IP a cui unirsi
 var _auto_name := ""
 var _auto_coop := true           # --pvp: ospita in TUTTI CONTRO TUTTI
+var _auto_libero := false        # --libero: modo LIBERO (senza nemici) anche con --autostart
 var _pose := ""
 var _bench := 0.0                # --fps: secondi di misura (stampa FPS e disegni, poi esce)
 var _bench_t := 0.0
 var _bench_frames := 0
+var _prove := false               # --fps_prove: misura spegnendo un pezzo alla volta (ombre, MSAA, alberi...) ed esce
+var _prova_i := -1
+var _prova_t := 0.0
+var _prova_n := 0
+var _prova_cpu := 0.0
+var _prova_gpu := 0.0
 var _extra: Array[String] = []
 
 
@@ -234,6 +243,10 @@ func start_game(index: int, weapon := 0, stile := "") -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_apply_pose()
 	player_index = index
+	if not rete.online and ((Menu.libero and not _auto) or _auto_libero):
+		nemici = false                   # modo LIBERO: niente ondate, solo la mappa e i veicoli
+		hud.show_message("MODO LIBERO: nessun nemico
+E = sali in macchina", 4.0)
 	if nemici and (not rete.online or (rete.coop and rete.is_host)):
 		_start_waves(index)
 	# chi si unisce in CO-OP crea le ondate quando chi ospita gli dice il modo (rete.coop_known)
@@ -414,6 +427,8 @@ func _process(delta: float) -> void:
 				hud.show_scoreboard("CLASSIFICA", punteggi.rows(), punteggi.my_id(), "punti = danni fatti x %d" % int(Config.POINTS_PER_DAMAGE))
 			else:
 				hud.hide_scoreboard()
+	if _prove and player:
+		_bench_prove(delta)
 	if _bench > 0.0 and player:
 		_bench_t += delta
 		_bench_frames += 1
@@ -475,22 +490,107 @@ func _on_all_down(wave: int, _score: int) -> void:
 
 # ---------------------------------------------------------------- test automatici
 
+## --fps_prove: cosa rallenta la mappa? Ogni prova cambia UNA cosa, misura 4 s (tempo del fotogramma, CPU e GPU
+## della scheda video) e rimette tutto com'era. Stampa una riga per prova, poi esce.
+const PROVE := ["normale", "senza ombre", "ombre a 60 m", "ombre 2 fasce", "senza MSAA", "senza bagliore",
+		"senza nebbia", "risoluzione 50%", "senza alberi e palme", "senza ferro/persiane/finestre/cornici",
+		"senza quadri (q_*)", "senza facciate", "solo terra e strade"]
+
+
+func _bench_prove(delta: float) -> void:
+	var vp := get_viewport().get_viewport_rid()
+	if _prova_i == -1:
+		RenderingServer.viewport_set_measure_render_time(vp, true)
+		_prova_i = 0
+		_prova_t = -3.0                       # 3 s per scaldare
+		_prova_applica(0, true)
+		return
+	_prova_t += delta
+	if _prova_t < 0.0:
+		return
+	if _prova_t < 1.0:                        # 1 s dopo ogni cambio: non si misura
+		return
+	_prova_n += 1
+	_prova_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
+	_prova_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	if _prova_t < 5.0:
+		return
+	var P := Performance
+	print("PROVA %-40s %5.1f FPS  cpu %5.1f ms  gpu %5.1f ms  disegni %d  triangoli %d" % [PROVE[_prova_i],
+		float(_prova_n) / (_prova_t - 1.0), _prova_cpu / _prova_n, _prova_gpu / _prova_n,
+		P.get_monitor(P.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), P.get_monitor(P.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	_prova_applica(_prova_i, false)
+	_prova_i += 1
+	_prova_t = 0.0; _prova_n = 0; _prova_cpu = 0.0; _prova_gpu = 0.0
+	if _prova_i >= PROVE.size():
+		get_tree().quit()
+		return
+	_prova_applica(_prova_i, true)
+
+
+func _prova_applica(i: int, on: bool) -> void:
+	var sole := find_child("Sole", true, false) as DirectionalLight3D
+	var we := find_child("WorldEnvironment", true, false) as WorldEnvironment
+	var vp := get_viewport()
+	var nascondi := func(prefissi: Array, tranne := false) -> void:
+		for n in find_children("*", "MeshInstance3D", true, false):
+			var nome := String(n.name)
+			var c := false
+			for p in prefissi:
+				if nome.begins_with(p):
+					c = true
+			var in_mappa: bool = n.owner != null and String(n.owner.name).begins_with("Mappa_")
+			if in_mappa:
+				if c != tranne:
+					(n as MeshInstance3D).visible = not on
+	match PROVE[i]:
+		"senza ombre":
+			if sole: sole.shadow_enabled = not on
+		"ombre a 60 m":
+			if sole: sole.directional_shadow_max_distance = 60.0 if on else 140.0
+		"ombre 2 fasce":
+			if sole: sole.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if on else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		"senza MSAA":
+			vp.msaa_3d = Viewport.MSAA_DISABLED if on else Viewport.MSAA_2X
+		"senza bagliore":
+			if we: we.environment.glow_enabled = not on
+		"senza nebbia":
+			if we: we.environment.fog_enabled = not on
+		"risoluzione 50%":
+			vp.scaling_3d_scale = 0.5 if on else 0.67
+		"senza alberi e palme":
+			nascondi.call(["chioma", "palma", "tronco", "foglie", "verde_viale", "siepe"])
+		"senza ferro/persiane/finestre/cornici":
+			nascondi.call(["ferro", "persiana", "finestra", "cornice", "serranda", "portone"])
+		"senza quadri (q_*)":
+			nascondi.call(["q_"])
+		"senza facciate":
+			nascondi.call(["facciata", "tetto"])
+		"solo terra e strade":
+			nascondi.call(["terreno", "strada", "marciapiede", "piazza", "mare", "verde", "pietra"], true)
+
 func _parse_debug_args() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_shot_path = a.substr(7)
+		elif a == "--fps_prove":
+			_prove = true
 		elif a.begins_with("--fps"):
 			_bench = 10.0 if a == "--fps" else float(a.substr(6))
 		elif a == "--pvp":
 			_auto_coop = false
 		elif a.begins_with("--mappa="):
 			Mappe.scelta = a.substr(8)
+		elif a == "--libero":
+			_auto_libero = true
 		elif a == "--nonemici":
 			nemici = false
 		elif a == "--autostart":
 			_auto = true
 		elif a.begins_with("--char="):
 			_auto_char = clampi(int(a.substr(7)), 0, Characters.LIST.size() - 1)
+		elif a.begins_with("--vista="):
+			_vista = a.substr(8)
 		elif a.begins_with("--shotframe="):
 			_shot_at = int(a.substr(12))
 		elif a == "--host":
@@ -507,6 +607,27 @@ func _parse_debug_args() -> void:
 			_pose = a
 		elif a in ["--front", "--prone", "--guida", "--vola", "--forziere", "--classifica"]:   # visuale frontale / sdraiato / veicoli / forziere / classifica
 			_extra.append(a)
+
+
+## --vista=x,y,quota,direzione,inclinazione (mappa reale): telecamera ferma nel punto x (est), y (nord) in metri della
+## mappa (come planimetria_palazzi.txt), alta 'quota' m, che guarda verso la bussola 'direzione' (0 = nord, 90 = est)
+## inclinata di 'inclinazione' gradi (negativa = verso il basso). Serve a fotografare un punto preciso (problemi 3D).
+func _apply_vista() -> void:
+	var v := _vista.split(",")
+	if v.size() < 5:
+		return
+	var h := deg_to_rad(float(v[3]))
+	var p := deg_to_rad(float(v[4]))
+	var cam := Camera3D.new()
+	cam.fov = 75.0
+	cam.far = 3000.0
+	add_child(cam)
+	cam.global_position = Vector3(float(v[0]), float(v[2]), -float(v[1]))
+	var avanti := Vector3(sin(h) * cos(p), sin(p), -cos(h) * cos(p))
+	cam.look_at(cam.global_position + avanti, Vector3.UP if absf(p) < 1.5 else Vector3.FORWARD)
+	cam.current = true
+	if hud:
+		hud.visible = false
 
 
 ## Posizioni di prova (metri reali). Se cambi la stanza, controlla che siano ancora in punti liberi.
@@ -532,6 +653,8 @@ func _apply_pose() -> void:
 		aeroplanino.reset_physics_interpolation()
 		aeroplanino.launch(Config.PLANE_CRUISE)
 		player.enter_vehicle(aeroplanino)
+	if _vista != "":
+		_apply_vista()
 	var west := -Room.W / 2 + 0.022      # a filo della parete ovest
 	match _pose:
 		"--overview":

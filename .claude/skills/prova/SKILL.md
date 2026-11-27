@@ -14,11 +14,17 @@ Da Git Bash nella cartella `StanzaFPS`. Scegli il controllo più LEGGERO che cop
 | Un'arma (weapons.gd, gun_models.gd) | `bash tools/check.sh --rapido --solo=armi,terza_persona` | armi.png, terza_persona.png |
 | Stanza / mobili (room.gd, kit.gd, textures.gd) | `bash tools/check.sh --solo=stanza_dall_alto,sopra_la_scrivania,rampa` | quelli tre |
 | HUD o menu | `bash tools/check.sh --rapido --solo=menu,terza_persona` | menu.png, terza_persona.png |
+| Mappa reale (tools/mappa/, atmosfera.json, mappa_reale.gd) | `bash tools/check.sh --rapido --solo=largo_adua` | largo_adua.png |
 | Macchinina o aeroplanino (aspetto) | `bash tools/check.sh --rapido --solo=garage,macchinina,aeroplanino` | quelli tre |
 | Movimento, telecamera, player.gd, veicoli (guida/volo), slime, ondate, rete | `bash tools/check.sh` (completo, con i test) | nessuno, salvo grafica |
 | Tante cose insieme o prima di un commit | `bash tools/check.sh --shots` | tutti |
 
 Regole:
+- **UN SOLO controllo per tutto il lavoro**, alla fine, anche se le modifiche sono tante: mai check.sh, `--shot`,
+  `--vista` o `--fps` a metà lavoro (all'utente dà fastidio che Godot si apra mentre fa altro). A metà lavoro, per
+  vedere la mappa, usa solo Blender in background (`-b`: render, `mappa_campionario.py`), che non apre finestre.
+- Ogni avvio di Godot fuori da check.sh va FUORI dallo schermo: `--position -30000,-30000` (o `--headless` se non
+  servono immagini). check.sh lo fa già da solo.
 - `N` = posizione del personaggio in `LIST` di `scripts/data/characters.gd` (0 = il primo).
 - `--solo=` fa solo gli screenshot nominati (nomi elencati in cima a `tools/check.sh`).
 - Guarda con Read SOLO i png della tabella, in `StanzaFPS/tools/shots/`.
