@@ -21,3 +21,4 @@ mappe/Screenshot*
 # deathmatch hanno il loro ritaglio (StanzaFPS/mappe/<zona>/<zona>.glb, tools/mappa_ritaglia_zona.py)
 StanzaFPS/mappe/largo_adua/largo_adua.glb
 StanzaFPS/mappe/largo_adua/largo_adua.glb.import
+override.cfg

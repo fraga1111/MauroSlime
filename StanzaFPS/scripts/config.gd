@@ -98,8 +98,11 @@ const ENEMY_RANGE := 45.0         # da quanto lontano ti spara (metri di gioco)
 const ENEMY_KEEP_DIST := 9.0      # se ti vede si ferma a questa distanza e spara
 const ENEMY_HIT_RADIUS := 0.45    # quanto vicino al tuo petto deve passare il colpo per prenderti
 const ENEMY_TRACER := Color(1.0, 0.3, 0.2)   # colore dei colpi dei nemici (se l'arma non ne ha uno)
-const ENEMY_AURA_COLOR := Color(1.0, 0.08, 0.04, 0.9)   # alone rosso dei nemici (gli amici non ce l'hanno)
-const ENEMY_AURA_GROW := 0.035    # quanto l'alone sporge dall'omino (metri di gioco)
+const ENEMY_SHIRT := true          # nemici con la MAGLIETTA ROSSA (solo la maglia: pelle, pantaloni e arma restano uguali)
+const ENEMY_SHIRT_COLOR := Color(0.85, 0.06, 0.05)   # rosso della maglietta dei nemici
+const ENEMY_AURA := false          # true = anche il contorno rosso intorno ai nemici (com'era prima della maglietta)
+const ENEMY_AURA_COLOR := Color(1.0, 0.08, 0.04, 0.75)   # contorno rosso dei nemici, solo ai bordi (alfa = intensità; gli amici non ce l'hanno)
+const ENEMY_AURA_GROW := 0.022    # quanto (spessore del contorno) l'alone sporge dall'omino (metri di gioco)
 const BOSS_SCALE := 1.6
 const BOSS_HP_MULT := 5.0
 const BOSS_DAMAGE_MULT := 1.5
@@ -136,9 +139,10 @@ const DM_BOT_BURST := 4
 const DM_BOT_BURST_PAUSE := 1.1
 const DM_BOT_SPREAD := 0.05       # imprecisione (radianti)
 const DM_BOT_REACTION := 0.55     # secondi prima di sparare quando vede qualcuno
-const DM_FRIEND_AURA := Color(0.15, 0.5, 1.0, 0.9)   # alone dei compagni di squadra (gli avversari ce l'hanno rosso)
-const DM_ZONE_FOG := 0.009        # nebbia nelle zone piccole (nasconde i palazzi lontani, che non si disegnano)
-const DM_ZONE_VIEW := 150.0       # zone piccole: si disegna la città solo fino a tanti metri dal bordo
+const DM_ZONE_FOG := 0.003        # nebbia nelle zone piccole (nasconde i palazzi lontani, che non si disegnano)
+const DM_ZONE_VIEW := 70.0        # zone piccole: si disegna la città solo fino a tanti metri dal bordo (fuori è al buio)
+const DM_ZONE_BUIO := 0.78        # zone piccole: quanto è scura la città FUORI dal bordo (0 = normale, 1 = nera)
+const DM_ZONE_BUIO_SFUMA := 2.5   # metri in cui il buio sfuma sul bordo
 
 # --- telecamera in terza persona (actors/follow_camera.gd), metri di gioco -------
 const TP_FOV := 70.0

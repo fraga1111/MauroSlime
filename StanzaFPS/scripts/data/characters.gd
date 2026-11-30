@@ -15,11 +15,10 @@ extends RefCounted
 
 const LIST := [
 	{
+		# scansione 3D della sola TESTA (persongg/Mauro/Mauro.glb); corpo MakeHuman, giacca nera e jeans
+		# -> modelli/mauro.glb (tools/blender_scan.py --look=mauro). Alto 1,62 m: scale 0.9
 		"name": "MAURO",
-		"hat": "helmet", "scale": 1.0,
-		"skin": Color(0.94, 0.76, 0.6),
-		"uniform": Color(0.33, 0.4, 0.24), "uniform2": Color(0.24, 0.29, 0.17),
-		"vest": Color(0.42, 0.37, 0.25), "hat_color": Color(0.27, 0.33, 0.19),
+		"look": "mauro", "scale": 0.9,
 		"accent": Color(0.35, 0.95, 0.4),
 	},
 	{

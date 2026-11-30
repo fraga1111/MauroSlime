@@ -572,7 +572,7 @@ func _on_all_down(wave: int, _score: int) -> void:
 
 ## --fps_prove: cosa rallenta la mappa? Ogni prova cambia UNA cosa, misura 4 s (tempo del fotogramma, CPU e GPU
 ## della scheda video) e rimette tutto com'era. Stampa una riga per prova, poi esce.
-const PROVE := ["normale", "senza ombre", "ombre a 60 m", "ombre 2 fasce", "senza MSAA", "senza bagliore",
+const PROVE := ["normale", "senza buio fuori zona", "senza ombre", "ombre a 60 m", "ombre 2 fasce", "senza MSAA", "senza bagliore",
 		"senza nebbia", "risoluzione 50%", "senza alberi e palme", "senza ferro/persiane/finestre/cornici",
 		"senza quadri (q_*)", "senza facciate", "solo terra e strade"]
 
@@ -624,6 +624,9 @@ func _prova_applica(i: int, on: bool) -> void:
 				if c != tranne:
 					(n as MeshInstance3D).visible = not on
 	match PROVE[i]:
+		"senza buio fuori zona":
+			var buio := find_child("BuioFuoriZona", true, false) as MeshInstance3D
+			if buio: buio.visible = not on
 		"senza ombre":
 			if sole: sole.shadow_enabled = not on
 		"ombre a 60 m":
@@ -637,7 +640,7 @@ func _prova_applica(i: int, on: bool) -> void:
 		"senza nebbia":
 			if we: we.environment.fog_enabled = not on
 		"risoluzione 50%":
-			vp.scaling_3d_scale = 0.5 if on else 0.67
+			vp.scaling_3d_scale = 0.5 if on else 0.85
 		"senza alberi e palme":
 			nascondi.call(["chioma", "palma", "tronco", "foglie", "verde_viale", "siepe"])
 		"senza ferro/persiane/finestre/cornici":

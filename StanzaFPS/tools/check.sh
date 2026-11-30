@@ -13,6 +13,12 @@
 cd "$(dirname "$0")/.." || exit 1
 G=$(ls ../Godot/Godot_v*_console.exe 2>/dev/null | head -1)
 FUORI="--position -30000,-30000"   # finestre degli screenshot FUORI dallo schermo: non disturbano chi lavora al PC
+# ...e senza FOCUS: la finestra non ruba la tastiera né passa davanti a quello che sta facendo l'utente.
+# override.cfg vale solo durante il controllo (lo legge Godot all'avvio) e si cancella alla fine.
+if [ ! -f override.cfg ]; then
+	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
+	trap 'rm -f override.cfg' EXIT
+fi
 if [ -z "$G" ]; then
 	echo "Godot non trovato in ../Godot (serve il file Godot_v..._console.exe)"
 	exit 1

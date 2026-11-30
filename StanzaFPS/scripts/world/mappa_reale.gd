@@ -73,7 +73,88 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 	var a := _atmosfera(base)
 	if vista.size != Vector3.ZERO:
 		a["nebbia_densita"] = maxf(float(a["nebbia_densita"]), Config.DM_ZONE_FOG)
+		_buio_fuori(main, b)
 	_cielo_e_sole(main, a)
+
+
+## ZONA PICCOLA: tutto ciò che si vede FUORI dal bordo (palazzi, strade, mare) è scurito, così si capisce dove
+## non si può andare. Un velo nero davanti a tutto lo schermo: per ogni punto legge la profondità, ricava dove sta
+## nel mondo e lo scurisce se è fuori dal poligono (il cielo resta com'è). Dentro/fuori sta in una MASCHERA vista
+## dall'alto disegnata una volta all'avvio (_maschera): una lettura per pixel invece del conto sul poligono
+## (sulla GT 710 il conto per ogni pixel costava ~3,5 ms a fotogramma).
+const BUIO_SHADER := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform sampler2D maschera : filter_linear, repeat_disable;
+uniform vec4 riquadro;          // xz dell'angolo della maschera, larghezza e profondità (metri di gioco)
+uniform float buio = 0.78;
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+void fragment() {
+	float d = texture(depth_tex, SCREEN_UV).r;
+	if (d <= 0.000001) { discard; }                          // cielo (profondità rovesciata: lontanissimo = 0)
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0);
+	v.xyz /= v.w;
+	vec2 p = (INV_VIEW_MATRIX * vec4(v.xyz, 1.0)).xz;
+	vec2 uv = (p - riquadro.xy) / riquadro.zw;
+	float fuori = 1.0;
+	if (uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0) { fuori = texture(maschera, uv).r; }
+	if (fuori < 0.01) { discard; }
+	ALBEDO = vec3(0.0);
+	ALPHA = buio * fuori;
+}
+"""
+const MASCHERA_PX := 1.0        # metri per pixel della maschera
+
+
+static func _buio_fuori(main: Node, bordo: Array) -> void:
+	var pts := PackedVector2Array()
+	for p in bordo:
+		var v: Vector3 = p
+		pts.append(Vector2(v.x, v.z))
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for q in pts:
+		r = r.expand(q)
+	r = r.grow(Config.DM_ZONE_BUIO_SFUMA + 2.0)
+	var sh := Shader.new()
+	sh.code = BUIO_SHADER
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.render_priority = Material.RENDER_PRIORITY_MAX      # dopo tutti gli altri trasparenti (mare, vetri)
+	mat.set_shader_parameter("maschera", _maschera(pts, r))
+	mat.set_shader_parameter("riquadro", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+	mat.set_shader_parameter("buio", Config.DM_ZONE_BUIO)
+	var q := QuadMesh.new()
+	q.size = Vector2(2, 2)
+	var mi := MeshInstance3D.new()
+	mi.name = "BuioFuoriZona"
+	mi.mesh = q
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 16384.0                           # copre lo schermo: non va mai scartato
+	main.add_child(mi)
+
+
+## Maschera vista dall'alto sul riquadro r: 0 dentro il poligono, 1 fuori, sfumata sul bordo (DM_ZONE_BUIO_SFUMA).
+static func _maschera(pts: PackedVector2Array, r: Rect2) -> ImageTexture:
+	var w := int(ceil(r.size.x / MASCHERA_PX))
+	var h := int(ceil(r.size.y / MASCHERA_PX))
+	var img := Image.create(w, h, false, Image.FORMAT_L8)
+	var n := pts.size()
+	for iy in h:
+		for ix in w:
+			var p := r.position + Vector2((ix + 0.5) * r.size.x / w, (iy + 0.5) * r.size.y / h)
+			var dist := INF
+			for i in n:
+				var a := pts[i]
+				var ab := pts[(i + 1) % n] - a
+				var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+				dist = minf(dist, p.distance_to(a + ab * t))
+			var k := 0.0 if Geometry2D.is_point_in_polygon(p, pts) else smoothstep(0.0, Config.DM_ZONE_BUIO_SFUMA, dist)
+			img.set_pixel(ix, iy, Color(k, k, k))
+	return ImageTexture.create_from_image(img)
 
 
 ## Zona piccola: il riquadro (dal bordo + Config.DM_ZONE_VIEW) dove la città si disegna. Vuoto = mappa intera.
@@ -128,7 +209,11 @@ const ATMOSFERA := {
 	# regolazioni di tutta l'immagine (1 = come esce): meno di 1 = più scuro / meno contrasto / colori più spenti
 	"esposizione": 1.0, "luminosita": 1.0, "contrasto": 1.0, "saturazione": 1.0,
 	"bagliore": 0.8,       # alone intorno a ciò che brilla (lampioni, strisce): 0 = niente
+	"tonalita": "filmic",  # resa dei colori: "agx" (caldi e saturi, come un film), "filmic", "aces", "lineare"
+	"riflessi_cielo": true,  # false = vetri e superfici lucide non riflettono il cielo (finestre scure, non azzurre)
 }
+const TONALITA := {"agx": Environment.TONE_MAPPER_AGX, "filmic": Environment.TONE_MAPPER_FILMIC,
+		"aces": Environment.TONE_MAPPER_ACES, "lineare": Environment.TONE_MAPPER_LINEAR}
 
 
 static func _atmosfera(id: String) -> Dictionary:
@@ -172,7 +257,10 @@ static func _cielo_e_sole(main: Node, a: Dictionary) -> void:
 		env.fog_light_color = _col(a["nebbia_colore"])
 		env.fog_density = float(a["nebbia_densita"])
 		env.fog_sky_affect = 0.0
+		env.tonemap_mode = TONALITA.get(String(a["tonalita"]), Environment.TONE_MAPPER_FILMIC)
 		env.tonemap_exposure = float(a["esposizione"])
+		if not bool(a["riflessi_cielo"]):
+			env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 		env.adjustment_enabled = true
 		env.adjustment_brightness = float(a["luminosita"])
 		env.adjustment_contrast = float(a["contrasto"])

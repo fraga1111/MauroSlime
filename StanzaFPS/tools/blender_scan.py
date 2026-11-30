@@ -133,6 +133,43 @@ SCANS = {
         "tris": {"Testa": 12000, "Busto": 10000, "Braccia": 3000, "Gambe": 4000},
         "tex": 2048,
     },
+    # MAURO: scansione della SOLA TESTA (persongg/Mauro/Mauro.glb: testa + spalle col maglione + muro dietro).
+    # "solo_testa": della scansione si tiene solo la testa (la faccia NON si tocca); la cima della testa (non vista
+    # dal telefono) si chiude con una calotta che continua la forma della testa. Il CORPO è di MakeHuman (MPFB,
+    # in Blender): uomo sui 60 anni, robusto, messo in posa di mira; i vestiti sono il corpo stesso "gonfiato"
+    # e colorato: giubbotto con zip, colletto e polsini, jeans, sneaker bianche.
+    # Altezza vera ~1,62 m: il modello è alto 1,8 come gli altri, in characters.gd "scale": 0.9.
+    "mauro": {
+        "glb": "persongg/Mauro/Mauro.glb",
+        "solo_testa": True,
+        "move": (0.0, 0.0), "yaw": -90.0, "center": (0.01, 0.08),
+        "k": 0.5, "hip": -0.24,          # scala della testa: unità della scansione -> metri di gioco
+        "testa": {
+            "centro": (0.0, 0.03, 1.36), "raggi": (0.24, 0.30, 0.42),   # ellissoide che contiene la testa
+            "collo": (1.05, 1.12),       # taglio del collo: davanti (y = +0,2) e dietro (y = -0,15)
+            "cima": 1.50,                # sopra: muro attaccato alla testa, si butta (qui la testa è ancora intera)
+            "cima_dietro": (1.49, -0.06),   # dietro (y < -0,06) si butta già da questa altezza (muro orizzontale)
+            "sotto_mento": 1.17,         # sotto: le facce rivolte in giù (scure, non viste) diventano pelle
+            "cupola": 1.595,             # cima della testa (scansione): la calotta arriva fin qui
+            "cupola_y": -0.03,           # la cima è un po' indietro rispetto al centro del taglio
+            "occhi": (0.0, 0.19, 1.40),  # centro degli occhi (scansione): va sugli occhi del corpo MakeHuman
+        },
+        "corpo": {                       # MakeHuman (MPFB): valori da 0 a 1
+            "gender": 1.0, "age": 0.77, "muscle": 0.55, "weight": 0.85, "height": 0.3, "proportions": 0.5,
+            "testa_sposta": (0.0, -0.012, 0.0),   # ritocco della testa sul collo (metri di gioco: x, avanti, su)
+        },
+        "tris": {"Testa": 18000, "Corpo": 17000},
+        "tex": 2048,
+        "vestiti": {                     # colore e quanto si "gonfia" sopra la pelle (metri di gioco)
+            # giacca nera (giubbotto/costine/colletto/zip dello stesso colore)
+            "giubbotto": ((0.05, 0.05, 0.06), 0.02), "costine": ((0.05, 0.05, 0.06), 0.02),
+            "colletto": ((0.05, 0.05, 0.06), 0.03), "zip": ((0.05, 0.05, 0.06), 0.02),
+            "jeans": ((0.24, 0.32, 0.46), 0.016),
+        },
+        "sedere_piatto": {"da": 0.66, "a": 1.16, "largo": 0.19},   # niente natiche: dietro, da coscia (z) a vita,
+                                         # |x| < largo, jeans e giacca diventano un piano liscio (anche il solco)
+        "scarpe": [(0.95, 0.95, 0.94), (0.88, 0.86, 0.81), (0.15, 0.18, 0.30)],   # tomaia, suola, striscia
+    },
 }
 SC = SCANS[LOOK]
 
@@ -294,7 +331,7 @@ def classify(ob):
     return lab
 
 
-def split(ob, lab, which, name):
+def split(ob, lab, which, name, min_island=2000):
     """Nuovo oggetto con solo le facce di etichetta which."""
     new = ob.copy()
     new.data = ob.data.copy()
@@ -324,7 +361,7 @@ def split(ob, lab, which, name):
                         stack.append(h)
         islands.append(isl)
     islands.sort(key=len, reverse=True)
-    small = [f for isl in islands[1:] if len(isl) < 2000 for f in isl]
+    small = [f for isl in islands[1:] if len(isl) < min_island for f in isl]
     bmesh.ops.delete(bm, geom=small, context="FACES")
     bm.to_mesh(new.data)
     bm.free()
@@ -890,7 +927,512 @@ def show_labels(ob, lab):
     render_views(LOOK + "_punti.png", 1.0, 2.2, (450, 700), (0, 90, 180, 270), "MATERIAL")
 
 
-ob, lab = build()
+# ------------------------------------------------------------------ SOLO TESTA (corpo e vestiti da codice)
+def head_only(ob, img):
+    """Dalla scansione tiene solo la testa (faccia intatta), chiude la cima con una cupola e il collo con la pelle.
+    Ritorna l'oggetto Testa (unità della scansione, già raddrizzato) e i colori di capelli e pelle."""
+    H = SC["testa"]
+    w, h = img.size
+    pix = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    C, N, U, col, st, tot, uv = face_info(ob.data, pix)
+    del pix
+    x, y, z = C[:, 0], C[:, 1], C[:, 2]
+    d = np.sqrt((((C - np.array(H["centro"])) / np.array(H["raggi"])) ** 2).sum(1))
+    zf, zb = H["collo"]
+    zneck = zb + (y + 0.15) / 0.35 * (zf - zb)
+    sat, lum = col.max(1) - col.min(1), col.mean(1)
+    wall = (lum > 0.8) & (sat < 0.08)
+    sweater = ((z < 1.14) | ((z < 1.22) & (y < 0.0))) & (col[:, 2] > col[:, 0] + 0.02)          # maglione blu-grigio (la pelle è più rossa)
+    zt, yt = H["cima_dietro"]
+    chin = (z < 1.25) & (y > 0.0)                  # sotto il mento: bianco perché non visto, NON è muro
+    nape = (z < H.get("nuca", 1.19)) & (y < -0.02)   # nuca in basso: resti del maglione (la copre il collo del corpo)
+    keep = (d < 1.0) & (z > zneck) & ~(wall & ~chin) & ~sweater & (z < H["cima"]) & ~((z > zt) & (y < yt)) & ~nape
+    lab = np.where(keep, 1, -1)
+    while len(ob.data.materials) < 3:              # gli indici oltre i materiali esistenti Blender li azzera
+        ob.data.materials.append(ob.data.materials[0])
+    mi = np.zeros(len(lab), np.int32)
+    mi[keep & chin & wall] = 2                     # lì: pelle a tinta unita
+    ob.data.polygons.foreach_set("material_index", mi)
+    hair = keep & (z > 1.44) & (z < 1.50)
+    skin = keep & (np.abs(x) < 0.05) & (y > 0.12) & (z > 1.2) & (z < 1.3)
+    colors = {"capelli": tuple(float(c) for c in np.median(col[hair], 0)),
+              "pelle": tuple(float(c) for c in np.median(col[skin], 0))}
+    print("colori testa:", {k: ["%.2f" % c for c in v] for k, v in colors.items()})
+    head = split(ob, lab, 1, "Testa")
+    bpy.data.objects.remove(ob)
+    return head, colors
+
+
+def boundary_loops(bm):
+    """Bordi aperti della mesh, come liste ordinate di vertici."""
+    edges = {e for e in bm.edges if e.is_boundary}
+    loops = []
+    while edges:
+        e = edges.pop()
+        loop = [e.verts[0], e.verts[1]]
+        while True:
+            v = loop[-1]
+            nxt = [f for f in v.link_edges if f in edges]
+            if not nxt:
+                break
+            f = nxt[0]
+            edges.discard(f)
+            o = f.other_vert(v)
+            if o is loop[0]:
+                break
+            loop.append(o)
+        loops.append(loop)
+    return loops
+
+
+def close_head(head):
+    """Cima: cupola (materiale capelli, indice 1); collo e buchi piccoli: pelle (indice 2)."""
+    bm = bmesh.new()
+    bm.from_mesh(head.data)
+    loops = sorted(boundary_loops(bm), key=lambda L: -len(L))
+    loops = [L for L in loops if len(L) > 2]
+    top = max(loops[:3], key=lambda L: np.mean([v.co.z for v in L]))
+    print("bordi aperti:", [len(L) for L in loops[:6]], "cima:", len(top))
+    P = np.array([tuple(v.co) for v in top])
+    c = P.mean(0)
+    # calotta: per ogni punto del bordo una curva (Bezier) che parte nella direzione della testa sotto il bordo
+    # (niente scalino) e arriva alla cima; poi si liscia
+    allv = np.array([tuple(v.co) for v in bm.verts])
+    A = np.array([c[0], c[1] + SC["testa"]["cupola_y"], SC["testa"]["cupola"]])
+    curves = []
+    for p in P:
+        band = allv[(allv[:, 2] > p[2] - 0.06) & (allv[:, 2] < p[2] - 0.025)]
+        dp = (p - c)[:2] / max(np.linalg.norm((p - c)[:2]), 1e-6)
+        db = band[:, :2] - c[:2]
+        cosang = (db @ dp) / np.maximum(np.linalg.norm(db, axis=1), 1e-6)
+        cand = band[cosang > 0.995] if (cosang > 0.995).any() else band[[np.argmax(cosang)]]
+        q = cand[np.argmax(np.linalg.norm(cand[:, :2] - c[:2], axis=1))]
+        t = (p - q) / np.linalg.norm(p - q)
+        lam = min((A[2] - p[2]) / max(t[2], 0.3), np.linalg.norm(A - p) * 0.8)
+        curves.append((p, p + t * lam))
+    rings = [top]
+    for u in (0.12, 0.25, 0.4, 0.55, 0.7, 0.85):
+        ring = []
+        for p, K in curves:
+            ring.append(bm.verts.new((1 - u) ** 2 * p + 2 * u * (1 - u) * K + u * u * A))
+        rings.append(ring)
+    c = A
+    hgt = 0.0
+    apex = bm.verts.new((c[0], c[1], c[2] + hgt))
+    new = []
+    n = len(P)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            new.append(bm.faces.new((a[i], a[j], b[j], b[i])))
+    for i in range(n):
+        new.append(bm.faces.new((rings[-1][i], rings[-1][(i + 1) % n], apex)))
+    # colore: la calotta usa la texture della scansione, prendendo per ogni "colonna" il colore del suo punto
+    # del bordo (così non si vede lo stacco); facce a cavallo di una cucitura della texture: un colore solo
+    uvl = bm.loops.layers.uv.active
+    rim_uv = {}
+    for v in top:
+        uvs = [l[uvl].uv.copy() for l in v.link_loops if l.face not in new]
+        rim_uv[v] = uvs[0] if uvs else None
+    col_of = {}
+    for i, v in enumerate(top):
+        for r in rings[1:]:
+            col_of[r[i]] = v
+    for f in new:
+        f.smooth = True
+        uvs = []
+        for l in f.loops:
+            src = l.vert if l.vert in rim_uv else col_of.get(l.vert)
+            uvs.append(rim_uv.get(src) if src is not None else None)
+        good = [u for u in uvs if u is not None]
+        if not good:
+            f.material_index = 1
+            continue
+        spread = max((a - b).length for a in good for b in good)
+        f.material_index = 0
+        for l, u in zip(f.loops, uvs):
+            l[uvl].uv = good[0] if (u is None or spread > 0.02) else u
+    inner = [v for r in rings[1:] for v in r] + [apex]
+    for _ in range(3):                                # liscia (il bordo della scansione è frastagliato)
+        bmesh.ops.smooth_vert(bm, verts=inner, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    # la mesh è aperta: recalc può girarle tutte verso dentro. Controllo: in media devono guardare fuori
+    hc = Vector(SC["testa"]["centro"])
+    out = sum(1 if f.normal.dot(f.calc_center_median() - hc) > 0 else -1 for f in bm.faces)
+    print("normali della testa: verso fuori %+d" % out)
+    if out < 0:
+        for f in bm.faces:
+            f.normal_flip()
+    # gli altri buchi (collo...): pelle
+    # (il bordo grande del collo resta aperto: lo copre il collo della felpa)
+    res = bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=40)
+    for f in res["faces"]:
+        f.material_index = 2
+    bmesh.ops.triangulate(bm, faces=res["faces"])
+    bm.to_mesh(head.data)
+    bm.free()
+
+
+def crop_texture(head, img):
+    """La testa usa un pezzetto della texture 4096: si ritaglia quel pezzo (più dettagli della faccia a parità di MB)."""
+    me = head.data
+    uvl = me.uv_layers.active.data
+    uv = np.zeros(len(uvl) * 2)
+    uvl.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    mi = np.zeros(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    st = np.zeros(len(me.polygons), np.int64)
+    me.polygons.foreach_get("loop_start", st)
+    tot = np.zeros(len(me.polygons), np.int64)
+    me.polygons.foreach_get("loop_total", tot)
+    tex_loops = np.concatenate([np.arange(a, a + b) for a, b, m in zip(st, tot, mi) if m == 0])
+    w, h = img.size
+    lo = np.clip(np.floor(uv[tex_loops].min(0) * [w, h]) - 8, 0, [w, h]).astype(int)
+    hi = np.clip(np.ceil(uv[tex_loops].max(0) * [w, h]) + 8, 0, [w, h]).astype(int)
+    pix = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)[lo[1]:hi[1], lo[0]:hi[0]]
+    ch, cw = pix.shape[:2]
+    print("texture ritagliata: %dx%d su %dx%d" % (cw, ch, w, h))
+    new = bpy.data.images.new("%s_scansione" % LOOK, cw, ch)
+    new.pixels.foreach_set(pix.ravel())
+    uv = (uv * [w, h] - lo) / [cw, ch]
+    uvl.foreach_set("uv", uv.ravel())
+    size = SC["tex"]
+    if max(cw, ch) > size:
+        f = size / max(cw, ch)
+        new.scale(max(int(cw * f), 1), max(int(ch * f), 1))
+    save_texture(new)
+    return new
+
+
+def mpfb():
+    """MakeHuman per Blender (estensione MPFB, già installata): servizi per creare il corpo."""
+    import addon_utils
+    from importlib import import_module
+    addon_utils.enable("bl_ext.user_default.mpfb", default_set=True)
+    P = "bl_ext.user_default.mpfb.services."
+    return import_module(P + "humanservice").HumanService, import_module(P + "targetservice").TargetService
+
+
+def group_center(ob, name):
+    g = ob.vertex_groups[name].index
+    pts = [v.co for v in ob.data.vertices if any(x.group == g and x.weight > 0.5 for x in v.groups)]
+    return np.array(sum(pts, Vector()) / len(pts))
+
+
+def make_body():
+    """Corpo MakeHuman in posa di mira, in metri di gioco (guarda verso +y, alto 1,8 con la sua testa).
+    Ritorna l'oggetto, il fattore di scala, gli occhi e il collo (metri di gioco)."""
+    HS, TS = mpfb()
+    C = SC["corpo"]
+    d = TS.get_default_macro_info_dict()
+    d.update({k: C[k] for k in ("gender", "age", "muscle", "weight", "height", "proportions")})
+    d["race"] = {"asian": 0.0, "caucasian": 1.0, "african": 0.0}
+    body = HS.create_human(macro_detail_dict=d, scale=0.1)
+    TS.bake_targets(body)
+    g = body.vertex_groups["body"].index
+    top = max(v.co.z for v in body.data.vertices if any(x.group == g for x in v.groups))
+    f = 1.8 / top
+    print("altezza MakeHuman: %.3f m -> scala %.3f" % (top, f))
+    mh2g = lambda p: np.array([-p[0] * f, -p[1] * f, p[2] * f])           # MakeHuman guarda verso -y
+    g2mh = lambda p: Vector((-p[0] / f, -p[1] / f, p[2] / f))
+    eyes = (mh2g(group_center(body, "joint-l-eye")) + mh2g(group_center(body, "joint-r-eye"))) / 2
+    neck = mh2g(group_center(body, "joint-neck"))
+    rig = HS.add_builtin_rig(body, "game_engine")
+    # posa di mira: le mani vanno dove le hanno gli altri omini (HAND_R / HAND_L dal perno delle braccia)
+    pivot = np.array([0.0, 0.0, 1.38])
+    for side, hand, pole in (("r", HAND_R, (0.9, -0.5, -1.0)), ("l", HAND_L, (-1.0, -0.2, -1.0))):
+        T = pivot + np.array(g2b(hand))
+        sh = mh2g(rig.matrix_world @ rig.pose.bones["upperarm_" + side].head)
+        e1 = bpy.data.objects.new("mano_" + side, None)
+        e2 = bpy.data.objects.new("gomito_" + side, None)
+        for e in (e1, e2):
+            bpy.context.scene.collection.objects.link(e)
+        e1.location = g2mh(T)
+        e2.location = g2mh(sh + np.array(pole) * 0.5)
+        ik = rig.pose.bones["lowerarm_" + side].constraints.new("IK")
+        ik.target, ik.pole_target, ik.chain_count = e1, e2, 2
+        ik.pole_angle = math.radians(-90)
+        # mano chiusa (impugnatura)
+        for fn in ("index", "middle", "ring", "pinky"):
+            for i in (1, 2, 3):
+                pb = rig.pose.bones["%s_0%d_%s" % (fn, i, side)]
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (0.0, 0.0, math.radians(SC["corpo"].get("dita", 55)) * (1 if side == "l" else -1))
+    bpy.context.view_layer.update()
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = body
+    body.select_set(True)
+    for m in list(body.modifiers):
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    for o in [rig] + [o for o in bpy.data.objects if o.name.startswith(("mano_", "gomito_"))]:
+        bpy.data.objects.remove(o)
+    co = verts(body)
+    set_verts(body, np.c_[-co[:, 0] * f, -co[:, 1] * f, co[:, 2] * f])
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(body.data)
+    bm.free()
+    return body, f, eyes, neck
+
+
+def bone_labels(ob, names):
+    """Per ogni vertice: l'osso che pesa di più (indice in names, -1 = nessuno)."""
+    idx = {ob.vertex_groups[n].index: i for i, n in enumerate(names) if n in ob.vertex_groups}
+    lab = np.full(len(ob.data.vertices), -1)
+    for v in ob.data.vertices:
+        best = 0.0
+        for x in v.groups:
+            if x.group in idx and x.weight > best:
+                best, lab[v.index] = x.weight, idx[x.group]
+    return lab
+
+
+BONES = ["head", "neck_01", "spine_01", "spine_02", "spine_03", "pelvis", "clavicle_l", "clavicle_r",
+         "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r",
+         "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r"]
+FINGERS = ("thumb", "index", "middle", "ring", "pinky")
+
+
+def dress(body, head_bottom, pelle):
+    """Vestiti sul corpo: ogni faccia prende un materiale (pelle, giubbotto, jeans...) e i vertici dei vestiti si
+    spostano in fuori lungo la normale. Ritorna l'etichetta del pezzo di ogni faccia: Busto, Braccia, GambaDX,
+    GambaSX, Testa (= da buttare: testa di MakeHuman)."""
+    names = BONES + ["%s_0%d_%s" % (fn, i, s) for fn in FINGERS for i in (1, 2, 3) for s in "lr"]
+    vl = bone_labels(body, names)
+    me = body.data
+    n = len(me.polygons)
+    cen = np.zeros(n * 3)
+    me.polygons.foreach_get("center", cen)
+    cen = cen.reshape(-1, 3)
+    fl = np.array([np.bincount([max(vl[i], 0) for i in p.vertices], minlength=len(names)).argmax()
+                   for p in me.polygons])
+    nm = np.array(names)[fl]
+    z, x, y = cen[:, 2], cen[:, 0], cen[:, 1]
+    is_arm = np.array([s.startswith(("upperarm", "lowerarm", "hand")) or s.startswith(FINGERS) for s in nm])
+    is_hand = np.array([s.startswith("hand") or s.startswith(FINGERS) for s in nm])
+    is_leg = np.array([s.startswith(("thigh", "calf", "foot", "ball")) for s in nm])
+    is_foot = np.array([s.startswith(("foot", "ball")) for s in nm])
+    # pezzi
+    crotch = SC["corpo"].get("taglio_gambe", 0.80)
+    piece = np.full(n, "Busto", dtype=object)
+    piece[is_arm] = "Braccia"
+    piece[is_leg & (z < crotch)] = np.where(x[is_leg & (z < crotch)] > 0, "GambaDX", "GambaSX")
+    piece[(nm == "head") | ((nm == "neck_01") & (z > head_bottom))] = "via"
+    # vestiti
+    hem = SC["corpo"].get("orlo", 0.98)
+    wear = np.full(n, "pelle", dtype=object)
+    torso = (piece == "Busto") & (nm != "neck_01") & (nm != "head")
+    wear[torso & (z >= hem)] = "giubbotto"
+    wear[torso & (z >= hem) & (z < hem + 0.05)] = "costine"
+    wear[torso & (z < hem)] = "jeans"
+    wear[is_leg] = "jeans"
+    ankle = SC["corpo"].get("caviglia", 0.085)
+    foot = is_foot | (is_leg & (z < ankle))
+    piece[foot] = "via"                                # il piede nudo si butta: ci va la scarpa (shoes())
+    # braccia: giubbotto fino al polso, polsino a costine
+    wrist = {}
+    for s in "lr":
+        hv = [v.co for v, l in zip(me.vertices, vl) if l >= 0 and names[l] == "hand_" + s]
+        wrist[s] = np.array(sum(hv, Vector()) / max(len(hv), 1))
+    for s in "lr":
+        arm = is_arm & ~is_hand & np.array([t.endswith("_" + s) for t in nm])
+        dw = np.linalg.norm(cen - wrist[s], axis=1)
+        wear[arm] = "giubbotto"
+        wear[arm & (dw < 0.075)] = "costine"
+    # colletto: base del collo
+    neck = (nm == "neck_01") & (piece != "via")
+    nz = z[neck].min() if neck.any() else hem
+    wear[neck & (z < nz + SC["corpo"].get("colletto", 0.085))] = "colletto"
+    # zip: davanti al centro
+    wear[(wear == "giubbotto") & (np.abs(x) < 0.011) & (y > 0.05) & (piece == "Busto")] = "zip"
+    # scarpe: misure del piede (per lato) prima di buttarlo
+    feet = {}
+    for s_, sg in (("dx", 1), ("sx", -1)):
+        m = foot & (x * sg > 0)
+        vi = sorted({i for p, ok in zip(me.polygons, m) if ok for i in p.vertices})
+        P = verts(body)[vi]
+        feet[s_] = (P.min(0), P.max(0))
+    # materiali e spostamenti (i materiali vanno messi PRIMA degli indici, se no Blender li azzera)
+    V = SC["vestiti"]
+    keys = ["pelle"] + list(V.keys())
+    me.materials.clear()
+    for k in keys:
+        me.materials.append(pelle if k == "pelle" else mat(k, V[k][0], {"zip": 0.35}.get(k, 0.7)))
+    mi = np.array([keys.index(w) for w in wear], np.int32)
+    me.polygons.foreach_set("material_index", mi)
+    # vestiti larghi: si liscia la forma del corpo sotto (niente muscoli, ombelico, sedere...), poi si gonfia
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    for what, it in SC["corpo"].get("liscia", {"giubbotto": 14, "jeans": 12}).items():
+        vs = sorted({i for p, w in zip(me.polygons, wear) if w in what.split("+") for i in p.vertices})
+        vv = [bm.verts[i] for i in vs]
+        for _ in range(it):
+            bmesh.ops.smooth_vert(bm, verts=vv, factor=0.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    off_f = np.array([0.0] + [V[k][1] for k in keys[1:]])[mi]
+    off_v = np.zeros(len(me.vertices))
+    vz = verts(body)[:, 2]
+    co0 = verts(body)
+    nrm0 = np.zeros(len(me.vertices) * 3)
+    me.vertices.foreach_get("normal", nrm0)
+    nrm0 = nrm0.reshape(-1, 3)
+    for p, o, w in zip(me.polygons, off_f, wear):
+        for i in p.vertices:
+            oi = o
+            if w == "jeans":                          # jeans dritti: più larghi verso il fondo
+                oi = o + max(0.0, 0.45 - vz[i]) * 0.02
+            off_v[i] = max(off_v[i], oi)
+    nrm = np.zeros(len(me.vertices) * 3)
+    me.vertices.foreach_get("normal", nrm)
+    nrm = nrm.reshape(-1, 3)
+    set_verts(body, verts(body) + nrm * off_v[:, None])
+    SP = SC.get("sedere_piatto")
+    if SP:   # niente natiche: dietro, tra coscia e vita, tutto su un piano liscio (anche il solco tra le gambe)
+        co = verts(body)
+        ok = np.zeros(len(co), bool)
+        for p, am in zip(me.polygons, is_arm):
+            if not am:
+                ok[list(p.vertices)] = True
+        z0, z1, half = SP["da"], SP["a"], SP["largo"]
+        def back_at(zz):                      # quota del dietro (y più piccola) vicino a zz, al centro
+            m = ok & (np.abs(co[:, 2] - zz) < 0.015) & (np.abs(co[:, 0]) < half)
+            return co[m, 1].min()
+        yb0, yb1 = back_at(z0), back_at(z1)
+        band = ok & (co[:, 2] > z0) & (co[:, 2] < z1) & (co[:, 1] < 0) & (np.abs(co[:, 0]) < half)
+        idx = np.nonzero(band)[0]
+        u = (co[idx, 2] - z0) / (z1 - z0)
+        plane = yb0 + (yb1 - yb0) * u                                     # piano dritto tra coscia e vita
+        kz = np.clip(np.minimum(u, 1 - u) / 0.12, 0, 1)                   # sfuma in alto e in basso
+        kx = np.clip((half - np.abs(co[idx, 0])) / 0.05, 0, 1)            # sfuma sui fianchi
+        k = kz * kx
+        co[idx, 1] += (plane - co[idx, 1]) * k
+        set_verts(body, co)
+        print("sedere piatto:", len(idx), "vertici, piano da", round(yb0, 3), "a", round(yb1, 3))
+    print("facce per vestito:", {k: int((mi == i).sum()) for i, k in enumerate(keys)})
+    return piece, keys, feet
+
+
+def shoes(feet, nome, mats):
+    """Sneaker sopra il piede (metri di gioco): tomaia bianca arrotondata, suola, striscia colorata."""
+    lo, hi = feet
+    c = (lo + hi) / 2
+    hl = (hi - lo) / 2
+    bm = bmesh.new()
+    sx, sy = hl[0] * 1.25 + 0.006, hl[1] * 1.12 + 0.006
+    for k, (z0, z1, sc, mi) in enumerate(((0.0, 0.028, 1.06, 1), (0.024, 0.036, 1.07, 2))):
+        m = Matrix.Translation((c[0], c[1], (z0 + z1) / 2)) @ Matrix.Diagonal((sx * sc, sy * sc, (z1 - z0) / 2, 1))
+        r = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=1.0, radius2=1.0, depth=2.0, matrix=m)
+        for f in {f for v in r["verts"] for f in v.link_faces}:
+            f.material_index = mi
+    m = Matrix.Translation((c[0], c[1] - sy * 0.1, 0.035)) @ Matrix.Diagonal((sx, sy * 0.97, 0.085, 1))
+    r = bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=10, radius=1.0, matrix=m)
+    vs = r["verts"]
+    for v in vs:
+        v.co.z = max(v.co.z, 0.02)
+        if v.co.y > c[1] + sy * 0.3:                  # punta più bassa
+            v.co.z = 0.02 + (v.co.z - 0.02) * 0.75
+    for f in {f for v in vs for f in v.link_faces}:
+        f.material_index = 0
+    me = bpy.data.meshes.new(nome)
+    bm.to_mesh(me)
+    bm.free()
+    for mm in mats:
+        me.materials.append(mm)
+    ob = bpy.data.objects.new(nome, me)
+    bpy.context.scene.collection.objects.link(ob)
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def build_solo_testa():
+    ob, img = load_scan()
+    head, colors = head_only(ob, img)
+    pelle = mat("pelle", colors["pelle"], 0.6)
+    head.data.materials.clear()
+    for m in (mat("scansione", None, 0.85, img), mat("capelli", colors["capelli"], 0.9), pelle):
+        head.data.materials.append(m)
+    close_head(head)
+    me = head.data
+    nrm = np.zeros(len(me.polygons) * 3)
+    me.polygons.foreach_get("normal", nrm)
+    cen = np.zeros(len(me.polygons) * 3)
+    me.polygons.foreach_get("center", cen)
+    nrm, cen = nrm.reshape(-1, 3), cen.reshape(-1, 3)
+    mi = np.zeros(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    under = (mi == 0) & (np.abs(nrm[:, 2]) > 0.45) & (cen[:, 2] < SC["testa"]["sotto_mento"])
+    mi[under] = 2
+    me.polygons.foreach_set("material_index", mi)
+    print("facce sotto il mento a tinta unita:", int(under.sum()))
+    # sotto il mento la scansione ha facce girate al contrario (si vedrebbero nere): girale verso fuori
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    hc = Vector(SC["testa"]["centro"])
+    flip = [f for f in bm.faces if f.calc_center_median().z < SC["testa"]["sotto_mento"] + 0.05 and
+            f.normal.dot(f.calc_center_median() - hc) < 0]
+    for f in flip:
+        f.normal_flip()
+    bm.to_mesh(me)
+    bm.free()
+
+    # corpo MakeHuman; la testa scansionata va sugli occhi del corpo
+    body, f, eyes, neck = make_body()
+    set_verts(head, to_game(verts(head)))
+    shift_h = eyes - to_game(np.array(SC["testa"]["occhi"])) + np.array(SC["corpo"]["testa_sposta"])
+    set_verts(head, verts(head) + shift_h)
+    hv = verts(head)
+    print("testa: spostata di", np.round(shift_h, 3), "cima a %.3f, fondo a %.3f" % (hv[:, 2].max(), hv[:, 2].min()))
+    decimate(head, SC["tris"]["Testa"])
+    bpy.ops.object.select_all(action="DESELECT")
+    head.select_set(True)
+    bpy.context.view_layer.objects.active = head
+    bpy.ops.object.shade_smooth()
+    tex = crop_texture(head, img)
+    head.data.materials[0].node_tree.nodes["Image Texture"].image = tex
+
+    # il collo di MakeHuman finisce poco sopra il fondo del collo scansionato (resta dentro)
+    piece, keys, feet = dress(body, hv[:, 2].min() + SC["corpo"].get("collo_dentro", 0.06), pelle)
+    shoe_m = [mat("scarpa", SC["scarpe"][0], 0.6), mat("suola", SC["scarpe"][1], 0.8), mat("striscia", SC["scarpe"][2], 0.6)]
+    root = bpy.data.objects.new(LOOK.capitalize(), None)
+    bpy.context.scene.collection.objects.link(root)
+    lab = np.array([{"Busto": 0, "Braccia": 1, "GambaDX": 2, "GambaSX": 3}.get(p, -1) for p in piece])
+    parts = {}
+    for i, nome in enumerate(("Busto", "Braccia", "GambaDX", "GambaSX")):
+        o = split(body, lab, i, nome, 40)
+        tri = SC["tris"]["Corpo"] * {"Busto": 0.45, "Braccia": 0.31, "GambaDX": 0.12, "GambaSX": 0.12}[nome]
+        decimate(o, int(tri))
+        bpy.ops.object.select_all(action="DESELECT")
+        o.select_set(True)
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.shade_smooth()
+        if nome.startswith("Gamba"):                    # scarpa dentro lo stesso pezzo
+            sh = shoes(feet[nome[-2:].lower()], "Scarpa" + nome[-2:], shoe_m)
+            bpy.ops.object.select_all(action="DESELECT")
+            sh.select_set(True)
+            o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.join()
+        parts[nome] = o
+    bpy.data.objects.remove(body)
+    upper = parts["Busto"]
+    set_pivot(upper, (0, 0, 0), root)
+    nz = neck[2] if neck[2] > 1.3 else 1.5
+    set_pivot(head, (0.0, 0.0, nz), upper)
+    set_pivot(parts["Braccia"], (0.0, 0.0, 1.38), upper)
+    lx = SC["corpo"].get("leg_x", 0.12)
+    set_pivot(parts["GambaDX"], (lx, 0.0, 0.85), root)
+    set_pivot(parts["GambaSX"], (-lx, 0.0, 0.85), root)
+    print("perni (Godot): testa", (0, nz, 0), "braccia", (0, 1.38, 0))
+    return save()
+
+
+ob, lab = build_solo_testa() if SC.get("solo_testa") else build()
 if opt.get("punti"):
     show_labels(ob, lab)
 if opt.get("render"):

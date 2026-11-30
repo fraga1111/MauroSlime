@@ -223,6 +223,9 @@ Aggiornate tutti e due!" % [
 		deathmatch = true
 		dm_known.emit()
 	_apply_coop()
+	if not deathmatch:   # nel deathmatch l'aspetto lo decide la squadra (game/deathmatch.gd)
+		for a in _avatars.values():
+			a.set_look(coop)   # co-op = amici (nome, niente alone); tutti contro tutti = nemici
 	if first:
 		message.emit("%s è entrato in partita" % info.get("name", "?"))
 

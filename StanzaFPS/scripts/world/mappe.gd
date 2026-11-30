@@ -25,14 +25,18 @@ const LIST := [
 
 ## Zone piccole: punti in metri della mappa (x est, y nord). Squadra 1 e squadra 2: 3 posti ciascuna.
 const ZONE := {
-	# Incrocio del Piccolo Bar (Bari): Via Cognetti tra Via de Nicolò e Via Abbrescia + angolo di Largo Adua
-	# (circa 110 x 64 m). Squadra 1 nasce in Via de Nicolò (nord-ovest), squadra 2 in Via Abbrescia (sud-est):
-	# tutte e due dietro un angolo, fuori dalla linea di tiro di Via Cognetti.
+	# Largo Adua (Bari), disegnata dall'utente sulla foto dall'alto: da Largo Giordano Bruno (giardino Laforgia)
+	# lungo il lungomare Araldo di Crollalanza fino all'imbocco di Piazza Diaz, tutto Largo Adua e Via Cognetti
+	# tra Via de Nicolò e Via Abbrescia (Piccolo Bar). Circa 15.000 m². Fuori dal bordo: muri invisibili e
+	# città scurita (Config.DM_ZONE_BUIO). Squadra 1 nasce a Largo Giordano Bruno (nord), squadra 2 in fondo a
+	# Via Abbrescia (sud): tra le due c'è l'isolato dei palazzi, nessuna vede l'altra.
 	"piccolo": {
-		"bordo": [[-104, -44], [8, -44], [8, 20], [-104, 20]],
-		"squadra1": [[-99.2, 16], [-98.7, 10], [-98.2, 4]],
-		"squadra2": [[-20.4, -40], [-21.0, -34], [-21.5, -28]],
-		"graffette": [[-60, -7], [-40, -6], [-80, -8.5], [-10, 0], [-96, -32]],
+		"bordo": [[-108, 144], [-68, 127], [-11, 78], [19, 59], [57, 39], [58, 32], [54, 16], [41, -3], [30, -14],
+				[2, -29], [-19, -33], [-52, -30], [-63, -11], [-70, 10], [-75, 35], [-79, 62], [-81, 74], [-101, 77],
+				[-106, 97]],
+		"squadra1": [[-102, 118], [-101.5, 110], [-101, 102]],
+		"squadra2": [[-21.6, -27], [-21.3, -22], [-21.0, -17]],
+		"graffette": [[-50, 92], [-25, 35], [10, -0.5], [-45, -5], [40, 30]],
 	},
 }
 

@@ -9,7 +9,9 @@ extends CharacterBody3D
 ## CO-OP ONLINE: il nemico "vero" (che pensa, cammina e spara) esiste solo su chi ospita. Sugli altri
 ## computer c'è una COPIA (puppet = true) che si limita a seguire posizione e spari mandati dalla rete;
 ## se la colpisci, il danno viene mandato a chi ospita (game/ondate.gd).
-## I nemici hanno un ALONE ROSSO (AURA_SHADER) per riconoscerli dagli amici, che non ce l'hanno.
+## I nemici hanno la MAGLIETTA ROSSA (character_model.gd set_maglia; se Config.ENEMY_AURA anche un alone rosso,
+## AURA_SHADER) e nessun nome sopra la testa;
+## gli amici (compagni nel deathmatch) hanno il nome e nessun alone.
 ## Chi li colpisce prende punti (i danni fatti), uccisioni e assist: li conta game/punteggi.gd.
 ##
 ## DEATHMATCH A SQUADRE (game/deathmatch.gd al posto di game/ondate.gd): lo stesso omino fa da BOT di una
@@ -105,6 +107,7 @@ func _ready() -> void:
 	_label.pixel_size = 0.006
 	_label.modulate = Characters.LIST[char_index]["accent"]
 	_label.position.y = Config.PLAYER_HEIGHT * _scale + 0.45
+	_label.visible = friend
 	add_child(_label)
 	_update_label()
 
@@ -114,33 +117,46 @@ func _ready() -> void:
 	_shot_cd = reaction
 
 
-## Alone rosso intorno all'omino: ogni pezzo del modello viene ridisegnato un filo più grande,
-## rosso e trasparente al centro e acceso sui bordi (così si vede da lontano e dietro i mobili bassi).
+## Contorno rosso dell'omino: ogni pezzo del modello viene ridisegnato un filo più grande e rovesciato
+## (si vedono solo le facce di dietro), così l'omino resta coi suoi colori e il rosso spunta solo sui bordi.
 func _add_aura() -> void:
-	var m := ShaderMaterial.new()
-	m.shader = _aura_shader()
-	m.set_shader_parameter("grow", Config.ENEMY_AURA_GROW * (1.5 if boss else 1.0))
-	m.set_shader_parameter("tint", Config.DM_FRIEND_AURA if friend else Config.ENEMY_AURA_COLOR)
-	for n in _model.find_children("*", "MeshInstance3D", true, false):
-		(n as MeshInstance3D).material_overlay = m
+	if friend:
+		aura_off(_model)
+	else:
+		aura_on(_model, Config.ENEMY_AURA_COLOR, Config.ENEMY_AURA_GROW * (1.5 if boss else 1.0))
 
 
-## DEATHMATCH: diventa compagno (alone blu, i miei colpi lo attraversano) o avversario (alone rosso).
+## DEATHMATCH: diventa compagno (nome visibile, niente alone, i miei colpi lo attraversano)
+## o avversario (alone rosso leggero, niente nome).
 func set_friend(on: bool) -> void:
 	friend = on
 	if is_inside_tree() and not _dead:
 		collision_layer = Config.LAYER_FRIEND if on else Config.LAYER_ENEMY
 		_add_aura()
+		_label.visible = on
 
 
-## Alone (rosso = nemico, blu = compagno) per un modello qualsiasi: lo usa anche actors/avatar.gd nel deathmatch.
+## Alone rosso dei nemici per un modello qualsiasi: lo usa anche actors/avatar.gd (deathmatch, tutti contro tutti).
 static func aura_on(model: Node, color: Color, grow := Config.ENEMY_AURA_GROW) -> void:
+	if model.has_method("set_maglia"):
+		model.call("set_maglia", Config.ENEMY_SHIRT_COLOR if Config.ENEMY_SHIRT else Color(0, 0, 0, 0))
+	if not Config.ENEMY_AURA:
+		aura_off(model, false)
+		return
 	var m := ShaderMaterial.new()
 	m.shader = _aura_shader()
 	m.set_shader_parameter("grow", grow)
 	m.set_shader_parameter("tint", color)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).material_overlay = m
+
+
+## Toglie l'alone e la maglietta rossa (amici).
+static func aura_off(model: Node, maglia := true) -> void:
+	if maglia and model.has_method("set_maglia"):
+		model.call("set_maglia", Color(0, 0, 0, 0))
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).material_overlay = null
 
 
 static var _shader_cache: Shader
@@ -153,16 +169,16 @@ static func _aura_shader() -> Shader:
 
 const AURA_SHADER := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_back, shadows_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_front, shadows_disabled;
 uniform float grow = 0.03;
 uniform vec4 tint : source_color = vec4(1.0, 0.1, 0.05, 1.0);
 void vertex() {
 	VERTEX += NORMAL * grow;
 }
 void fragment() {
-	float rim = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float a = pow(rim, 2.0) * 1.6 + 0.12;
-	ALBEDO = tint.rgb * a * tint.a;
+	// guscio ROVESCIATO un filo più grande: davanti c'è l'omino (colori normali), si vede solo il CONTORNO rosso
+	ALBEDO = tint.rgb;
+	ALPHA = tint.a;
 }
 """
 

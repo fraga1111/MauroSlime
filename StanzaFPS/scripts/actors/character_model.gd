@@ -606,3 +606,101 @@ void fragment() {
 	SPECULAR = 0.12;
 }
 """
+
+
+## MAGLIETTA di un colore (nemici: rossa, vedi nemico.gd aura_on). Cambia solo i pezzi di busto e braccia che sono
+## maglia: pelle, pantaloni/jeans, braccialetti, zip, testa e arma restano uguali. Sulle foto e sulle scansioni
+## (texture) i punti color pelle (collo, braccia nude) restano com'erano. Color con alfa 0 = colori di prima.
+func set_maglia(c: Color) -> void:
+	var nodi: Array[Node] = []
+	for parte in [_upper, _arms]:
+		if parte == null:
+			continue
+		if parte is MeshInstance3D:
+			nodi.append(parte)
+		nodi.append_array(parte.find_children("*", "MeshInstance3D", true, false))
+	for n in nodi:
+		var mi := n as MeshInstance3D
+		var fuori := false              # testa, arma e gambe (in alcuni modelli le gambe stanno dentro il busto)
+		for x in [_head, _gun, _leg_l, _leg_r]:
+			if x and (mi == x or (x as Node).is_ancestor_of(mi)):
+				fuori = true
+		if fuori:
+			continue
+		# pezzi fatti da codice (omino a blocchi, Minecraft): un colore solo per pezzo, in material_override
+		if mi.material_override != null or mi.has_meta("maglia_prima"):
+			if not mi.has_meta("maglia_prima"):
+				mi.set_meta("maglia_prima", mi.material_override)
+			var prima := mi.get_meta("maglia_prima") as Material
+			mi.material_override = prima
+			var bm := prima as BaseMaterial3D
+			if c.a > 0.0 and bm and bm.albedo_texture == null and not _pelle(bm.albedo_color):
+				var nm := bm.duplicate() as BaseMaterial3D
+				nm.albedo_color = Color(c.r, c.g, c.b, bm.albedo_color.a)
+				mi.material_override = nm
+			continue
+		for i in mi.get_surface_override_material_count():
+			if c.a == 0.0:
+				mi.set_surface_override_material(i, null)
+				continue
+			var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+			if m == null or _non_maglia(m.resource_name):
+				continue
+			if m.albedo_texture:
+				var sm := ShaderMaterial.new()
+				sm.shader = _maglia_shader()
+				sm.set_shader_parameter("tex", m.albedo_texture)
+				sm.set_shader_parameter("base", m.albedo_color)
+				sm.set_shader_parameter("colore", c)
+				mi.set_surface_override_material(i, sm)
+			elif m.resource_name != "" or not _pelle(m.albedo_color):
+				var nm := m.duplicate() as BaseMaterial3D
+				nm.albedo_color = Color(c.r, c.g, c.b, m.albedo_color.a)
+				mi.set_surface_override_material(i, nm)
+
+
+## Materiali del .glb che NON sono maglia (per nome).
+const NON_MAGLIA := ["pelle", "jeans", "pantaloni", "braccialetto", "zip", "testa", "orecchio", "scarpa", "suola"]
+static func _non_maglia(nome: String) -> bool:
+	for s in NON_MAGLIA:
+		if s in nome:
+			return true
+	return false
+
+
+static func _pelle(c: Color) -> bool:
+	return (c.h < 0.14 or c.h > 0.97) and c.s > 0.15 and c.s < 0.7 and c.v > 0.3
+
+
+static var _maglia_sh: Shader
+static func _maglia_shader() -> Shader:
+	if _maglia_sh == null:
+		_maglia_sh = Shader.new()
+		_maglia_sh.code = MAGLIA_SHADER
+	return _maglia_sh
+
+
+## Foto/scansione della maglia: tutto diventa del colore scelto (con le pieghe e le stampe appena accennate),
+## tranne i punti color pelle.
+const MAGLIA_SHADER := """
+shader_type spatial;
+uniform sampler2D tex : source_color, filter_linear_mipmap;
+uniform vec4 base : source_color = vec4(1.0);
+uniform vec4 colore : source_color = vec4(0.85, 0.06, 0.05, 1.0);
+vec3 hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+void fragment() {
+	vec3 c = texture(tex, UV).rgb * base.rgb;
+	vec3 sc = pow(c, vec3(1.0 / 2.2));
+	vec3 h = hsv(sc);
+	bool pelle = (h.x < 0.14 || h.x > 0.97) && h.y > 0.15 && h.y < 0.7 && h.z > 0.3;
+	float lum = dot(sc, vec3(0.299, 0.587, 0.114));
+	ALBEDO = pelle ? c : colore.rgb * clamp(0.8 + (lum - 0.45) * 0.6, 0.5, 1.1);
+	ROUGHNESS = 0.85;
+}
+"""

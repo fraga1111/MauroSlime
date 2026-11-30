@@ -3,9 +3,11 @@ extends SceneTree
 ## di tre quarti, di fianco e da dietro, su sfondo neutro. Salva uno screenshot ed esce.
 ##   Godot..._console.exe --path . -s res://tools/ritratti.gd -- --shot=percorso.png [--from=N]
 ## --from=N parte dal personaggio N (0 = il primo), utile per guardare da vicino solo i nuovi.
+## --nemici = tutti in versione NEMICO (maglietta rossa, config.gd ENEMY_SHIRT_COLOR).
 
 const Characters := preload("res://scripts/data/characters.gd")
 const CharacterModel := preload("res://scripts/actors/character_model.gd")
+const Config := preload("res://scripts/config.gd")
 
 var _path := "ritratti.png"
 var _frames := 0
@@ -14,6 +16,7 @@ var _cam_override := PackedFloat64Array()
 
 func _initialize() -> void:
 	var first := 0
+	var nemici := "--nemici" in OS.get_cmdline_user_args()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
 			_path = a.substr(7)
@@ -46,6 +49,8 @@ func _initialize() -> void:
 			var m := CharacterModel.new()
 			m.setup(Characters.LIST[chars[r]])
 			root.add_child(m)
+			if nemici:
+				m.set_maglia(Config.ENEMY_SHIRT_COLOR)
 			m.position = Vector3((c - 1.5) * 1.3, -r * 2.3, 0)
 			m.rotation.y = PI + deg_to_rad(yaws[c])
 			m.animate(0.0, 0.0, false, 0.0, true, false)
