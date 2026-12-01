@@ -139,7 +139,8 @@ const DM_BOT_BURST := 4
 const DM_BOT_BURST_PAUSE := 1.1
 const DM_BOT_SPREAD := 0.05       # imprecisione (radianti)
 const DM_BOT_REACTION := 0.55     # secondi prima di sparare quando vede qualcuno
-const DM_ZONE_FOG := 0.003        # nebbia nelle zone piccole (nasconde i palazzi lontani, che non si disegnano)
+const DM_ZONE_FOG_FINE := 90.0    # zone piccole: niente nebbia DENTRO la zona; oltre la zona la nebbia sale
+                                   # in tanti metri fino a coprire tutto (nasconde dove finisce la città ritagliata)
 const DM_ZONE_VIEW := 70.0        # zone piccole: si disegna la città solo fino a tanti metri dal bordo (fuori è al buio)
 const DM_ZONE_BUIO := 0.78        # zone piccole: quanto è scura la città FUORI dal bordo (0 = normale, 1 = nera)
 const DM_ZONE_BUIO_SFUMA := 2.5   # metri in cui il buio sfuma sul bordo

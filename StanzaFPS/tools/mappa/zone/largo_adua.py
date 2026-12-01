@@ -206,6 +206,20 @@ ARREDO_EXTRA = [
     ("campana_vetro", 14, 42),
     # Piazza del Ferrarese: scavi della Via Traiana (OSM + Google Earth 3D): centro, gradi, lungo, largo
     ("scavo", -361.4, 387.5, 94.2, 12.2, 5.0),
+    # zona Piccolo Bar (dettagli/5, 01/12/2026). Tipi in strade_dettagli.py (DEHORS)
+    ("veranda", -107.6, 113.5, 94, 10.0, 3.4),                # La Battigia: dehors a vetri (foto 1)
+    ("fioriera_pietra", -104.4, 103.0, 94, 5, 3.7),           # fioriere ovali di pietra rosata (foto 1)
+    ("motorini", -105.9, 119.6, 94, 3), ("motorini", -105.9, 98.0, 94, 2),
+    ("dehors", -30.6, 49.5, 95, 4),                           # Via Abbrescia: ombrelloni del ristorante (foto 5, 5.2)
+    ("fioriera_quadra", -27.6, 47.5, 95, 5, 3.1),             # fioriere bianche quadrate (foto 5, 5.2)
+    ("fioriera_pietra", -28.7, 64.2, 95, 2, 2.8),             # vasi di pietra all'angolo col lungomare (foto 5)
+    ("lampione_ghisa", -25.0, 20.0), ("lampione_ghisa", -25.4, 34.0),   # giardino di Largo Adua (foto 7)
+    ("panchina_pietra", -21.1, 27.5, 95), ("panchina_pietra", -20.6, 33.5, 95),   # panchine di pietra (foto 7)
+]
+# AUTO più fitte nelle zone del deathmatch (servono da riparo): (poligono, quota tenuta). Altrove Z.AUTO_TENUTE.
+AUTO_ZONE = [
+    ([(-108, 144), (-68, 127), (-11, 78), (19, 59), (57, 39), (58, 32), (54, 16), (41, -3), (30, -14), (2, -29),
+      (-19, -33), (-52, -30), (-63, -11), (-70, 10), (-75, 35), (-79, 62), (-81, 74), (-101, 77), (-106, 97)], 0.6),
 ]
 # TEXTURE su un muro messe a mano: (png di insegne/, punto A, punto B del muro, z da terra, altezza)
 QUADRI_EXTRA = [
@@ -362,6 +376,15 @@ CONFRONTI = {
     "115": (-112.0, -9.5, 255, 75, 2.5, -14.0),      # (solo render) motorini parcheggiati sul bordo della strada
     "116": (-371.8, 419.8, 10, 34, 90.0, -28.0),     # Earth 3D: Piazza Mercantile da sud, dehors e Sedile
     "117": (-232.4, 205.6, 40, 34, 58.6, -28.0),     # Earth 3D: pergolato del Ciringhito e moletti dal parcheggio
+    # zona Piccolo Bar, foto dell'utente (dettagli/5, 01/12/2026)
+    "120": (-102.0, 130.0, 185, 95),                  # dettagli/5 foto 1: lungomare, dehors a vetri e fioriere
+    "121": (-92.0, 73.6, 87, 85),                     # dettagli/5 foto 2: Largo Giordano Bruno verso il mare
+    "122": (-58.0, 84.0, 195, 75, 2.5, 12.0),         # dettagli/5 foto 3: facciate su Largo Giordano Bruno
+    "123": (-33.0, 92.0, 118, 90),                    # dettagli/5 foto 4: lungomare, pilastri, lampioni, ringhiera
+    "124": (-22.0, 78.0, 182, 90),                    # dettagli/5 foto 5: Via Abbrescia verso sud
+    "125": (-27.0, 64.0, 192, 95),                    # dettagli/5 foto 5.2: dehors con gli ombrelloni
+    "126": (-20.0, 42.0, 255, 95, 2.0, 22.0),         # dettagli/5 foto 6: facciata del Kursaal Santalucia
+    "127": (-15.0, 26.0, 70, 95),                     # dettagli/5 foto 7: giardino di Largo Adua
 }
 
 # ------------------------------------------------------------------ punti del gioco (--esporta)

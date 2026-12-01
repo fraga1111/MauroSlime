@@ -11,8 +11,12 @@ def costruisci():
 
     # lungomare dritto (Araldo di Crollalanza): solo nel tratto T0-T1
 
-    # passeggiata in pietra (foto 09-11): 9 m tra il cordolo e il muretto sul mare
-    U["pietra"].nastro([tuple(lungo(T0, 4.6)), tuple(lungo(T1, 4.6))], 9.2, 0.12)
+    # passeggiata in pietra (foto 09-11): 9 m tra il cordolo e il muretto sul mare; mattoncini chiari a spina
+    # di pesce (dettagli/5 foto 4)
+    if "pietra_spina" not in U:
+        U["pietra_spina"] = Unione("pietra_spina", (0.86, 0.82, 0.74))
+        con_texture(U["pietra_spina"], "spina_pesce", 2.0)
+    U["pietra_spina"].nastro([tuple(lungo(T0, 4.6)), tuple(lungo(T1, 4.6))], 9.2, 0.12)
     U["marciapiede"].nastro([tuple(lungo(T0, 9.3)), tuple(lungo(T1, 9.3))], 0.3, 0.0, 0.14)   # cordolo
     # corsia ciclabile rossa sul bordo lato terra della strada (foto 11)
     U["ciclabile"].nastro([tuple(lungo(T0, L["ciclabile"])), tuple(lungo(T1, L["ciclabile"]))], 2.2, 0.045)
@@ -22,22 +26,21 @@ def costruisci():
     for t in range(int(T0), int(T1) - 4, 9):
         U["luce"].nastro([tuple(lungo(t, 17.0)), tuple(lungo(t + 4.5, 17.0))], 0.15, 0.05)
 
-    # pilastrini di pietra con ringhiera di ferro a due tubi, lampione classico ogni N pilastri
+    # pilastri di pietra chiara con ringhiera di ferro (corrimano, traverso e montanti ogni 2,5 m); sui pilastri
+    # alterni il LAMPIONE CLASSICO di Bari: candelabro di ghisa con tre lanterne bianche (dettagli/5 foto 4)
     passo = L["passo_pilastri"]
     for k, t in enumerate(range(int(T0), int(T1) - passo + 1, passo)):
         p = lungo(t, 0.4)
-        U["pietra"].cubo((p.x, p.y, 0), (0.75, 0.75, 1.05), ang)
-        U["pietra"].cubo((p.x, p.y, 1.05), (0.85, 0.85, 0.08), ang)
+        lamp = k % L["lampione_ogni"] == 0
+        U["pietra"].cubo((p.x, p.y, 0), (1.5, 0.75, 0.95), ang)
+        U["pietra"].cubo((p.x, p.y, 0.95), (1.62, 0.87, 0.1), ang)                    # cappello
         q = lungo(t + passo, 0.4)
-        for z in (0.45, 0.85):
-            U["ferro"].nastro([(p.x, p.y), (q.x, q.y)], 0.06, z, z + 0.06)
-        if k % L["lampione_ogni"] == 0:             # lampione classico sul pilastrino (foto 09, 11)
-            U["ferro"].cubo((p.x, p.y, 1.13), (0.3, 0.3, 4.2))
-            U["ferro"].pezzo((p.x, p.y, 5.3), (1.6, 0.12, 0.12), ang)
-            for s in (-0.8, 0, 0.8):
-                g = Vector((p.x, p.y)) + dirv * s
-                U["ferro"].cubo((g.x, g.y, 5.2), (0.12, 0.12, 0.35))
-                U["luce"].palla((g.x, g.y, 5.85 if s == 0 else 5.7), 0.3)
+        for z, sp in ((0.98, 0.07), (0.5, 0.05)):
+            U["ferro"].nastro([(p.x, p.y), (q.x, q.y)], sp, z, z + sp)
+        for j in range(1, int(passo / 2.5)):                                           # montanti
+            m = lungo(t + j * passo / int(passo / 2.5), 0.4)
+            U["ferro"].cubo((m.x, m.y, 0.12), (0.05, 0.05, 0.88))
+        if lamp: lampione_bari(p, ang)
 
     # palme sul bordo del giardino verso il lungomare (foto 01, 10)
     P = Z.PALME
@@ -47,6 +50,32 @@ def costruisci():
         OSTACOLI.append((p.x, p.y, 1.0))
         if su_strada(p, 0.3) or in_edificio(p): continue
         palma(p.x, p.y)
+
+
+def lampione_bari(p, rot):
+    """Lampione classico del lungomare di Bari sopra un pilastro (dettagli/5 foto 4): base a vaso, fusto, due
+    bracci a voluta con due lanterne e la terza più alta in cima. Lanterne = vetro bianco opaco (luce)."""
+    d = Vector((math.cos(rot), math.sin(rot)))
+    z0 = 1.05
+    U["ferro"].cubo((p.x, p.y, z0), (0.62, 0.62, 0.18), rot)                         # piede
+    U["ferro"].cubo((p.x, p.y, z0 + 0.18), (0.42, 0.42, 0.5), rot)                   # vaso
+    U["ferro"].cubo((p.x, p.y, z0 + 0.68), (0.3, 0.3, 0.12), rot)
+    U["ferro"].cubo((p.x, p.y, z0 + 0.8), (0.17, 0.17, 2.3), rot)                    # fusto
+    U["ferro"].cubo((p.x, p.y, z0 + 1.5), (0.26, 0.26, 0.14), rot)                   # anello
+    zb = z0 + 2.75
+    for s_ in (-1, 1):                                                              # bracci a voluta
+        a = Vector((p.x, p.y)) + d * (s_ * 0.3)
+        U["ferro"].pezzo((a.x, a.y, zb - 0.12), (0.62, 0.08, 0.08), rot)
+        b = Vector((p.x, p.y)) + d * (s_ * 0.62)
+        U["ferro"].pezzo((b.x, b.y, zb + 0.05), (0.1, 0.08, 0.3), rot)
+    for s_, zl in ((-0.62, zb + 0.2), (0.62, zb + 0.2), (0.0, zb + 0.55)):
+        c = Vector((p.x, p.y)) + d * s_
+        U["ferro"].cubo((c.x, c.y, zl), (0.2, 0.2, 0.08), rot)                       # portalanterna
+        U["luce"].cubo((c.x, c.y, zl + 0.08), (0.32, 0.32, 0.46), rot)              # vetro
+        U["ferro"].cubo((c.x, c.y, zl + 0.54), (0.42, 0.42, 0.07), rot)              # cappello
+        U["ferro"].cubo((c.x, c.y, zl + 0.61), (0.2, 0.2, 0.1), rot)
+        U["ferro"].cubo((c.x, c.y, zl + 0.71), (0.05, 0.05, 0.18), rot)              # pinnacolo
+    U["ferro"].cubo((p.x, p.y, z0 + 3.1), (0.12, 0.12, 0.3), rot)
 
 
 def palma(x, y):

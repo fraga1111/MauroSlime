@@ -14,7 +14,8 @@ const Mappe := preload("res://scripts/world/mappe.gd")
 ## chiome degli alberi, foglie delle palme, finestre, insegne (q_*), luci, mare.
 const SOLIDI := ["terreno", "strada", "ciclabile", "marciapiede", "piazza", "pietra", "verde", "giochi",
 		"parcheggio", "siepe", "tronco", "legno", "ferro", "palo", "cornice", "scogli", "vetro_auto",
-		"facciata", "auto", "mattoni_fondo", "tetto", "muro_invisibile"]
+		"facciata", "auto", "mattoni_fondo", "tetto", "muro_invisibile",
+		"fioriera", "dehors", "veranda", "vetro_veranda", "motorino", "cassonetto"]
 const ALTEZZA_MURI := 40.0
 
 
@@ -72,7 +73,12 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 
 	var a := _atmosfera(base)
 	if vista.size != Vector3.ZERO:
-		a["nebbia_densita"] = maxf(float(a["nebbia_densita"]), Config.DM_ZONE_FOG)
+		# zona piccola: niente nebbia fino alla distanza più lunga DENTRO la zona (diagonale del riquadro), poi
+		# sale e copre tutto dove finisce la città ritagliata (DM_ZONE_VIEW più in là)
+		var v2 := 2.0 * Config.DM_ZONE_VIEW
+		var diag := Vector2(vista.size.x - v2, vista.size.z - v2).length()
+		a["nebbia_inizio"] = maxf(diag, 60.0)
+		a["nebbia_fine"] = maxf(diag, 60.0) + Config.DM_ZONE_FOG_FINE
 		_buio_fuori(main, b)
 	_cielo_e_sole(main, a)
 
@@ -257,6 +263,11 @@ static func _cielo_e_sole(main: Node, a: Dictionary) -> void:
 		env.fog_light_color = _col(a["nebbia_colore"])
 		env.fog_density = float(a["nebbia_densita"])
 		env.fog_sky_affect = 0.0
+		if a.has("nebbia_inizio"):              # zona piccola: nebbia solo oltre il bordo (vedi build)
+			env.fog_mode = Environment.FOG_MODE_DEPTH
+			env.fog_depth_begin = float(a["nebbia_inizio"])
+			env.fog_depth_end = float(a["nebbia_fine"])
+			env.fog_density = 1.0
 		env.tonemap_mode = TONALITA.get(String(a["tonalita"]), Environment.TONE_MAPPER_FILMIC)
 		env.tonemap_exposure = float(a["esposizione"])
 		if not bool(a["riflessi_cielo"]):

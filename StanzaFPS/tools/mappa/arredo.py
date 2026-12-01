@@ -66,7 +66,9 @@ def auto(c, rot):
     k = random.randrange(len(Z.AUTO))
     # se ne tiene solo una parte (Z.AUTO_TENUTE): un generatore suo, così le estrazioni di random restano quelle
     # di prima e palazzi, alberi e finestre non si spostano
-    if _TENUTE.random() >= getattr(Z, "AUTO_TENUTE", 1.0): return
+    tenute = next((k for zona, k in getattr(Z, "AUTO_ZONE", []) if dentro((c.x, c.y), zona)),
+                  getattr(Z, "AUTO_TENUTE", 1.0))       # zone del deathmatch: più auto (ripari)
+    if _TENUTE.random() >= tenute: return
     OSTACOLI.append((c.x, c.y, 2.6))
     U[f"auto{k}"].pezzo((c.x, c.y, 0.65), (4.1, 1.75, 0.75), rot)
     U["vetro_auto"].pezzo(Vector((c.x, c.y, 1.3)), (2.2, 1.6, 0.6), rot)

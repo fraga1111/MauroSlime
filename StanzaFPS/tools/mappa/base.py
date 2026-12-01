@@ -376,7 +376,7 @@ SPECIALI_POLI = []   # piante dei palazzi rifatti dalle foto: lì palazzi.py non
 # disegnate da tools/mappa_insegne.py in mappe/<zona>/insegne/<nome>.png
 INSEGNE = os.path.join(CART, "insegne")
 QUADRI = {}          # nome texture -> bmesh con tutti i quadri che la usano
-QUADRI_TRASPARENTI = {"ringhiera_bacchette", "ringhiera_fianco", "fin_arco0", "fin_arco1", "timpano"}   # png col canale alfa: i buchi si vedono attraverso
+QUADRI_TRASPARENTI = {"ringhiera_bacchette", "ringhiera_fianco", "balaustra", "fin_arco0", "fin_arco1", "timpano"}   # png col canale alfa: i buchi si vedono attraverso
 
 
 def quadro(nome, c, d, fuori, larg, alt, z0, rip=(1.0, 1.0), sporg=0.03):

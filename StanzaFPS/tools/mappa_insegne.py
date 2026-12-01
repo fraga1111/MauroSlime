@@ -558,6 +558,58 @@ def clinker(w=256, h=64, seme=9):
     return im
 
 
+
+def scritta_kursaal():
+    """Fascia del Kursaal Santalucia (dettagli/5 foto 6): lettere liberty verde-grigio scuro sullo stucco crema
+    (nome del monumento, si può scrivere)."""
+    im = Image.new("RGB", (1024, 112), (222, 214, 196))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(55)
+    for _ in range(900):                            # stucco un po' sporco
+        x, y = rnd.randrange(1024), rnd.randrange(112)
+        d.point((x, y), fill=(205, 197, 178))
+    f = font("BRITANIC.TTF", 82)
+    testo_centro(d, (0, 10, 1024, 106), "KURSAAL SANTALUCIA", f, (176, 170, 152))
+    testo_centro(d, (0, 6, 1022, 102), "KURSAAL SANTALUCIA", f, (58, 78, 70))
+    return im
+
+
+def spina_pesce():
+    """Passeggiata del lungomare (dettagli/5 foto 4): mattoncini di pietra chiara posati a spina di pesce
+    (va in texture/, 512 px = 2 m: mattoncino 20 x 10 cm)."""
+    im = Image.new("RGB", (512, 512), (172, 160, 140))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(31)
+    u = 25.6                                         # 10 cm; 512 px = 20 u: la texture si ripete senza giunte
+    for k in range(-8, 9):                           # scalette di mattoni a L, una ogni 4 u
+        for n in range(-24, 24):
+            ox, oy = n * u + k * 4 * u, n * u
+            for (x0, y0, w, h) in ((ox, oy, 2 * u, u), (ox, oy + u, u, 2 * u)):
+                if x0 > 512 or y0 > 512 or x0 + w < 0 or y0 + h < 0: continue
+                v = rnd.randint(-14, 10)
+                d.rectangle([x0 + 1.5, y0 + 1.5, x0 + w - 1.5, y0 + h - 1.5], fill=(205 + v, 192 + v, 168 + v))
+    return im.filter(ImageFilter.SMOOTH)
+
+
+def balaustra(w=256, h=128, n=5):
+    """Balaustra di stucco dei balconi dell'Ottocento (dettagli/5 foto 2 3 6): colonnine a vaso tra zoccolo e
+    corrimano. Alfa a taglio: tra le colonnine si vede attraverso."""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    chiaro, ombra = (232, 224, 206, 255), (178, 168, 148, 255)
+    d.rectangle([0, 0, w, 16], fill=chiaro); d.line([(0, 16), (w, 16)], fill=ombra, width=3)
+    d.rectangle([0, h - 18, w, h], fill=chiaro); d.line([(0, h - 18), (w, h - 18)], fill=ombra, width=2)
+    passo = w / n
+    for k in range(n):
+        cx = passo * (k + 0.5)
+        for y in range(16, h - 18):
+            t = (y - 16) / (h - 34)
+            r = 7 + 9 * math.sin(math.pi * min(1, t * 1.25)) ** 2 if t > 0.12 else 6
+            if t > 0.85: r = 8
+            d.line([(cx - r, y), (cx + r, y)], fill=chiaro)
+            d.point((cx + r - 1, y), fill=ombra); d.point((cx + r, y), fill=ombra)
+    return im
+
 uscite = {
     "serranda": serranda(seme=1),
     "serranda_scura": serranda(scura=True, seme=2),
@@ -589,6 +641,8 @@ uscite = {
     "orologio": orologio(),
     "ringhiera_bacchette": ringhiera_bacchette(),
     "ringhiera_fianco": ringhiera_bacchette(w=128, n=6, fianco=True),
+    "scritta_kursaal": scritta_kursaal(),            # dettagli/5
+    "balaustra": balaustra(),
 }
 for k in range(3):
     uscite[f"pilastro_tag{k}"] = pilastro(41 + k)
@@ -612,4 +666,5 @@ for nome, im in uscite.items():
 tex = os.path.join(sys.argv[1], "texture")          # texture che si ripetono (tetti): vanno con le altre
 os.makedirs(tex, exist_ok=True)
 tegole_rombi().save(os.path.join(tex, "tegole_rombi.png"))
+spina_pesce().save(os.path.join(tex, "spina_pesce.png"))
 print(len(uscite), "texture in", cart, "+ tegole_rombi in", tex)

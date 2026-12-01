@@ -154,6 +154,7 @@ def costruisci():
     print("strade: strisce pedonali", n_strisce, "- tombini", n_tomb)
     extra()
     motorini(incroci)
+    pali_e_cartelli(incroci)
 
 
 def pensilina(x, y, ang):
@@ -175,9 +176,16 @@ def extra():
     """Arredo messo a mano dalle foto (Z.ARREDO_EXTRA) e texture sui muri (Z.QUADRI_EXTRA)."""
     if "vetro_pensilina" not in U: U["vetro_pensilina"] = Unione("vetro_pensilina", (0.55, 0.65, 0.70), rough=0.1)
     U["schermo"] = Unione("schermo", (0.25, 0.45, 0.75), emis=0.6)
+    for k, col in COLORI_MOTORINO + COLORI_DEHORS:
+        if k not in U: U[k] = Unione(k, col)
+    if "vetro_veranda" not in U: U["vetro_veranda"] = Unione("vetro_veranda", (0.42, 0.50, 0.52), rough=0.08)
+    rm = random.Random(5151)                           # arredo a mano: un generatore suo
     for v in getattr(Z, "ARREDO_EXTRA", []):
         t, x, y = v[:3]; ang = v[3] if len(v) > 3 else 0.0
         rot = math.radians(ang)
+        if t in DEHORS:                                # dehors, fioriere, motorini...: messi a mano dalle foto
+            DEHORS[t](x, y, rot, v[4:], rm)
+            continue
         if t != "pensilina" and strada_vicina((x, y), 0.3) is not None: continue
         if t == "lampione_alto":                       # palo moderno alto con due fari (foto 3)
             U["palo"].cubo((x, y, 0), (0.22, 0.22, 10.0))
@@ -238,6 +246,135 @@ def extra():
         quadro(nome, (a + b) / 2, d, fu, (b - a).length, alt, z0)
 
 
+# ---------------------------------------------------------------- dehors e arredo dei locali (dettagli/5, 01/12/2026)
+# Tipi di Z.ARREDO_EXTRA: ("dehors", x, y, gradi, n) = fila di n ombrelloni quadrati grandi con tavolini e sedie
+# (foto 5, 5.2); ("veranda", x, y, gradi, lungo, largo) = dehors chiuso a vetri col tetto di tela (foto 1);
+# ("fioriera_quadra" | "fioriera_pietra", x, y[, gradi, n, passo]) = fioriere (bianche quadrate o di pietra
+# ovali) con l'arbusto, n in fila; ("motorini", x, y, gradi, n) = fila di scooter; ("panchina_pietra", x, y,
+# gradi); ("lampione_ghisa", x, y) = lampione nero a lanterna dei giardini (foto 7).
+# Nomi solidi nel gioco (SOLIDI di mappa_reale.gd): fioriera*, dehors*, veranda, motorino*.
+COLORI_DEHORS = [("fioriera_bianca", (0.90, 0.90, 0.88)), ("fioriera_pietra", (0.80, 0.70, 0.60)),
+                 ("dehors_tavolo", (0.16, 0.17, 0.18)), ("dehors_sedia", (0.34, 0.35, 0.36)),
+                 ("telo_ombrellone", (0.90, 0.86, 0.76)), ("veranda_telo", (0.52, 0.50, 0.46))]
+
+
+def _assi(rot):
+    d = Vector((math.cos(rot), math.sin(rot)))
+    return d, Vector((-d.y, d.x))
+
+
+def _arbusto(c, z, r, rm):
+    U["siepe"].palla((c.x, c.y, z + r * 0.7), r * rm.uniform(0.9, 1.1), 0.85)
+
+
+def fioriera_quadra(x, y, rot, a, rm):
+    d, n = _assi(rot)
+    quante, passo = (int(a[0]), a[1]) if len(a) > 1 else (1, 0)
+    for k in range(quante):
+        c = Vector((x, y)) + d * (k * passo)
+        U["fioriera_bianca"].cubo((c.x, c.y, 0), (0.9, 0.9, 0.85), rot)
+        _arbusto(c, 0.85, 0.55, rm)
+        OSTACOLI.append((c.x, c.y, 0.7))
+
+
+def fioriera_pietra(x, y, rot, a, rm):
+    d, n = _assi(rot)
+    quante, passo = (int(a[0]), a[1]) if len(a) > 1 else (1, 0)
+    for k in range(quante):
+        c = Vector((x, y)) + d * (k * passo)
+        ov = [tuple(c + d * (0.75 * math.cos(j * math.pi / 5)) + n * (0.5 * math.sin(j * math.pi / 5))) for j in range(10)]
+        U["fioriera_pietra"].prisma(ov, 0.0, 0.6)
+        U["terreno"].poli([tuple(c + (Vector(v) - c) * 0.85) for v in ov], 0.58)
+        _arbusto(c, 0.55, 0.45, rm)
+        OSTACOLI.append((c.x, c.y, 0.9))
+
+
+def _tavolino(c, rot, rm):
+    U["dehors_tavolo"].cubo((c.x, c.y, 0), (0.45, 0.45, 0.05), rot)              # piede
+    U["dehors_tavolo"].cubo((c.x, c.y, 0.05), (0.07, 0.07, 0.68), rot)
+    U["dehors_tavolo"].cubo((c.x, c.y, 0.73), (0.75, 0.75, 0.04), rot)           # piano
+    d, n = _assi(rot)
+    for s in (-1, 1):                                                            # due sedie
+        q = c + d * (s * 0.62)
+        U["dehors_sedia"].pezzo((q.x, q.y, 0.45), (0.42, 0.44, 0.05), rot)
+        qb = c + d * (s * 0.84)
+        U["dehors_sedia"].pezzo((qb.x, qb.y, 0.7), (0.05, 0.44, 0.5), rot)
+        for u in (-0.17, 0.17):
+            for w in (-0.18, 0.18):
+                ql = q + d * u + n * w
+                U["dehors_sedia"].cubo((ql.x, ql.y, 0), (0.03, 0.03, 0.43))
+
+
+def dehors(x, y, rot, a, rm):
+    d, n = _assi(rot)
+    quante = int(a[0]) if a else 1
+    for k in range(quante):
+        c = Vector((x, y)) + d * (k * 4.2)
+        U["palo"].cubo((c.x, c.y, 0), (0.09, 0.09, 2.7), rot)
+        r = 1.9; top = (c.x, c.y, 3.05)
+        ang = [c + d * (sx * r) + n * (sy * r) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        bm = U["telo_ombrellone"].bm
+        for i in range(4):
+            p0, p1 = ang[i], ang[(i + 1) % 4]
+            try: bm.faces.new([bm.verts.new((p0.x, p0.y, 2.55)), bm.verts.new((p1.x, p1.y, 2.55)), bm.verts.new(top)])
+            except ValueError: pass
+            m = (p0 + p1) / 2; dd = p1 - p0
+            U["telo_ombrellone"].pezzo((m.x, m.y, 2.47), (2 * r, 0.02, 0.18), math.atan2(dd.y, dd.x))   # balza
+        for sx, sy in ((-0.9, -0.9), (0.9, 0.9), (0.9, -0.9), (-0.9, 0.9)):
+            if rm.random() < 0.8:
+                _tavolino(c + d * sx + n * sy, rot + rm.choice((0, math.pi / 2)), rm)
+        OSTACOLI.append((c.x, c.y, 2.2))
+
+
+def veranda(x, y, rot, a, rm):
+    """Dehors chiuso: telaio di ferro scuro, pareti di vetro, tetto di tela a due falde basse (foto 1)."""
+    d, n = _assi(rot); L, W = a[0], a[1]; c = Vector((x, y))
+    for sx in (-1, 1):
+        q = c + n * (sx * W / 2)
+        U["vetro_veranda"].pezzo((q.x, q.y, 1.2), (L, 0.04, 2.3), rot)
+        q = c + d * (sx * L / 2)
+        U["vetro_veranda"].pezzo((q.x, q.y, 1.2), (0.04, W, 2.3), rot)
+    nm = max(2, int(L / 2.0))
+    for i in range(nm + 1):                                                     # montanti
+        for sy in (-1, 1):
+            q = c + d * (-L / 2 + i * L / nm) + n * (sy * W / 2)
+            U["ferro"].cubo((q.x, q.y, 0), (0.08, 0.08, 2.4), rot)
+    for sy in (-1, 1):
+        q = c + n * (sy * W / 4)
+        U["veranda_telo"].pezzo((q.x, q.y, 2.62), (L + 0.4, W / 2 + 0.3, 0.06), rot, -sy * 0.22)
+        q = c + n * (sy * (W / 2 + 0.15))
+        U["veranda_telo"].pezzo((q.x, q.y, 2.35), (L + 0.4, 0.03, 0.3), rot)    # balza
+    for i in range(1, int(L / 2.2)):                                            # tavoli apparecchiati dentro
+        _tavolino(c + d * (-L / 2 + i * 2.2), rot, rm)
+    OSTACOLI.append((x, y, max(L, W) / 2 + 0.5))
+
+
+def motorini_fila(x, y, rot, a, rm):
+    d, n = _assi(rot)
+    for k in range(int(a[0]) if a else 3):
+        motorino(Vector((x, y)) + d * (k * 0.85), d, n, rm)
+
+
+def panchina_pietra(x, y, rot, a, rm):
+    U["pietra"].cubo((x, y, 0), (1.9, 0.6, 0.45), rot)
+    OSTACOLI.append((x, y, 1.2))
+
+
+def lampione_ghisa(x, y, rot, a, rm):
+    U["ferro"].cubo((x, y, 0), (0.34, 0.34, 0.6))
+    U["ferro"].cubo((x, y, 0.6), (0.13, 0.13, 3.5))
+    U["ferro"].cubo((x, y, 4.1), (0.3, 0.3, 0.1))
+    U["luce"].cubo((x, y, 4.2), (0.36, 0.36, 0.55))
+    U["ferro"].cubo((x, y, 4.75), (0.48, 0.48, 0.08))
+    U["ferro"].cubo((x, y, 4.83), (0.2, 0.2, 0.18))
+    OSTACOLI.append((x, y, 0.4))
+
+
+DEHORS = {"dehors": dehors, "veranda": veranda, "fioriera_quadra": fioriera_quadra,
+          "fioriera_pietra": fioriera_pietra, "motorini": motorini_fila, "panchina_pietra": panchina_pietra,
+          "lampione_ghisa": lampione_ghisa}
+
+
 # ---------------------------------------------------------------- motorini parcheggiati (Earth 114)
 COLORI_MOTORINO = [("motorino_bianco", (0.88, 0.88, 0.86)), ("motorino_nero", (0.07, 0.07, 0.08)),
                    ("motorino_grigio", (0.45, 0.46, 0.48)), ("motorino_rosso", (0.62, 0.08, 0.07)),
@@ -281,3 +418,104 @@ def motorini(incroci):
                 if strada_vicina(tuple(c), 0.0, salta=mio) is not None: continue
                 motorino(c, u, nn, rm); n_ += 1
     print("motorini parcheggiati:", n_)
+
+
+# ---------------------------------------------------------------- lampioni stradali e cartelli (dettagli/5, 01/12/2026)
+# Foto 1, 2, 5: lungo le vie del Murattiano ci sono i LAMPIONI ALTI grigi col braccio curvo sulla strada (OSM ne ha
+# pochissimi), i cartelli blu del PARCHEGGIO A PAGAMENTO con il parchimetro accanto, e all'imbocco delle vie a senso
+# unico il DIVIETO D'ACCESSO (foto 3). Un generatore suo (le altre estrazioni non cambiano).
+LAMPIONI_PASSO = (24, 30)        # metri tra un lampione e l'altro (lati alterni)
+CARTELLI_PASSO = (40, 60)        # metri tra un cartello P e l'altro
+DIVIETO_PROB = 0.35              # probabilità del divieto d'accesso all'imbocco di una via (vicino a un incrocio)
+
+
+def _libero(c, r=1.2):
+    return (not in_ed(c) and strada_vicina(c, 0.2) is None and a_terra(tuple(c), 0.4)
+            and all((Vector((ox, oy)) - c).length > rr + r for ox, oy, rr in OSTACOLI[-600:]))
+
+
+def lampione_stradale(c, verso):
+    """Palo grigio alto 8,5 m, braccio sottile verso la strada (verso = Vector), testa piatta con la luce."""
+    rot = math.atan2(verso.y, verso.x)
+    U["palo"].cubo((c.x, c.y, 0), (0.3, 0.3, 0.9))
+    U["palo"].cubo((c.x, c.y, 0.9), (0.18, 0.18, 7.6))
+    q = c + verso * 1.05
+    U["palo"].pezzo((q.x, q.y, 8.95), (2.2, 0.12, 0.12), rot)                       # braccio sulla strada
+    q = c + verso * 0.35
+    U["palo"].pezzo((q.x, q.y, 8.55), (0.7, 0.08, 0.08), rot)                       # rinforzo
+    q = c + verso * 2.1
+    U["palo"].pezzo((q.x, q.y, 8.92), (0.75, 0.32, 0.14), rot)
+    U["luce"].pezzo((q.x, q.y, 8.83), (0.6, 0.24, 0.05), rot)
+    OSTACOLI.append((c.x, c.y, 0.4))
+
+
+def cartello(c, u, nome, z=2.2, lato=0.6, tondo=False):
+    """Cartello su palo: lastra colorata + disegno sulle due facce (quadro), rivolto lungo la strada (u)."""
+    U["palo"].cubo((c.x, c.y, 0), (0.07, 0.07, z + lato))
+    n = Vector((-u.y, u.x)); rot = math.atan2(n.y, n.x)
+    if tondo:
+        bm = U["segnale_rosso"].bm
+        for f in (1, -1):
+            pts = [c + n * (lato / 2 * math.cos(a)) + u * (0.02 * f) for a in [k * math.tau / 12 for k in range(12)]]
+            zz = [z + lato / 2 + lato / 2 * math.sin(k * math.tau / 12) for k in range(12)]
+            vs = [bm.verts.new((p.x, p.y, h)) for p, h in zip(pts, zz)]
+            try: bm.faces.new(vs if f > 0 else vs[::-1])
+            except ValueError: pass
+        for f in (1, -1):                                    # barra bianca
+            q = c + u * (0.035 * f)
+            U["strisce"].pezzo((q.x, q.y, z + lato / 2), (lato * 0.7, 0.01, lato * 0.16), rot)
+    else:
+        U["segnale_blu"].pezzo((c.x, c.y, z + lato / 2), (lato, 0.04, lato), rot)
+        for f in (1, -1):
+            quadro(nome, c, n, u * f, lato * 0.94, lato * 0.94, z + lato * 0.03, sporg=0.025)
+    OSTACOLI.append((c.x, c.y, 0.3))
+
+
+def parchimetro(c, u):
+    rot = math.atan2(u.y, u.x)
+    U["cassonetto_grigio"].cubo((c.x, c.y, 0), (0.16, 0.16, 1.0), rot)
+    U["cassonetto_grigio"].cubo((c.x, c.y, 1.0), (0.38, 0.3, 0.62), rot)
+    U["segnale_blu"].cubo((c.x, c.y, 1.62), (0.4, 0.32, 0.08), rot)
+    OSTACOLI.append((c.x, c.y, 0.4))
+
+
+def pali_e_cartelli(incroci):
+    rp = random.Random(4242)
+    n_l = n_c = n_d = 0
+    for l in STRADE:
+        if (l.get("nome") or "").startswith(Z.LUNGOMARE["nome_strada"]): continue     # ha i lampioni classici
+        p = [Vector(v) for v in l["p"]]; w = l["larg"]; mio = id(l)
+        if w < 6: continue
+        vicini = [v for v, i in incroci if i == mio]
+        lato = rp.choice((-1, 1))
+        for i in range(len(p) - 1):
+            a, b = p[i], p[i + 1]; d = b - a; L = d.length
+            if L < 10 or not (dettagli(a) and dettagli(b)) or _zona_basolato(a): continue
+            u = d / L; n = Vector((-u.y, u.x))
+            s = rp.uniform(4, 12)
+            while s < L - 3:                                                   # lampioni a lati alterni
+                lato = -lato
+                c = a + u * s + n * lato * (w / 2 + 0.55)
+                if _libero(c, 1.0) and all((c - v).length > 6 for v in vicini):
+                    lampione_stradale(c, -n * lato); n_l += 1
+                s += rp.uniform(*LAMPIONI_PASSO)
+            s = rp.uniform(8, 25)
+            while s < L - 6:                                                   # cartello P + parchimetro
+                lp = rp.choice((-1, 1))
+                c = a + u * s + n * lp * (w / 2 + 0.45)
+                c2 = c + u * 1.6
+                if _libero(c, 0.8) and _libero(c2, 0.8):
+                    cartello(c, u, "segnale_p"); parchimetro(c2, u); n_c += 1
+                s += rp.uniform(*CARTELLI_PASSO)
+        for v in vicini:                                                       # divieto d'accesso all'imbocco
+            if not dettagli(v) or _zona_basolato(v) or rp.random() > DIVIETO_PROB: continue
+            j = min(range(len(p)), key=lambda j: (p[j] - v).length)
+            k2 = j + 1 if j + 1 < len(p) else j - 1
+            if k2 < 0: continue
+            d = p[k2] - v
+            if d.length < 14: continue
+            u = d.normalized(); n = Vector((-u.y, u.x))
+            c = v + u * 9.5 + n * rp.choice((-1, 1)) * (w / 2 + 0.45)
+            if _libero(c, 0.8):
+                cartello(c, -u, None, tondo=True); n_d += 1
+    print("lampioni stradali", n_l, "- cartelli P", n_c, "- divieti", n_d)

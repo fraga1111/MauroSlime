@@ -89,7 +89,8 @@ vicino al suolo (inclinazione 75-85°).
 | Dettagli di TUTTI i palazzi normali (zoccolo, davanzali, ringhiere, clima, vetrine, tende, insegne, tetti) | `tools/mappa/palazzi.py` | usa il generatore `rd` del palazzo, mai `random` globale |
 | Aiuole verdi, fiori, palme, cespugli, fontane | `tools/mappa/giardini.py` (fontane: `FONTANE` nella zona) | vale per tutto il verde piccolo |
 | Zone col massimo dei dettagli dei palazzi | `CENTRI_RICCHI` + `RAGGIO_RICCO` nella zona | aggiungi il centro della zona della cartella |
-| Alberi, panchine, auto | `tools/mappa/arredo.py` | |
+| Alberi, panchine, auto | `tools/mappa/arredo.py` | auto più fitte (ripari) nelle zone del deathmatch: `AUTO_ZONE` nella zona |
+| Dehors con ombrelloni, verande a vetri, fioriere, file di motorini, panchine di pietra, lampioni di ghisa | `ARREDO_EXTRA` nella zona | tipi in `DEHORS` di `strade_dettagli.py` (dettagli/5); nomi solidi nel gioco in `SOLIDI` di `mappa_reale.gd` |
 
 Regole:
 - **Niente loghi né nomi veri di negozi** (McDonald's, bar...): insegne generiche ridisegnate. Scritte pubbliche e
