@@ -31,10 +31,11 @@ if not exist "%GDIR%\Godot_v%GV%-stable_win64.exe" (
 set "GODOT=%GDIR%\Godot_v%GV%-stable_win64.exe"
 set "GODOTC=%GDIR%\Godot_v%GV%-stable_win64_console.exe"
 
+rem la mappa (125 MB) non sta nel repo: se manca si scarica dalla Release di GitHub (la carica tools\crea_exe.py)
 if not exist "%~dp0gioco\mappa\bari_pista.glb" (
-	echo   Manca la mappa: gioco\mappa\bari_pista.glb
-	echo   ^(la fa tools\ritaglia_mappa.py dalla mappa grande di Mauro of Duty^)
-	goto errore
+	echo   Prima volta: scarico la mappa di Bari ^(circa 125 MB^)...
+	"%CURL%" -L --fail -o "%CASA%\bari_pista.glb" "https://github.com/fraga1111/MauroSlime/releases/download/mauro-cars-gioco/bari_pista.glb" || goto errore
+	move /y "%CASA%\bari_pista.glb" "%~dp0gioco\mappa\bari_pista.glb" >nul || goto errore
 )
 echo   Aggiorno i file del gioco...
 robocopy "%~dp0gioco" "%LOCALE%" /MIR /XD .godot /NFL /NDL /NJH /NJS /NP >nul

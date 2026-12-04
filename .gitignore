@@ -31,5 +31,6 @@ mauro cars/tools/quote_suolo_pista.npz
 # MAURO CARS: foto di prova (si rifanno) e le versioni vecchie delle macchine dell'utente (old/, oldcar/: nel gioco
 # ci va solo la macchina "in vista" di ogni cartella di auto/; le vecchie restano sul PC)
 mauro cars/tools/shots/
+mauro cars/build/
 mauro cars/auto/*/old/
 mauro cars/auto/*/oldcar/
