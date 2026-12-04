@@ -22,3 +22,14 @@ mappe/Screenshot*
 StanzaFPS/mappe/largo_adua/largo_adua.glb
 StanzaFPS/mappe/largo_adua/largo_adua.glb.import
 override.cfg
+
+# MAURO CARS: la mappa della pista (151 MB, oltre il limite di GitHub) e le sue texture estratte da Godot si
+# rifanno con "mauro cars/tools/ritaglia_mappa.py"; la cache di Godot non va mai nel repo
+mauro cars/gioco/mappa/bari_pista*
+mauro cars/gioco/.godot/
+mauro cars/tools/quote_suolo_pista.npz
+# MAURO CARS: foto di prova (si rifanno) e le versioni vecchie delle macchine dell'utente (old/, oldcar/: nel gioco
+# ci va solo la macchina "in vista" di ogni cartella di auto/; le vecchie restano sul PC)
+mauro cars/tools/shots/
+mauro cars/auto/*/old/
+mauro cars/auto/*/oldcar/

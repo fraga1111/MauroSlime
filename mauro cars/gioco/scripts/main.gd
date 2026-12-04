@@ -1,0 +1,576 @@
+extends Node3D
+## REGIA DI MAURO CARS: menu -> caricamento di Bari (solo la prima volta) -> gara -> risultati -> di nuovo.
+## Collega menu (scripts/ui/menu.gd), rete (scripts/gara/rete.gd), gara (scripts/gara/gara.gd), HUD,
+## telecamera e rombo del motore. La città resta caricata tra una gara e l'altra (si riparte subito).
+##
+## Opzioni da riga di comando (Godot... --path gioco -- <opzioni>):
+##   --gara           salta il menu e parte subito (con le impostazioni salvate)
+##   --giri=N --bot=N --difficolta=FACILE|MEDIA|DIFFICILE --pilota=N --camera=drone
+##   --prova=SECONDI  PROVA AUTOMATICA (anche con --headless): la tua macchina la guida il computer, dopo tanti
+##                    secondi stampa la classifica e i controlli (giri, bloccati, fuori pista) ed esce
+##   --ospita / --unisciti=IP / --nome=NOME   multiplayer senza passare dal menu
+##   --foto=5,30,60   (con --prova) a quei secondi due screenshot, telecamera ESTERNA e DRONE, in --fotodir=CARTELLA
+##                    (di solito tools/shots). In prova le opzioni (giri, bot...) NON si salvano.
+
+const Config := preload("res://scripts/config.gd")
+const InputSetup := preload("res://scripts/input_setup.gd")
+const Salva := preload("res://scripts/gara/salvataggi.gd")
+const Rete := preload("res://scripts/gara/rete.gd")
+const Gara := preload("res://scripts/gara/gara.gd")
+const Pista := preload("res://scripts/pista/pista.gd")
+const Mappa := preload("res://scripts/pista/mappa.gd")
+const Menu := preload("res://scripts/ui/menu.gd")
+const Hud := preload("res://scripts/ui/hud.gd")
+const CameraGara := preload("res://scripts/camera_gara.gd")
+const AudioMotore := preload("res://scripts/audio_motore.gd")
+const AudioEffetti := preload("res://scripts/audio_effetti.gd")
+const Effetti := preload("res://scripts/auto/effetti.gd")
+const Auto := preload("res://scripts/auto/auto.gd")
+const Bot := preload("res://scripts/auto/bot.gd")
+const Characters := preload("res://scripts/data/characters.gd")
+const Macchine := preload("res://scripts/dati/macchine.gd")
+
+var rete: Node
+var mondo: Node3D
+var env: WorldEnvironment
+var pista: Node3D = null
+var gara: Node = null
+var camera: Camera3D = null
+var hud: Control = null
+var motore: AudioStreamPlayer = null
+var suoni: AudioStreamPlayer = null      # stridio, botte, bip del semaforo
+var effetti: Node3D = null              # segni delle gomme, fumo, scintille
+var menu: Control = null
+var _ui: CanvasLayer
+var _caricamento: Label
+var _cfg := {}
+var _online := false
+var _args := {}
+var _pausa := false
+var _salvata := false
+var _prova := -1.0
+var _prova_t := 0.0
+var _foto: Array = []             # secondi della prova in cui fare gli screenshot
+var _foto_k := 0
+var _foto_dir := "user://foto"
+var _foto_ora := false
+var _qualita_t := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	InputSetup.setup()
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
+	DisplayServer.window_set_title("Mauro Cars")
+	if _args.has("prova"):
+		Salva.di_prova = true
+		for s in String(_args.get("foto", "")).split(",", false):
+			_foto.append(float(s))
+		_foto_dir = String(_args.get("fotodir", _foto_dir))
+	if bool(Salva.imp("schermo_intero")) and not _args.has("prova"):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	for k in ["giri", "bot", "pilota"]:
+		if _args.has(k):
+			Salva.metti(k, int(_args[k]))
+	if _args.has("difficolta"):
+		Salva.metti("difficolta", String(_args["difficolta"]).to_upper())
+	if _args.has("camera"):
+		Salva.metti("camera", 1 if _args["camera"] == "drone" else 0)
+	if _args.has("nome"):
+		Salva.metti("nome", String(_args["nome"]).to_upper())
+	if _args.has("macchina"):
+		Salva.metti("macchina", String(_args["macchina"]))
+	# la macchina salvata non c'è più (le versioni vecchie sono state tolte): si riparte dalla prima
+	var mia := String(Salva.imp("macchina"))
+	if String(Macchine.dati(mia)["id"]) != mia:
+		Salva.metti("macchina", String(Macchine.LIST[0]["id"]))
+
+	env = WorldEnvironment.new()
+	env.environment = Environment.new()
+	add_child(env)
+	mondo = Node3D.new()
+	mondo.name = "Mondo"
+	mondo.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(mondo)
+	rete = Rete.new()
+	rete.name = "Rete"
+	add_child(rete)
+	rete.connect("errore", func(t: String): _avvisa(t))
+	rete.connect("chiusa", _rete_chiusa)
+	rete.connect("collegato", func(): _apri_menu("stanza"))
+	rete.connect("partenza", func(cfg: Dictionary): _avvia(cfg, true))
+	rete.connect("via", _via_rete)
+	rete.connect("torna_stanza", _torna_stanza)
+	rete.set("io", rete.get("io").merged(_info_io(), true))
+	_ui = CanvasLayer.new()
+	add_child(_ui)
+
+	if _args.has("prova"):
+		_prova = float(_args["prova"]) if _args["prova"] != "" else 120.0
+		_avvia(_cfg_offline(), false)
+	elif _args.has("gara"):
+		_avvia(_cfg_offline(), false)
+	elif _args.has("ospita"):
+		_apri_menu()
+		_ospita()
+	elif _args.has("unisciti"):
+		_apri_menu()
+		_unisciti(String(_args["unisciti"]))
+	else:
+		_apri_menu()
+
+
+func _via_rete() -> void:
+	if gara:
+		gara.call("avvia_semaforo")
+
+
+func _torna_stanza() -> void:
+	_chiudi_gara()
+	_apri_menu("stanza")
+
+
+func _info_io() -> Dictionary:
+	return {"nome": String(Salva.imp("nome")), "pilota": int(Salva.imp("pilota")),
+			"macchina": String(Salva.imp("macchina")), "colore": int(Salva.imp("colore"))}
+
+
+# ---------------------------------------------------------------- menu
+
+func _apri_menu(schermata := "") -> void:
+	get_viewport().disable_3d = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if menu == null:
+		menu = Menu.new()
+		menu.set("rete", rete)
+		_ui.add_child(menu)
+		menu.connect("avvia_offline", func(): _avvia(_cfg_offline(), false))
+		menu.connect("ospita", _ospita)
+		menu.connect("unisciti", _unisciti)
+		menu.connect("parti_rete", _parti_rete)
+		menu.connect("lascia_stanza", func(): rete.call("esci"))
+	menu.visible = true
+	if schermata != "":
+		menu.call("mostra", schermata)
+
+
+func _avvisa(t: String) -> void:
+	if menu:
+		menu.call("avvisa", t)
+	elif hud:
+		hud.call("mostra", t, 4.0)
+
+
+func _ospita() -> void:
+	rete.call("cambia_io", _info_io())
+	var err: int = rete.call("ospita")
+	if err != OK:
+		_avvisa("Non riesco ad aprire la partita (la porta %d è già usata?)." % Config.PORTA)
+		return
+	# giri e avversari: quelli dell'ultima volta; difficoltà dei bot: quella delle OPZIONI
+	rete.call("cambia_opzioni", {"giri": int(Salva.imp("giri")), "bot": clampi(int(Salva.imp("bot")), 0, Config.POSTI - 1),
+			"difficolta": String(Salva.imp("difficolta"))})
+	_apri_menu("stanza")
+
+
+func _unisciti(ip: String) -> void:
+	rete.call("cambia_io", _info_io())
+	if int(rete.call("unisciti", ip)) != OK:
+		_avvisa("Indirizzo non valido: %s" % ip)
+		return
+	_avvisa("Mi collego a %s..." % ip)
+
+
+func _rete_chiusa(testo: String) -> void:
+	_chiudi_gara()
+	_apri_menu("online")
+	_avvisa(testo)
+
+
+## Griglia da solo: tu in fondo (si parte dietro e si rimonta), i bot davanti.
+func _cfg_offline() -> Dictionary:
+	var io := _posto_umano(_info_io(), 0)
+	var nbot: int = Salva.imp("bot")
+	if _prova > 0.0:
+		nbot = maxi(nbot, 3)
+	var posti := _bot(nbot, _piloti_col_nome([String(io["nome"])]), [int(Salva.imp("colore"))], String(Salva.imp("difficolta")))
+	posti.append(io)
+	return {"giri": int(Salva.imp("giri")), "posti": posti, "seme": randi() % 100000}
+
+
+func _posto_umano(info: Dictionary, peer: int) -> Dictionary:
+	return {"tipo": "umano", "peer": peer, "nome": String(info.get("nome", "PILOTA")),
+			"pilota": int(info.get("pilota", 0)), "macchina": String(info.get("macchina", "agila")),
+			"colore": Macchine.COLORI[int(info.get("colore", 0)) % Macchine.COLORI.size()]["c"]}
+
+
+## I personaggi che si chiamano come un giocatore (i bot non prendono il nome di chi gioca).
+func _piloti_col_nome(nomi: Array) -> Array:
+	var out := []
+	for i in Characters.LIST.size():
+		if nomi.has(String(Characters.LIST[i]["name"])):
+			out.append(i)
+	return out
+
+
+## n bot: piloti e colori diversi da quelli già presi.
+func _bot(n: int, piloti_presi: Array, colori_presi: Array, difficolta: String) -> Array:
+	var out := []
+	var piloti := []
+	for i in Characters.LIST.size():
+		if not piloti_presi.has(i):
+			piloti.append(i)
+	if piloti.is_empty():
+		piloti = range(Characters.LIST.size())
+	piloti.shuffle()
+	var colori := []
+	for i in Macchine.COLORI.size():
+		if not colori_presi.has(i):
+			colori.append(i)
+	colori.shuffle()
+	var macchine := []
+	for m in Macchine.LIST:
+		macchine.append(String(m["id"]))
+	macchine.shuffle()
+	for k in n:
+		var p: int = piloti[k % piloti.size()]
+		var c: int = colori[k % colori.size()]
+		# ogni bot una macchina diversa (finché ce ne sono)
+		out.append({"tipo": "bot", "peer": 0, "nome": String(Characters.LIST[p]["name"]), "pilota": p,
+				"macchina": macchine[k % macchine.size()], "colore": Macchine.COLORI[c]["c"], "difficolta": difficolta})
+	return out
+
+
+func _parti_rete() -> void:
+	var g: Dictionary = rete.get("giocatori")
+	var o: Dictionary = rete.get("opzioni")
+	var ids := g.keys()
+	ids.sort()
+	var posti := []
+	var nomi := []
+	var colori := []
+	for id in ids:
+		var info: Dictionary = g[id]
+		posti.append(_posto_umano(info, int(id)))
+		nomi.append(String(info.get("nome", "")))
+		colori.append(int(info.get("colore", 0)))
+	var nbot := mini(int(o["bot"]), Config.POSTI - posti.size())
+	posti.append_array(_bot(nbot, _piloti_col_nome(nomi), colori, String(o["difficolta"])))
+	rete.call("parti", {"giri": int(o["giri"]), "posti": posti, "seme": randi() % 100000})
+
+
+# ---------------------------------------------------------------- gara
+
+func _avvia(cfg: Dictionary, online: bool) -> void:
+	_cfg = cfg
+	_online = online
+	_salvata = false
+	_chiudi_gara()
+	if menu:
+		menu.visible = false
+	_caricamento = Label.new()
+	_caricamento.text = "CARICO BARI..." if pista == null else "IN GRIGLIA..."
+	_caricamento.set_anchors_preset(Control.PRESET_CENTER)
+	_caricamento.add_theme_font_size_override("font_size", 48)
+	_ui.add_child(_caricamento)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	get_viewport().disable_3d = false
+	if pista == null:
+		var t0 := Time.get_ticks_msec()
+		pista = Pista.new()
+		pista.name = "Pista"
+		mondo.add_child(pista)
+		pista.call("leggi")
+		Mappa.costruisci(mondo, pista.get("pos"))
+		Mappa.cielo_e_sole(mondo, env.environment)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		pista.call("costruisci")
+		print("Bari caricata in %.1f s (pista %.0f m)" % [(Time.get_ticks_msec() - t0) / 1000.0, float(pista.get("lunghezza"))])
+
+	gara = Gara.new()
+	gara.name = "Gara"
+	mondo.add_child(gara)
+	gara.call("prepara", cfg, pista, rete, online)
+	rete.set("gara", gara)
+	gara.connect("arrivato", _arrivato)
+	gara.connect("finita", _finita)
+	var mia: Node = gara.get("mia")
+	if _prova > 0.0 and mia:
+		mia.set("bot", Bot.new("DIFFICILE", 5))
+		mia.set("guida", Auto.Guida.BOT)
+
+	camera = CameraGara.new()
+	camera.name = "Telecamera"
+	camera.set("modo", int(Salva.imp("camera")))
+	mondo.add_child(camera)
+	camera.current = true
+	camera.call("segui", mia)
+	effetti = Effetti.new()
+	effetti.name = "Effetti"
+	effetti.set("gara", gara)
+	effetti.set("camera", camera)
+	mondo.add_child(effetti)
+	hud = Hud.new()
+	hud.set("online", online)
+	hud.set("ospito", bool(rete.get("ospito")))
+	_ui.add_child(hud)
+	hud.call("setup", gara, pista, camera)
+	# motore e suoni (in prova ci sono ma muti: si controlla solo che vadano)
+	var vol := 0.0 if _prova > 0.0 else float(Salva.imp("volume"))
+	motore = AudioMotore.new()
+	motore.set("macchina", mia)
+	motore.set("volume", vol)
+	mondo.add_child(motore)
+	suoni = AudioEffetti.new()
+	suoni.set("macchina", mia)
+	suoni.set("gara", gara)
+	suoni.set("effetti", effetti)
+	suoni.set("volume", vol)
+	mondo.add_child(suoni)
+	_caricamento.queue_free()
+	_caricamento = null
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+	if online:
+		rete.call("pronto")
+	else:
+		gara.call("avvia_semaforo")
+
+
+func _chiudi_gara() -> void:
+	get_tree().paused = false
+	_pausa = false
+	for n in [gara, camera, hud, motore, suoni, effetti]:
+		if n and is_instance_valid(n):
+			n.queue_free()
+	gara = null
+	camera = null
+	hud = null
+	motore = null
+	suoni = null
+	effetti = null
+	rete.set("gara", null)
+
+
+func _arrivato(posizione: int) -> void:
+	_salva_risultato(posizione)
+
+
+func _salva_risultato(posizione: int) -> void:
+	if _salvata or gara == null or _prova > 0.0:
+		return
+	_salvata = true
+	var mia: Node = gara.get("mia")
+	var t: float = float(mia.get("tempo_arrivo")) if bool(mia.get("arrivata")) else -1.0
+	var pil := String((mia.get("dati") as Dictionary).get("nome", ""))       # (nei record: con che macchina)
+	var battuti := Salva.gara_finita(String(mia.get("nome")), pil, int(gara.get("giri")), posizione,
+			(gara.get("auto") as Array).size(), t, float(gara.get("giro_migliore")), _online)
+	if hud:
+		hud.set("record_battuti", battuti)
+		var testo := "ARRIVATO %d°!" % posizione
+		if posizione == 1 and (gara.get("auto") as Array).size() > 1:
+			testo = "HAI VINTO!"
+		hud.call("mostra", testo, 4.0)
+
+
+func _finita() -> void:
+	if gara == null:
+		return
+	var mia: Node = gara.get("mia")
+	_salva_risultato(int(mia.get("posizione")))
+	if hud:
+		hud.set("risultati", true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if gara == null or not is_instance_valid(gara):
+		return
+	# un amico ha creato una partita online: E = lascia la gara offline ed entra nella sua
+	if event.is_action_pressed("entra_partita") and not _online and menu:
+		var inv: Dictionary = menu.call("invito")
+		if not inv.is_empty():
+			get_viewport().set_input_as_handled()
+			_chiudi_gara()
+			_apri_menu("online")
+			_unisciti(String(inv["ip"]))
+			return
+	var finita := String(gara.get("stato")) == "fine"
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if finita:
+			_esci_al_menu()
+		elif _pausa:
+			_togli_pausa()
+		else:
+			_metti_pausa()
+		return
+	if _pausa:
+		if event.is_action_pressed("ui_accept"):
+			if _online:
+				_esci_al_menu()
+			else:
+				_avvia(_cfg_rimescolato(), false)
+		return
+	if finita and event.is_action_pressed("ui_accept"):
+		if not _online:
+			_avvia(_cfg_rimescolato(), false)
+		elif bool(rete.get("ospito")):
+			rete.call("di_nuovo_stanza")
+		return
+	if event.is_action_pressed("camera") and camera:
+		camera.call("cambia")
+		Salva.metti("camera", int(camera.get("modo")))
+	elif event.is_action_pressed("rientra"):
+		gara.call("rientra_mia")
+	elif event.is_action_pressed("fari"):
+		gara.get("mia").call("cambia_fari")
+	elif event.is_action_pressed("classifica") and hud:
+		hud.set("classifica_aperta", true)
+	elif event.is_action_released("classifica") and hud:
+		hud.set("classifica_aperta", false)
+
+
+## Rigioca: stessa gara, nuovo semaforo (seme diverso).
+func _cfg_rimescolato() -> Dictionary:
+	var c := _cfg.duplicate(true)
+	c["seme"] = randi() % 100000
+	return c
+
+
+func _metti_pausa() -> void:
+	_pausa = true
+	if hud:
+		if _online:
+			hud.set("pausa", "ESCI DALLA GARA?\nINVIO  esci      ESC  continua")
+		else:
+			hud.set("pausa", "PAUSA\nESC  continua      INVIO  ricomincia\nM  torna al menu")
+	if not _online:
+		get_tree().paused = true
+
+
+func _togli_pausa() -> void:
+	_pausa = false
+	get_tree().paused = false
+	if hud:
+		hud.set("pausa", "")
+
+
+func _input(event: InputEvent) -> void:
+	if _pausa and not _online and event is InputEventKey and event.pressed and (event as InputEventKey).physical_keycode == KEY_M:
+		_esci_al_menu()
+
+
+func _esci_al_menu() -> void:
+	_chiudi_gara()
+	if _online:
+		if bool(rete.get("in_gara")) or not bool(rete.get("online")):
+			rete.call("esci")
+			_apri_menu("online")
+		else:
+			_apri_menu("stanza")
+	else:
+		_apri_menu("offline")
+
+
+## In una gara offline: se un amico sulla stessa rete crea una partita, la HUD lo dice (E per entrare).
+## (Il menu resta acceso anche in gara, nascosto: è lui che ascolta i "fari" delle partite.)
+func _invito_gara() -> void:
+	if hud == null or not is_instance_valid(hud) or menu == null or _online or _prova > 0.0:
+		return
+	var inv: Dictionary = menu.call("invito")
+	hud.set("invito", ("%s TI SFIDA ONLINE!   PREMI E PER ENTRARE" % String(inv["nome"])) if not inv.is_empty() else "")
+
+
+# ---------------------------------------------------------------- fluidità
+
+## Risoluzione 3D automatica: ogni 2 secondi di gara guarda gli FPS; se sono pochi abbassa un po' la risoluzione
+## (l'immagine resta della grandezza della finestra, solo un po' più morbida), se avanzano la rialza.
+func _process(delta: float) -> void:
+	_invito_gara()
+	if not Config.QUALITA_AUTO or gara == null or _pausa or _foto_ora:
+		return
+	_qualita_t += delta
+	if _qualita_t < 2.0:
+		return
+	_qualita_t = 0.0
+	var fps := Engine.get_frames_per_second()
+	var vp := get_viewport()
+	var s := vp.scaling_3d_scale
+	var nuova := s
+	if fps < float(Config.QUALITA_FPS[0]):
+		nuova = maxf(s - 0.05, float(Config.QUALITA_SCALA[0]))
+	elif fps > float(Config.QUALITA_FPS[1]):
+		nuova = minf(s + 0.05, float(Config.QUALITA_SCALA[1]))
+	if absf(nuova - s) > 0.001:
+		vp.scaling_3d_scale = nuova
+		if _prova > 0.0:
+			print("qualità: %d FPS -> risoluzione 3D %.2f" % [fps, nuova])
+
+
+# ---------------------------------------------------------------- prova automatica
+
+func _physics_process(delta: float) -> void:
+	if _prova <= 0.0 or gara == null:
+		return
+	_prova_t += delta
+	if _foto_k < _foto.size() and _prova_t >= float(_foto[_foto_k]) and not _foto_ora:
+		_foto_k += 1
+		_scatta(_foto_k)
+	if int(_prova_t * 60.0) % 600 == 0:
+		_stampa_prova(false)
+	if (_prova_t >= _prova or String(gara.get("stato")) == "fine") and not _foto_ora:
+		_stampa_prova(true)
+		get_tree().quit()
+
+
+func _stampa_prova(fine: bool) -> void:
+	var lung: float = pista.get("lunghezza")
+	var righe := []
+	var problemi := 0
+	for a in gara.get("classifica"):
+		var g: Node = a
+		var dist := float(g.get("progresso"))
+		var p: Vector3 = g.global_position
+		var i: int = g.get("idx")
+		var fuori := Vector2(p.x, p.z).distance_to(Vector2(pista.get("pos")[i].x, pista.get("pos")[i].z))
+		var largo := maxf(float(pista.get("sx")[i]), float(pista.get("dx")[i])) + 1.5
+		if fuori > largo:
+			problemi += 1
+		righe.append("%d. %-10s giro %d  %6.0f m  %5.1f km/h  y %.1f  (x %.0f, y %.0f, punto %d)  scia %.1f  danni %2.0f%%  %s%s" % [
+				int(g.get("posizione")), String(g.get("nome")), int(g.get("giro")), dist, float(g.get("v_avanti")) * 3.6,
+				p.y, p.x, -p.z, i, float(g.get("scia")), float(g.get("danno")) * 100.0, String(g.get("dati")["id"]),
+				"  FUORI PISTA!" if fuori > largo else ""])
+	print("--- prova %.0f s (stato %s, pista %.0f m) ---  %d FPS, %d disegni, segni delle gomme %d" % [_prova_t,
+			String(gara.get("stato")), lung, Engine.get_frames_per_second(),
+			Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), int(effetti.get("_segno_k")) if effetti else 0])
+	for r in righe:
+		print(r)
+	if fine:
+		var prima: Node = (gara.get("classifica") as Array)[0]
+		var ok := problemi == 0 and float(prima.get("progresso")) > lung * 0.5
+		print("PROVA OK" if ok else "PROVA CON PROBLEMI (fuori pista: %d, primo a %.0f m)" % [problemi, float(prima.get("progresso"))])
+
+
+## Due screenshot (telecamera ESTERNA e DRONE) della prova in corso, in _foto_dir.
+func _scatta(k: int) -> void:
+	if DisplayServer.get_name() == "headless" or camera == null:
+		return
+	_foto_ora = true
+	DirAccess.make_dir_recursive_absolute(_foto_dir)
+	var modo_prima: int = camera.get("modo")
+	for modo in [0, 1]:
+		camera.set("modo", modo)
+		camera.call("segui", gara.get("mia"))
+		for j in 4:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		var nome := "%s/foto_%02d_%s.png" % [_foto_dir, k, "esterna" if modo == 0 else "drone"]
+		img.save_png(nome)
+		print("foto: %s (%.0f s)" % [nome, _prova_t])
+	camera.set("modo", modo_prima)
+	camera.call("segui", gara.get("mia"))
+	_foto_ora = false

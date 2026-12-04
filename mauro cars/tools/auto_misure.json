@@ -1,0 +1,101 @@
+{
+ "parente_agile": {
+  "lunghezza": 3.74,
+  "larghezza": 1.69,
+  "altezza": 1.71,
+  "passo": 2.36,
+  "ruota": 0.295,
+  "sedile": [
+   -0.36,
+   0.52,
+   0.08
+  ],
+  "dietro": 1.77,
+  "davanti": 1.97,
+  "incl": 10,
+  "vernice": false,
+  "tetto": [
+   1.536,
+   0.33
+  ],
+  "ruote_triangoli": {
+   "RuotaAD": 2883,
+   "RuotaAS": 2883,
+   "RuotaPD": 2883,
+   "RuotaPS": 2883
+  }
+ },
+ "broksvagen": {
+  "lunghezza": 4.36,
+  "larghezza": 1.95,
+  "altezza": 1.1,
+  "passo": 2.43,
+  "ruota": 0.322,
+  "sedile": [
+   -0.38,
+   0.2,
+   -0.05
+  ],
+  "dietro": 2.09,
+  "davanti": 2.27,
+  "incl": 32,
+  "vernice": false,
+  "tetto": [
+   1.127,
+   0.2
+  ],
+  "ruote_triangoli": {
+   "RuotaAD": 2785,
+   "RuotaAS": 2795,
+   "RuotaPD": 2826,
+   "RuotaPS": 2828
+  }
+ },
+ "corsara_maurillo": {
+  "lunghezza": 3.99,
+  "larghezza": 1.78,
+  "altezza": 1.48,
+  "passo": 2.47,
+  "ruota": 0.3,
+  "sedile": [
+   0.0,
+   0.74,
+   0.35
+  ],
+  "dietro": 1.97,
+  "davanti": 2.02,
+  "incl": 0,
+  "vernice": false,
+  "tetto": [
+   0.879,
+   0.6
+  ],
+  "ruote_triangoli": {}
+ },
+ "jsntruck": {
+  "lunghezza": 4.7,
+  "larghezza": 2.02,
+  "altezza": 1.54,
+  "passo": 3.11,
+  "ruota": 0.371,
+  "sedile": [
+   -0.36,
+   0.6,
+   0.2
+  ],
+  "dietro": 2.51,
+  "davanti": 2.19,
+  "incl": 5,
+  "vernice": false,
+  "tetto": [
+   1.465,
+   0.45
+  ],
+  "ruote_triangoli": {
+   "RuotaAD": 184,
+   "RuotaAS": 180,
+   "RuotaPD": 184,
+   "RuotaPS": 180
+  }
+ }
+}
