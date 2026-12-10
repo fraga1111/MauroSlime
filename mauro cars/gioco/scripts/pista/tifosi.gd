@@ -54,6 +54,13 @@ static func costruisci(pista: Node3D, spazio: PhysicsDirectSpaceState3D, punti: 
 			continue
 		var a: Array = q
 		var p := Vector3(float(a[0]), 0.0, -float(a[1]))
+		# Allo sbocco di Vallisa i passanti stanno in disparte, davanti al cantonale.
+		var vallisa := Vector2(p.x, -p.z).distance_to(Vector2(-395.99, 368.68)) < 1.0
+		var dehors := Vector2(p.x, -p.z).distance_to(Vector2(-368.08, 423.97)) < 1.0
+		if vallisa:
+			p.x += 2.0
+		elif dehors:
+			p = Vector3(-372.4, 0.0, -433.6)
 		var r := spazio.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 60.0, p + Vector3.DOWN * 40.0, Config.LAYER_SUOLO))
 		if r.is_empty():
 			continue
@@ -66,6 +73,8 @@ static func costruisci(pista: Node3D, spazio: PhysicsDirectSpaceState3D, punti: 
 		verso = verso.normalized()
 		var lungo := Vector3(-verso.z, 0.0, verso.x)
 		var quanti := rng.randi_range(int(Config.TIFOSI_PER_GRUPPO[0]), int(Config.TIFOSI_PER_GRUPPO[1]))
+		if vallisa or dehors:
+			quanti = 2
 		var yaw := atan2(-verso.x, -verso.z)
 		for j in quanti:
 			var fila := j % 2
@@ -74,6 +83,8 @@ static func costruisci(pista: Node3D, spazio: PhysicsDirectSpaceState3D, punti: 
 			persone.append([Transform3D(b, p + off), MAGLIE[rng.randi() % MAGLIE.size()], rng.randf(),
 					PELLI[rng.randi() % PELLI.size()]])
 		# una o due bandiere per gruppo
+		if vallisa or dehors:
+			continue
 		for f in rng.randi_range(1, 2):
 			var fp := p + lungo * rng.randf_range(-quanti * 0.3, quanti * 0.3) - verso * 0.4
 			_bandiera(pista, fp, yaw, rng.randf() * 6.0)

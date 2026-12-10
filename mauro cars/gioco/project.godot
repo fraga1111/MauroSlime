@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Mauro Cars"
 config/description="Gare in macchina per le strade vere di Bari, da soli coi bot o in rete con gli amici."
-run/main_scene="res://main.tscn"
+run/main_scene="res://avvio.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 
 [display]

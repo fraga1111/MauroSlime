@@ -34,3 +34,8 @@ mauro cars/tools/shots/
 mauro cars/build/
 mauro cars/auto/*/old/
 mauro cars/auto/*/oldcar/
+
+# MAURO OF DUTY in un file solo per gli amici (StanzaFPS/tools/crea_exe.py): va nella Release di GitHub, non nel repo
+/build/
+
+mauro cars/map/calibra/

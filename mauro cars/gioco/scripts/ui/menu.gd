@@ -52,7 +52,7 @@ var _invito_ip := ""
 
 
 func _ready() -> void:
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # (solo le ancore lascerebbero il menu grande 0: tutto ammucchiato in alto)
 	var f := SystemFont.new()
 	f.font_names = PackedStringArray(["Impact", "Arial Black", "Arial"])
 	f.font_italic = true
@@ -100,7 +100,8 @@ func _ready() -> void:
 	_descr.anchor_bottom = 1.0
 	_descr.anchor_right = 1.0
 	_descr.offset_left = 70
-	_descr.offset_top = -92
+	_descr.offset_top = -62           # sotto la fascia a scacchi (che sta tra -112 e -68)
+	_descr.offset_bottom = -6
 	_descr.offset_right = -70
 	_descr.autowrap_mode = TextServer.AUTOWRAP_WORD
 	_descr.add_theme_font_override("font", _font_n)

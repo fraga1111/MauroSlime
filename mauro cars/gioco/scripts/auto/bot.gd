@@ -85,9 +85,16 @@ func guida(a: Node) -> void:
 		var jj := (i + k) % n
 		if sxs[jj] + dxs[jj] < Config.BOT_VICOLO_LARGO:
 			limite = minf(limite, sqrt(Config.BOT_VICOLO_VEL * Config.BOT_VICOLO_VEL + 2.0 * frena * k * passo))
+	# in fila nei vicoli: dietro a chi è davanti, senza spingerlo (aspetta che passi)
+	if sxs[i] + dxs[i] < Config.BOT_VICOLO_LARGO + 1.0:
+		var dav := _chi_davanti(a, p, i)
+		if dav.x < Config.BOT_FILA * 3.0:
+			limite = minf(limite, maxf(dav.y + (dav.x - Config.BOT_FILA) * 1.5, 0.0))
 	var gas := 0.0
 	var freno := 0.0
-	if v < limite - 1.0:
+	if limite < 0.8:
+		freno = 0.6 if v > 0.3 else 0.0
+	elif v < limite - 1.0:
 		gas = 1.0
 	elif v > limite + 2.0:
 		freno = clampf((v - limite) / 6.0, 0.35, 1.0)
@@ -135,6 +142,20 @@ func guida(a: Node) -> void:
 	a.set("in_mano", false)
 	a.set("in_nitro", usa_nitro and gas >= 1.0 and limite >= vmax * 0.98 and absf(sterzo) < 0.15
 			and float(a.get("nitro")) > 0.25)
+
+
+## La prima macchina davanti (entro 40 m di pista): Vector2(metri di pista, sua velocità).
+func _chi_davanti(a: Node, p: Node, i: int) -> Vector2:
+	var n: int = p.get("n")
+	var passo: float = p.get("passo")
+	var best := Vector2(INF, 0.0)
+	for o in a.get_tree().get_nodes_in_group("auto"):
+		if o == a:
+			continue
+		var d := posmod(int(o.get("idx")) - i, n) * passo
+		if d > 0.0 and d < 40.0 and d < best.x:
+			best = Vector2(d, maxf(float(o.get("v_avanti")), 0.0))
+	return best
 
 
 func _corsia_voluta(a: Node, p: Node, i: int, v: float) -> float:

@@ -11,6 +11,12 @@ extends Node3D
 ##   --ospita / --unisciti=IP / --nome=NOME   multiplayer senza passare dal menu
 ##   --foto=5,30,60   (con --prova) a quei secondi due screenshot, telecamera ESTERNA e DRONE, in --fotodir=CARTELLA
 ##                    (di solito tools/shots). In prova le opzioni (giri, bot...) NON si salvano.
+##   --foto_m=600,850 (con --prova) foto quando la TUA macchina passa quei metri di gara (punti precisi della pista)
+##   --menu=garage|principale|offline|online|ip|stanza|opzioni|record  --shot=FILE.png  [--invito_finto]
+##                    foto di una schermata del menu ed esce (--invito_finto = scritta lampeggiante di un amico finto)
+##   --viste=x,y,alto,bussola,inclinazione;...  (con --prova) telecamera FERMA in quei punti della mappa (metri: x est,
+##                    y nord; alto = metri sopra il suolo; bussola 0 = nord, 90 = est; inclinazione in gradi, negativa
+##                    = in giù): una foto per punto in --fotodir (vista_01.png...), poi esce. Per guardare la mappa.
 
 const Config := preload("res://scripts/config.gd")
 const InputSetup := preload("res://scripts/input_setup.gd")
@@ -54,6 +60,10 @@ var _foto: Array = []             # secondi della prova in cui fare gli screensh
 var _foto_k := 0
 var _foto_dir := "user://foto"
 var _foto_ora := false
+var _foto_m: Array = []           # metri di gara della mia macchina in cui fare gli screenshot
+var _foto_mk := 0
+var _shot_frame := -1             # --shot: fotogramma della foto del menu
+var _viste_fatte := false
 var _qualita_t := 0.0
 
 
@@ -69,6 +79,8 @@ func _ready() -> void:
 		for s in String(_args.get("foto", "")).split(",", false):
 			_foto.append(float(s))
 		_foto_dir = String(_args.get("fotodir", _foto_dir))
+		for s in String(_args.get("foto_m", "")).split(",", false):
+			_foto_m.append(float(s))
 	if bool(Salva.imp("schermo_intero")) and not _args.has("prova"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	for k in ["giri", "bot", "pilota"]:
@@ -119,7 +131,11 @@ func _ready() -> void:
 		_apri_menu()
 		_unisciti(String(_args["unisciti"]))
 	else:
-		_apri_menu()
+		_apri_menu(String(_args.get("menu", "")))
+		if _args.has("invito_finto"):
+			(menu.get("_trovate") as Dictionary)["192.168.1.50"] = ["MATTEO", 1, false, Rete.versione(), 1.0e9]
+	if _args.has("shot"):
+		_shot_frame = Engine.get_process_frames() + 40
 
 
 func _via_rete() -> void:
@@ -490,6 +506,9 @@ func _invito_gara() -> void:
 ## (l'immagine resta della grandezza della finestra, solo un po' più morbida), se avanzano la rialza.
 func _process(delta: float) -> void:
 	_invito_gara()
+	if _shot_frame > 0 and Engine.get_process_frames() >= _shot_frame:
+		_shot_frame = -1
+		_foto_menu()
 	if not Config.QUALITA_AUTO or gara == null or _pausa or _foto_ora:
 		return
 	_qualita_t += delta
@@ -516,7 +535,16 @@ func _physics_process(delta: float) -> void:
 	if _prova <= 0.0 or gara == null:
 		return
 	_prova_t += delta
+	if _args.has("viste") and not _viste_fatte and _prova_t >= 0.5:
+		_viste_fatte = true
+		_foto_viste()
 	if _foto_k < _foto.size() and _prova_t >= float(_foto[_foto_k]) and not _foto_ora:
+		_foto_k += 1
+		_scatta(_foto_k)
+	var mia_auto: Node = gara.get("mia")
+	if _foto_mk < _foto_m.size() and mia_auto and float(mia_auto.get("progresso")) >= float(_foto_m[_foto_mk]) \
+			and not _foto_ora:
+		_foto_mk += 1
 		_foto_k += 1
 		_scatta(_foto_k)
 	if int(_prova_t * 60.0) % 600 == 0:
@@ -554,6 +582,58 @@ func _stampa_prova(fine: bool) -> void:
 		print("PROVA OK" if ok else "PROVA CON PROBLEMI (fuori pista: %d, primo a %.0f m)" % [problemi, float(prima.get("progresso"))])
 
 
+## --shot: foto della schermata del menu (finestra fuori dallo schermo), poi esce.
+func _foto_menu() -> void:
+	await RenderingServer.frame_post_draw
+	var nome := String(_args["shot"])
+	DirAccess.make_dir_recursive_absolute(nome.get_base_dir())
+	get_viewport().get_texture().get_image().save_png(nome)
+	print("foto del menu: ", nome)
+	get_tree().quit()
+
+
+## --viste: telecamera ferma in ogni punto (x, y, metri sopra il suolo, bussola, inclinazione), una foto ciascuno.
+func _foto_viste() -> void:
+	_foto_ora = true
+	DirAccess.make_dir_recursive_absolute(_foto_dir)
+	var spazio := get_viewport().get_world_3d().direct_space_state
+	var pose := []
+	var viste := String(_args["viste"])
+	if viste == "vallisa":
+		viste = "-399.32,375.26,1.82,180,12.37,68" # map/5.png, formato 1295 × 768
+	elif viste == "ferrarese":
+		viste = "-348.32,430.90,1.95,266.28,-1.55,54.5" # map/2.png, formato 1553 × 645
+	for v in viste.split(";", false):
+		var n := v.split(",")
+		var x := float(n[0])
+		var y := float(n[1])
+		var q := PhysicsRayQueryParameters3D.create(Vector3(x, 300.0, -y), Vector3(x, -100.0, -y), Config.LAYER_SUOLO)
+		var colpo := spazio.intersect_ray(q)
+		var suolo := float((colpo["position"] as Vector3).y) if colpo else 0.0
+		pose.append([Vector3(x, suolo + float(n[2]), -y), float(n[3]) if n.size() > 3 else 0.0,
+				float(n[4]) if n.size() > 4 else -10.0, float(n[5]) if n.size() > 5 else 80.0])
+	var cam := Camera3D.new()
+	cam.fov = 80.0
+	cam.far = 3000.0
+	mondo.add_child(cam)
+	cam.current = true
+	if hud:
+		hud.visible = false
+	for k in pose.size():
+		var po: Array = pose[k]
+		cam.fov = float(po[3])
+		cam.global_position = po[0]
+		cam.rotation = Vector3(deg_to_rad(float(po[2])), -deg_to_rad(float(po[1])), 0.0)
+		for j in 6:
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var nome := "%s/vista_%02d.png" % [_foto_dir, k + 1]
+		get_viewport().get_texture().get_image().save_png(nome)
+		print("vista: %s (%.1f, %.1f, quota %.1f)" % [nome, float((po[0] as Vector3).x), -float((po[0] as Vector3).z),
+				float((po[0] as Vector3).y)])
+	get_tree().quit()
+
+
 ## Due screenshot (telecamera ESTERNA e DRONE) della prova in corso, in _foto_dir.
 func _scatta(k: int) -> void:
 	if DisplayServer.get_name() == "headless" or camera == null:
@@ -570,7 +650,8 @@ func _scatta(k: int) -> void:
 		var img := get_viewport().get_texture().get_image()
 		var nome := "%s/foto_%02d_%s.png" % [_foto_dir, k, "esterna" if modo == 0 else "drone"]
 		img.save_png(nome)
-		print("foto: %s (%.0f s)" % [nome, _prova_t])
+		var m: Node = gara.get("mia")
+		print("foto: %s (%.0f s, %.0f m, punto %d)" % [nome, _prova_t, float(m.get("progresso")), int(m.get("idx"))])
 	camera.set("modo", modo_prima)
 	camera.call("segui", gara.get("mia"))
 	_foto_ora = false

@@ -73,6 +73,9 @@ static func _frecce(p: Node3D, curve: Array) -> int:
 			var z := (-s * fuori - t0 * 0.8).normalized()        # verso la pista e verso chi arriva
 			var x := Vector3.UP.cross(z).normalized()
 			var xf := Transform3D(Basis(x, Vector3.UP, z), b + Vector3.UP * (NJ_ALTA + 0.42))
+			if Rect2(-410.0, 363.0, 14.0, 10.0).has_point(Vector2(b.x, -b.z)):
+				xf.basis = xf.basis.scaled(Vector3.ONE * 0.65)
+				xf.origin.y = b.y + NJ_ALTA * 0.45 + 0.24
 			if verso > 0.0:
 				verso_sx.append(xf)
 			else:
@@ -105,6 +108,8 @@ static func _gomme(p: Node3D, spazio: PhysicsDirectSpaceState3D, curve: Array) -
 			var pj: Vector3 = p.pos[jj]
 			for lungo in [-0.67, 0.0, 0.67]:             # 3 pile ogni 2 m: un muro di gomme
 				var c0 := pj + s * (fuori * (w + NJ_BASE + 0.4)) + t * float(lungo)
+				if Rect2(-411.0, 362.0, 18.0, 12.0).has_point(Vector2(c0.x, -c0.z)):
+					continue # al gomito di Vallisa il bordo è il cordolo in pietra
 				var y := _terra(spazio, c0, pj.y)
 				if absf(y - pj.y) > 0.7:                   # mare, mura, gradino: niente
 					continue

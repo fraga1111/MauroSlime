@@ -30,13 +30,27 @@ LARGA_MIN = 4.0             # mezza larghezza voluta minima (metri dal centro al
 STRETTA_MIN = 2.6           # ...ma nei vicoli di Bari vecchia (palazzi vicini) si scende fino a tanto
 LARGA_MAX = 8.5             # mezza larghezza massima
 MARGINE_PALAZZI = 1.2       # la transenna resta almeno così lontana dai muri dei palazzi
-MURO_MIN = 1.0             # nei vicoli più stretti fanno da bordo i MURI delle case (niente transenna): almeno tanto
-MURO_STACCO = 0.15         # ...e la collisione sta tanto davanti alla facciata
+MURO_MIN = 1.0             # dove fa da bordo il MURO di una casa (niente transenna): almeno tanto dal centro
+MURO_STACCO = 0.15         # ...e la collisione sta tanto davanti alla facciata (misurata ogni 10 cm)
+VICOLO_MEZZA = 2.2         # nei vicoli da muro a muro almeno 2 x tanto (4,4 m: una macchina larga 2 m passa
+                           # bene). Dove le case sono più vicine, ritaglia_mappa.py le SPOSTA un po' indietro
+                           # ("allarga" in percorso.json): il vicolo resta, ma ci si guida senza incastrarsi
 VICOLO = 9.0               # strada più stretta di così (da muro a muro): la pista sta nel mezzo
-PASSA = 2.3                # da muro a muro almeno tanto, se no la macchina (1,62 m) non passa: è un problema
 MONUMENTO = 1.0            # colonne e statue (punti "monumento" di OSM): ostacoli di questo raggio
+## SALTI: una rampa che fa volare le macchine (la costruisce pista.gd, con la collisione). "muro" = la linea del muro
+## da saltare (x, y): il bordo della rampa è parallelo al muro, "davanti" metri prima (dal lato da cui si arriva);
+## "lunga" = metri di rampa, "alta" = quanto è alto il bordo sopra il suolo dove la rampa comincia. La pista lì va
+## stretta (PASSAGGI con "larga"), così le transenne stanno sulla rampa.
+SALTI = [
+    # la Muraglia di Bari vecchia al Ferrarese (linea "mura" di OSM): sopra c'è il piano di Via Venezia (~1 m)
+    {"nome": "Salto della Muraglia", "muro": ((-341.3, 398.1), (-321.7, 462.2)), "davanti": 2.4,
+     "lunga": 20.0, "alta": 1.8},          # (parte dal lungomare, prima del prato rialzato ai piedi delle mura)
+]
 # ostacoli che OSM non ha (visti su Google Earth): (x, y, raggio)
-OSTACOLI_EXTRA = [(-392.0, 519.0, 2.8)]    # Fontana di Piazza Mercantile (vasca tonda, Earth 132 e 136)
+OSTACOLI_EXTRA = [(-392.0, 519.0, 2.8),    # Fontana di Piazza Mercantile (vasca tonda, Earth 132 e 136)
+                  (-319.6, 87.0, 5.4)]    # Fontana di Corso Cavour (vasca quadrata ~8,4 m, nello spartitraffico)
+## Gli OSTACOLI_EXTRA sono anche SOLIDI nel gioco ("ostacoli" in percorso.json, pista.gd _ostacoli): ci si sbatte
+## e la macchina si rompe (prima la Fontana di Corso Cavour si trapassava).
 SALTO = 0.8                 # la transenna si ferma prima di un dislivello così (mura, banchina, mare)
 SVASATURA = 0.6            # la transenna si avvicina al centro al massimo di tanto per metro (niente spigoli)
 RAGGIO_CURVE = 10           # quante volte si arrotondano le curve (più alto = curve più larghe)
@@ -70,6 +84,9 @@ PASSAGGI = [
     {"p": (-305, 318), "nome": "Lungomare Imperatore Augusto", "dritto": True},
     # Piazza del Ferrarese: la pista prende quasi tutta la piazza (dalle case al bordo verso il mare)
     {"p": (-312, 392), "nome": "", "larga": (10.0, 13.0)},
+    # SALTO DELLA MURAGLIA: dal lungomare si sale su una rampa larga 14 m e si vola oltre le mura (SALTI)
+    {"p": (-320, 395.5), "nome": "", "dritto": True, "larga": (7.0, 7.0)},
+    {"p": (-336, 402.3), "nome": "Salto della Muraglia", "dritto": True, "larga": (7.0, 7.0)},
     {"p": (-340, 404), "nome": "Piazza del Ferrarese", "dritto": True, "larga": (11.0, 20.0)},
     {"p": (-355, 428), "nome": "", "dritto": True, "larga": (11.0, 17.0)},
     {"p": (-370, 450), "nome": "", "dritto": True, "larga": (8.5, 13.0)},
@@ -143,7 +160,7 @@ PASSAGGI = [
     {"p": (-563, 110), "nome": "", "dritto": True},
     {"p": (-560, 73), "nome": "", "dritto": True},
     {"p": (-500, 76), "nome": "Via Calefati", "dritto": True},
-    {"p": (-333, 88), "nome": "Corso Cavour"},
+    {"p": (-333, 76), "nome": "Corso Cavour", "dritto": True},     # a sud della fontana (incrocio con Calefati)
     {"p": (-306, 70), "nome": "Teatro Petruzzelli", "dritto": True},
     {"p": (-297, -27), "nome": "Via Cognetti"},
     {"p": (65, 4), "nome": "Largo Adua"},
@@ -279,6 +296,15 @@ class Palazzi:
                 return True
             s += 0.25
         return False
+
+    def muro(self, p, d, massimo):
+        """Distanza precisa (10 cm) da p alla facciata del primo palazzo nella direzione d (massimo se non c'è)."""
+        s = 0.0
+        while s < massimo:
+            if self.distanza((p[0] + d[0] * s, p[1] + d[1] * s), 0.6) < 0.05:
+                return s
+            s += 0.1
+        return massimo
 
     def raggio(self, p, d, massimo, quote=None, h0=None, margine=MARGINE_PALAZZI):
         """Quanto si può andare da p nella direzione d (versore) prima di arrivare a MARGINE dai palazzi, al mare
@@ -479,14 +505,15 @@ def main() -> None:
     # 3. larghezza a sinistra e a destra: strada + marciapiede, fermata dai palazzi, dal mare e dai dislivelli
     out = []
     quote_centro = []
-    troppo_stretti = []   # punti dove la macchina tocca i muri da tutte e due le parti
     forzati = []          # punti dove la transenna finisce troppo vicina a un muro, al mare o a un dislivello
+    facciate = []         # nei vicoli: distanza vera dalla facciata (sinistra, destra), None = non è un muro
     for i, p in enumerate(tondi):
         t = tangente(tondi, i)
         sx = (-t[1], t[0])        # sinistra guardando avanti
         dx = (t[1], -t[0])
         h0 = quote.centro(p)
         quote_centro.append(h0)
+        facciate.append([None, None])
         voluta = max(LARGA_MIN, min(LARGA_MAX, mezza_osm(p) + MARCIAPIEDE))
         lg = min(larghe, key=lambda e: math.dist(p, e[0]))[1]     # piazze dove la pista si allarga apposta
         volute = lg if lg is not None else (voluta, voluta)
@@ -501,14 +528,19 @@ def main() -> None:
             rm = palazzi.raggio(p, d_, voluta, quote, h0, margine=MURO_STACCO)
             if rm < STRETTA_MIN and palazzi.muro_vicino(p, d_, rm + MURO_STACCO + 0.6):
                 muri |= bit
-                lati.append(max(MURO_MIN, rm))
-                if rm < MURO_MIN:
-                    forzati.append((i, r, rm))
-                    if rm + MURO_STACCO < PASSA / 2.0:
-                        troppo_stretti.append(i)
+                fm = palazzi.muro(p, d_, voluta + 1.0)          # la facciata vera (raggio sbaglia di ~0,5 m)
+                facciate[-1][bit - 1] = fm
+                lati.append(max(MURO_MIN, fm - MURO_STACCO))
             else:
                 lati.append(STRETTA_MIN)
                 forzati.append((i, r, rm))
+        # vicolo (muri da tutte e due le parti): almeno VICOLO_MEZZA per parte; muro da una parte sola: si
+        # allarga solo se in tutto non c'è posto (dall'altra parte la transenna di solito lascia spazio)
+        if muri == 3:
+            lati = [max(VICOLO_MEZZA, v) for v in lati]
+        elif muri:
+            k = 0 if muri == 1 else 1
+            lati[k] = max(lati[k], min(VICOLO_MEZZA, 2 * VICOLO_MEZZA - lati[1 - k]))
         out.append([p[0], p[1], lati[0], lati[1], muri])
     # curve strette: dal lato interno la transenna sta entro 0,75 x il raggio della curva
     n = len(out)
@@ -558,6 +590,50 @@ def main() -> None:
             for i in range(n - 1, -1, -1):
                 if not out[i][4] & bit:
                     out[i][k] = min(out[i][k], out[(i + 1) % n][k] + SVASATURA * PASSO)
+
+    # 3b. VICOLI ALLARGATI: dove il muro (collisione) sta oltre la facciata vera, la casa va spostata indietro di
+    # tanto (lo fa ritaglia_mappa.py): [indice, lato (1 = sinistra, 2 = destra), di quanto, facciata vera]
+    allarga = []
+    for i, q in enumerate(out):
+        for bit, k in ((1, 2), (2, 3)):
+            fm = facciate[i][bit - 1]
+            if fm is not None and q[4] & bit and q[k] + MURO_STACCO - fm > 0.05:
+                allarga.append([i, bit, round(q[k] + MURO_STACCO - fm, 2), round(fm, 2)])
+
+    # 3c. SALTI: dove la pista attraversa il bordo della rampa, larga quanto la pista (+ 0,8 m sotto le transenne)
+    salti = []
+    n = len(out)
+    for sa in SALTI:
+        (ax, ay), (bx, by) = sa["muro"]
+        L = math.hypot(bx - ax, by - ay)
+        mx, my = (bx - ax) / L, (by - ay) / L                       # lungo il muro
+        lato = lambda q: mx * (q[1] - ay) - my * (q[0] - ax)        # + = a sinistra del muro
+        lungo = lambda q: mx * (q[0] - ax) + my * (q[1] - ay)        # metri lungo il muro da (ax, ay)
+        ib = next((i for i in range(n) if lato(out[i - 1]) * lato(out[i]) < 0
+                   and abs(lato(out[i])) < 5 and -5 < lungo(out[i]) < L + 5), None)
+        if ib is None:
+            print("  ATTENZIONE: il salto '%s' non è sulla pista" % sa["nome"])
+            continue
+        verso = 1.0 if lato(out[ib - 3]) > 0 else -1.0             # da che parte si arriva
+        ox, oy = -my * verso * sa["davanti"], mx * verso * sa["davanti"]
+        bordo = lambda q: lato((q[0] - ox, q[1] - oy))
+        il = next(i for i in range(ib - 8, ib + 1) if bordo(out[i - 1]) * bordo(out[i]) <= 0)
+        t = tangente([r[:2] for r in out], il)
+        estremi = []
+        for k, segno in ((2, 1.0), (3, -1.0)):                      # transenna di sinistra, di destra
+            w = out[il][k] + 0.8
+            q0 = (out[il][0] - t[1] * w * segno, out[il][1] + t[0] * w * segno)
+            # da q0 lungo la pista fino al bordo
+            den = mx * t[1] - my * t[0]
+            u = -bordo(q0) / den if abs(den) > 1e-6 else 0.0
+            estremi.append((q0[0] + t[0] * u, q0[1] + t[1] * u))
+        inizio = (out[il][0] - t[0] * sa["lunga"], out[il][1] - t[1] * sa["lunga"])
+        base = quote.centro(inizio) or 0.0
+        salti.append({"nome": sa["nome"], "a": [round(v, 2) for v in estremi[0]], "b": [round(v, 2) for v in estremi[1]],
+                      "dir": [round(t[0], 4), round(t[1], 4)], "lunga": sa["lunga"], "base": round(base, 2),
+                      "alta": sa["alta"], "i": il})
+        print("  salto '%s': bordo al punto %d, rampa %.0f m alta %.1f m, larga %.1f m" % (
+            sa["nome"], il, sa["lunga"], sa["alta"], math.dist(*estremi)))
 
     # 4. controllo: la pista non deve toccare se stessa (due pezzi lontani nel giro ma vicini sulla mappa)
     n = len(out)
@@ -619,33 +695,42 @@ def main() -> None:
             peggio = min(rm for _, r, rm in gr)
             print("  stretto: %d punti a (%.0f, %.0f), indice %d, solo %.1f m dal centro a un ostacolo" % (
                 len(gr), *out[i][:2], i, peggio))
-    if troppo_stretti:
-        i = troppo_stretti[0]
-        print("  ATTENZIONE: %d punti dove la macchina non passa (muri a meno di %.1f m), il primo a (%.0f, %.0f)" % (
-            len(troppo_stretti), PASSA, *out[i][:2]))
-        problemi += len(troppo_stretti)
     nm = sum(1 for q in out if q[4])
     print("  muri delle case come bordo: %d punti (%.0f m)" % (nm, nm * PASSO))
+    if allarga:
+        peggio = max(allarga, key=lambda e: e[2])
+        print("  vicoli allargati (case spostate indietro): %d lati, fino a %.1f m a (%.0f, %.0f)" % (
+            len(allarga), peggio[2], *out[peggio[0]][:2]))
+    vic = [q[2] + q[3] for q in out if q[4] == 3]
+    if vic:
+        print("  vicoli: da muro a muro almeno %.1f m" % min(vic))
 
     lunghezza = n * PASSO
     USCITA.parent.mkdir(parents=True, exist_ok=True)
     USCITA.write_text(json.dumps({
         "_note": "Fatto da tools/pista_percorso.py: non modificare a mano. punti = [x est, y nord, mezza larghezza a "
                  "sinistra, mezza larghezza a destra, muri (1 = a sinistra fa da bordo il muro di una casa, 2 = a destra)] ogni 'passo' metri, in ordine di gara; il primo e' la partenza. "
-                 "tifosi = [x, y, direzione verso cui guardano (gradi, 0 = nord, orario), indice del punto].",
+                 "tifosi = [x, y, direzione verso cui guardano (gradi, 0 = nord, orario), indice del punto]. "
+                 "allarga = [indice, lato (1 = sinistra, 2 = destra), metri, facciata vera]: nei vicoli la casa va "
+                 "spostata indietro di tanto (ritaglia_mappa.py). salti = rampe (pista.gd): a, b = bordo (sinistra, "
+                 "destra), dir = verso di gara, lunga, base = quota dove comincia, alta. ostacoli = [x, y, raggio]: "
+                 "fontane, solide nel gioco.",
         "passo": PASSO,
         "lunghezza": round(lunghezza, 1),
         "punti": [[round(v, 2) for v in q[:4]] + [q[4]] for q in out],
         "tifosi": tifosi,
+        "allarga": allarga,
+        "salti": salti,
+        "ostacoli": [list(o) for o in OSTACOLI_EXTRA],
         "passaggi": [{"nome": pp["nome"], "p": list(pp["p"])} for pp in PASSAGGI],
     }, ensure_ascii=False), encoding="utf-8")
     print("pista: %.0f m, %d punti, larghezza %.1f-%.1f m, %d gruppi di tifosi, %d problemi -> %s" % (
         lunghezza, n, min(q[2] + q[3] for q in out), max(q[2] + q[3] for q in out), len(tifosi), problemi,
         USCITA.relative_to(QUI)))
-    anteprima(d, out, tifosi)
+    anteprima(d, out, tifosi, salti)
 
 
-def anteprima(d, out, tifosi) -> None:
+def anteprima(d, out, tifosi, salti=()) -> None:
     from PIL import Image, ImageDraw
     xs = [q[0] for q in out]
     ys = [q[1] for q in out]
@@ -674,6 +759,10 @@ def anteprima(d, out, tifosi) -> None:
     dr.line(sinistra + [sinistra[0]], fill=(230, 40, 40), width=2)
     dr.line(destra + [destra[0]], fill=(240, 240, 240), width=2)
     dr.line([f(q) for q in out] + [f(out[0])], fill=(255, 220, 0), width=1)
+    for sa in salti:
+        a, b, t, L = sa["a"], sa["b"], sa["dir"], sa["lunga"]
+        dr.polygon([f(a), f(b), f((b[0] - t[0] * L, b[1] - t[1] * L)), f((a[0] - t[0] * L, a[1] - t[1] * L))],
+                   fill=(255, 150, 0))
     for tf in tifosi:
         c = f(tf)
         dr.ellipse([c[0] - 4, c[1] - 4, c[0] + 4, c[1] + 4], fill=(0, 220, 255))

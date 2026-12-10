@@ -8,6 +8,7 @@ extends RefCounted
 const Config := preload("res://scripts/config.gd")
 
 const FILE := "res://mappa/bari_pista.glb"
+const DETTAGLI := "res://mappa/bari_vecchia_dettagli.glb"
 const ATMOSFERA_FILE := "res://mappa/atmosfera.json"
 const SUOLO := ["terreno", "strada", "ciclabile", "marciapiede", "piazza", "verde", "parcheggio", "banchina", "molo"]
 const PER_CAMERA := ["facciata", "tetto", "mattoni_fondo"]
@@ -27,6 +28,12 @@ static func costruisci(radice: Node3D, pista_pos: PackedVector3Array) -> void:
 	var m := scena.instantiate() as Node3D
 	m.name = "Bari"
 	radice.add_child(m)
+	var dettagli := (load(DETTAGLI) as PackedScene).instantiate()
+	radice.add_child(dettagli)
+	for settore: MeshInstance3D in dettagli.find_children("*", "MeshInstance3D", true, false):
+		settore.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		settore.visibility_range_end = 105.0
+		settore.visibility_range_end_margin = 8.0
 	var suolo := StaticBody3D.new()
 	suolo.name = "Suolo"
 	suolo.collision_layer = Config.LAYER_SUOLO

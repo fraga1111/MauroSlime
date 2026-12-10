@@ -1,6 +1,8 @@
 """MAPPA DELLA PISTA: ritaglia la mappa grande di Bari (Mauro of Duty, largo_adua.glb, 160 MB) lungo la pista.
 
 - tiene solo i pezzi di città entro VISTA metri dalla pista (la mappa è a quadretti da 80 m);
+- ALLARGA I VICOLI: dove pista_percorso.py ha messo il muro della pista oltre la facciata vera ("allarga" in
+  percorso.json), le case si spostano un po' indietro (facciate, finestre, balconi, cornici...: tutto tranne il suolo);
 - SVUOTA LA CARREGGIATA: auto parcheggiate, motorini, cassonetti, pali, alberi, panchine, dehors, fioriere... che stanno
   DENTRO le transenne vengono tolti (ogni oggetto è un pezzo staccato della mesh: se il suo centro è in pista, via).
   Strade, piazze, marciapiedi e palazzi (TIENI) non si toccano mai.
@@ -32,9 +34,17 @@ TIENI = ("terreno", "strada", "ciclabile", "marciapiede", "piazza", "verde", "pa
          "grondaia", "clima", "zoccolo", "cisterna", "q_", "insegna", "cassone", "tenda", "mattoni_fondo",
          "muro_invisibile", "scogli", "mare", "acqua", "vetro_chiesa", "banchina", "molo")
 ## ...tranne questi: sono "verde" ma stanno IN MEZZO alla strada (le fioriere alte 1,2 m di Via Sparano), quindi
-## dentro le transenne si tolgono come le panchine (e pista_percorso.py non le conta come suolo).
-SGOMBRA = ("verde_fioriera",)
+## dentro le transenne si tolgono come le panchine (e pista_percorso.py non le conta come suolo); e il parapetto
+## della Muraglia dove la pista la salta (rampa al Ferrarese: le macchine ci passavano attraverso).
+SGOMBRA = ("verde_fioriera", "cornice_mura")
 GRANDE = 600.0         # pezzi più grandi di così (mare, terreno lontano) si tengono comunque
+## VICOLI ALLARGATI: la casa si sposta indietro di "quanto" fino alla facciata, poi sempre meno fino a CEDE metri
+## dentro la casa (si stringe un po'). SIGMA = metri lungo la pista in cui lo spostamento di un punto si allarga ai
+## vicini (niente scalini tra un punto e l'altro). Il suolo (strade, piazze, terreno) non si sposta mai.
+CEDE = 5.0
+SIGMA = 1.6
+FERMI = ("terreno", "strada", "ciclabile", "marciapiede", "piazza", "verde", "parcheggio", "cordolo", "strisce",
+         "banchina", "molo", "mare", "acqua", "scogli")
 
 
 # ------------------------------------------------------------------ glb
@@ -153,6 +163,56 @@ class Pista:
         return bool(self.dentro[y0:y1, x0:x1].any())
 
 
+class Allarga:
+    """Spostamento delle case nei vicoli allargati ("allarga" di percorso.json): [indice, lato, metri, facciata]."""
+
+    def __init__(self, dati: dict):
+        p = np.array(dati["punti"], dtype=np.float64)
+        al = dati.get("allarga", [])
+        self.vuoto = not al
+        if self.vuoto:
+            return
+        n = len(p)
+        # i punti allargati e qualche vicino (lì lo spostamento torna a zero)
+        usa = sorted({(i + k) % n for i, *_ in al for k in range(-4, 5)})
+        k = {i: j for j, i in enumerate(usa)}
+        t = p[[(i + 1) % n for i in usa], :2] - p[[(i - 1) % n for i in usa], :2]
+        self.T = t / np.linalg.norm(t, axis=1, keepdims=True)
+        self.N = np.stack([-self.T[:, 1], self.T[:, 0]], 1)            # verso sinistra
+        self.P = p[usa, :2]
+        self.D = np.zeros((len(usa), 2))                                 # metri (sinistra, destra)
+        self.F = np.ones((len(usa), 2))                                  # facciata vera (sinistra, destra)
+        for i, lato, quanto, fac in al:
+            self.D[k[i], lato - 1] = quanto
+            self.F[k[i], lato - 1] = fac
+        self.lo = self.P.min(0) - CEDE - 10.0
+        self.hi = self.P.max(0) + CEDE + 10.0
+
+    def tocca(self, lo, hi) -> bool:
+        return not self.vuoto and lo[0] < self.hi[0] and hi[0] > self.lo[0] and lo[1] < self.hi[1] and hi[1] > self.lo[1]
+
+    def spostamento(self, xy: np.ndarray) -> np.ndarray:
+        """Spostamento (metri, x est e y nord) dei punti xy (k x 2)."""
+        out = np.zeros_like(xy)
+        for a in range(0, len(xy), 20000):
+            q = xy[a:a + 20000]
+            v = q[:, None, :] - self.P[None, :, :]                          # k x m x 2
+            s = (v * self.T[None]).sum(2)                                  # lungo la pista
+            u = (v * self.N[None]).sum(2)                                  # di lato (+ = sinistra)
+            lato = (u < 0).astype(int)
+            D = np.take_along_axis(np.broadcast_to(self.D[None], (len(q),) + self.D.shape), lato[..., None], 2)[..., 0]
+            F = np.take_along_axis(np.broadcast_to(self.F[None], (len(q),) + self.F.shape), lato[..., None], 2)[..., 0]
+            f = np.clip(1.0 - (np.abs(u) - F) / CEDE, 0.0, 1.0)
+            w = np.exp(-s * s / (2 * SIGMA * SIGMA))
+            quanto = w * D * f                                             # k x m
+            M = quanto.max(1)                                              # quanto si sposta (il più grande)
+            verso = (quanto[..., None] * np.sign(u)[..., None] * self.N[None]).sum(1)
+            lung = np.linalg.norm(verso, axis=1)
+            ok = (M > 0.005) & (lung > 1e-9)
+            out[a:a + 20000][ok] = verso[ok] / lung[ok, None] * M[ok, None]
+        return out
+
+
 def pezzi_staccati(pos: np.ndarray, tri: np.ndarray) -> np.ndarray:
     """Per ogni vertice, il numero del pezzo staccato (vertici nello stesso punto = uniti)."""
     q = np.round(pos * 50.0).astype(np.int64)                 # 2 cm
@@ -176,7 +236,11 @@ def pezzi_staccati(pos: np.ndarray, tri: np.ndarray) -> np.ndarray:
 def main() -> None:
     if not SORGENTE.exists():
         sys.exit("manca la mappa grande: %s" % SORGENTE)
-    pista = Pista(json.loads(PISTA.read_text(encoding="utf-8")))
+    dati_pista = json.loads(PISTA.read_text(encoding="utf-8"))
+    pista = Pista(dati_pista)
+    allarga = Allarga(dati_pista)
+    spostati = {}                           # accessor POSITION originale -> nuovo (case spostate nei vicoli)
+    n_spostati = 0
     j, binario = leggi_glb(SORGENTE)
     nuovo_bin = bytearray(binario)          # si aggiungono in fondo i nuovi indici
     tolti_oggetti = 0
@@ -184,8 +248,43 @@ def main() -> None:
 
     tenuti = []
 
+    def sposta_case(n: dict, m: np.ndarray) -> int:
+        """Vicoli allargati: sposta i vertici del pezzo (nuovo accessor POSITION). Quanti vertici ha spostato."""
+        mesh = json.loads(json.dumps(j["meshes"][n["mesh"]]))
+        inv = np.linalg.inv(m[:3, :3])
+        mossi = 0
+        for prim in mesh["primitives"]:
+            a = prim["attributes"]["POSITION"]
+            if a in spostati:
+                prim["attributes"]["POSITION"] = spostati[a][0]
+                mossi += spostati[a][1]
+                continue
+            pos = leggi_accessor(j, binario, a).astype(np.float64)
+            mondo = pos @ m[:3, :3].T + m[:3, 3]
+            d = allarga.spostamento(np.stack([mondo[:, 0], -mondo[:, 2]], 1))
+            via = np.abs(d).sum(1) > 0.0
+            if not via.any():
+                spostati[a] = (a, 0)
+                continue
+            dw = np.stack([d[:, 0], np.zeros(len(d)), -d[:, 1]], 1)            # (x est, y nord) -> glTF
+            nuovo = (pos + dw @ inv.T).astype(np.float32)
+            nuovo_bin.extend(b"\0" * (-len(nuovo_bin) % 4))
+            j["bufferViews"].append({"buffer": 0, "byteOffset": len(nuovo_bin), "byteLength": nuovo.nbytes,
+                                     "target": 34962})
+            nuovo_bin.extend(nuovo.tobytes())
+            j["accessors"].append({"bufferView": len(j["bufferViews"]) - 1, "componentType": 5126,
+                                   "count": int(len(nuovo)), "type": "VEC3",
+                                   "min": [float(v) for v in nuovo.min(0)], "max": [float(v) for v in nuovo.max(0)]})
+            spostati[a] = (len(j["accessors"]) - 1, int(via.sum()))
+            prim["attributes"]["POSITION"] = spostati[a][0]
+            mossi += spostati[a][1]
+        if mossi:
+            j["meshes"].append(mesh)
+            n["mesh"] = len(j["meshes"]) - 1
+        return mossi
+
     def visita(i: int, padre: np.ndarray) -> None:
-        nonlocal tolti_oggetti, tolti_tri
+        nonlocal tolti_oggetti, tolti_tri, n_spostati
         n = j["nodes"][i]
         m = padre @ matrice(n)
         figli = n.get("children", [])
@@ -243,6 +342,8 @@ def main() -> None:
                 if cambiata:
                     j["meshes"].append(mesh)
                     n["mesh"] = len(j["meshes"]) - 1
+            if allarga.tocca(lo2, hi2) and not nome.startswith(FERMI):
+                n_spostati += sposta_case(n, m)
         tenuti.append(i)
         for f in figli:
             visita(f, m)
@@ -327,9 +428,10 @@ def main() -> None:
     out["buffers"] = [{"byteLength": len(out_bin)}]
     out.setdefault("asset", {})["extras"] = {"ritaglio": "pista di Mauro Cars da largo_adua.glb, %g m intorno" % VISTA}
     scrivi_glb(USCITA, out, bytes(out_bin))
-    print("mappa della pista: %d pezzi su %d, tolti dalla carreggiata %d oggetti (%d triangoli) -> %s (%.1f MB)" % (
-        sum(1 for n in nuovi["nodes"] if "mesh" in n), sum(1 for n in j["nodes"] if "mesh" in n),
-        tolti_oggetti, tolti_tri, USCITA.relative_to(QUI), USCITA.stat().st_size / 1e6))
+    print("mappa della pista: %d pezzi su %d, tolti dalla carreggiata %d oggetti (%d triangoli), vicoli allargati "
+          "(%d vertici spostati) -> %s (%.1f MB)" % (
+              sum(1 for n in nuovi["nodes"] if "mesh" in n), sum(1 for n in j["nodes"] if "mesh" in n),
+              tolti_oggetti, tolti_tri, n_spostati, USCITA.relative_to(QUI), USCITA.stat().st_size / 1e6))
 
 
 if __name__ == "__main__":

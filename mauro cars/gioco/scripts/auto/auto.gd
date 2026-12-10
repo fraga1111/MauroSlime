@@ -45,6 +45,9 @@ var scia := 0.0                  # 0..1: quanto è in scia dietro un'altra macch
 var danno := 0.0                 # 0..1: quanto è rotta (va più piano); non si aggiusta fino alla fine della gara
 var _botta := 0.0                # dopo un danno, per un attimo niente altro danno (la stessa botta vista due volte)
 var a_terra := true
+var _trasp_fantasma := 0.0       # trasparenza del "fantasma" (lampeggia dopo il rientro in pista)
+var _trasp := 0.0                # trasparenza messa ora (fantasma o troppo vicina alla telecamera)
+var _pend := 0.0                 # salita sotto la macchina (m per m): sale piano e scende subito (un gradino non è una rampa)
 var contromano := 0.0
 
 ## dove è in gara (lo aggiorna scripts/gara/gara.gd)
@@ -115,6 +118,9 @@ func metti_nome(si_vede: bool) -> void:
 	targhetta.outline_modulate = Color(colore.darkened(0.55), 1.0)
 	targhetta.position = Vector3(0.0, float(dati.get("altezza", 1.5)) + 0.85, 0.0)
 	targhetta.visibility_range_end = Config.NOMI_DISTANZA
+	targhetta.visibility_range_begin = Config.NOMI_VICINO
+	targhetta.visibility_range_begin_margin = 4.0
+	targhetta.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 	targhetta.layers = 2
 	add_child(targhetta)
 
@@ -137,20 +143,30 @@ func rientra(t: Transform3D) -> void:
 	fantasma = Config.RIENTRO_FANTASMA
 
 
-## Una botta forte (m/s contro il muro o contro l'altra macchina): la macchina si rompe un po'.
-func rompi(forza: float) -> void:
+## Quanto rompe una botta a `forza` m/s contro l'ostacolo (0..DANNO_MAX): -1% piano, -30% a tutta velocità.
+static func danno_botta(forza: float) -> float:
+	if forza <= Config.DANNO_SOGLIA:
+		return 0.0
+	var t := clampf((forza - Config.DANNO_SOGLIA) / (Config.DANNO_PIENO - Config.DANNO_SOGLIA), 0.0, 1.0)
+	return lerpf(Config.DANNO_MIN, Config.DANNO_MAX, pow(t, Config.DANNO_CURVA))
+
+
+## Una botta (m/s contro il muro o contro l'altra macchina): la macchina si rompe. `parte` = quanta parte dei
+## danni prende (1 = chi sbatte o tampona, DANNO_TAMPONATO = chi viene tamponato).
+func rompi(forza: float, parte := 1.0) -> void:
 	if guida == Guida.RETE or bloccata or _botta > 0.0:
 		return
-	var f := forza - Config.DANNO_SOGLIA
-	if f <= 0.0:
+	var d := danno_botta(forza) * parte * (Config.DANNO_BOT if guida == Guida.BOT else 1.0)
+	if d <= 0.0:
 		return
-	danno = minf(danno + f * Config.DANNO_PER_MS * (Config.DANNO_BOT if guida == Guida.BOT else 1.0), 1.0)
+	danno = minf(danno + d, 1.0)
 	_botta = 0.4
 
 
 ## Quanto va forte adesso rispetto ai suoi numeri: più forte in scia, più piano se rotta (lo usa anche bot.gd).
+## 30% di danni = 30% più lenta; oltre il 90% cammina pianissimo.
 func fattore_vel() -> float:
-	return (1.0 + Config.SCIA_VEL * scia) * (1.0 - Config.DANNO_VEL * danno)
+	return (1.0 + Config.SCIA_VEL * scia) * maxf(1.0 - danno, Config.DANNO_VEL_MIN)
 
 
 ## Scia: c'è una macchina poco davanti, quasi in fila e che va dalla stessa parte? (0 = no, 1 = scia piena)
@@ -190,11 +206,11 @@ func _physics_process(delta: float) -> void:
 		fantasma -= delta
 		collision_mask = Config.LAYER_TRANSENNE
 		collision_layer = 0
-		_trasparenza(0.55 if fmod(fantasma, 0.3) < 0.18 else 0.2)
+		_trasp_fantasma = 0.55 if fmod(fantasma, 0.3) < 0.18 else 0.2
 		if fantasma <= 0.0:
 			collision_mask = Config.LAYER_TRANSENNE | Config.LAYER_AUTO
 			collision_layer = Config.LAYER_AUTO
-			_trasparenza(0.0)
+			_trasp_fantasma = 0.0
 
 	var avanti := Vector3(-sin(yaw), 0.0, -cos(yaw))
 	var destra := Vector3(cos(yaw), 0.0, -sin(yaw))
@@ -205,7 +221,7 @@ func _physics_process(delta: float) -> void:
 	var scia_voluta := _scia_voluta(avanti, destra) if not bloccata else 0.0
 	scia = move_toward(scia, scia_voluta, delta * Config.SCIA_PRESA * (1.0 if scia_voluta > scia else 2.0))
 	var vmax: float = float(dati["vel_max"]) * _vel_scala() * fattore_vel()
-	var accel: float = float(dati["accel"]) * (1.0 + Config.SCIA_SPINTA * scia) * (1.0 - Config.DANNO_SPINTA * danno)
+	var accel: float = float(dati["accel"]) * (1.0 + Config.SCIA_SPINTA * scia) * maxf(1.0 - Config.DANNO_SPINTA * danno, 0.2)
 	var freno: float = float(dati["freno"])
 
 	# nitro: serbatoio che si svuota tenendo SHIFT (col gas) e si riempie da solo
@@ -286,8 +302,12 @@ func _physics_process(delta: float) -> void:
 			if rel > 0.3:
 				altra.call("spinta", -n * minf(rel * 0.5, Config.SPINTA_MAX))
 				urto = maxf(urto, rel * 0.6)
-				rompi(rel)                                  # si rompono tutte e due
-				altra.call("rompi", rel)
+				# chi va addosso all'altra (tampona) prende tutti i danni, chi viene tamponato solo
+				# DANNO_TAMPONATO; frontale o di lato si dividono secondo chi correva di più verso l'altra
+				var mia_parte := clampf(colpo / rel, 0.0, 1.0)
+				var sua_parte := clampf(((vo as Vector3).dot(n) if vo is Vector3 else 0.0) / rel, 0.0, 1.0)
+				rompi(rel, lerpf(Config.DANNO_TAMPONATO, 1.0, mia_parte))
+				altra.call("rompi", rel, lerpf(Config.DANNO_TAMPONATO, 1.0, sua_parte))
 			contatto = true
 			continue
 		striscia = true
@@ -340,25 +360,38 @@ func _suolo(delta: float) -> void:
 			suolo = float(pista.call("altezza", idx))
 	else:
 		suolo = (validi.min() + validi.max()) / 2.0 if validi.size() < 4 else (h[0] + h[1]) / 2.0
+	var pend := 0.0
+	if not is_nan(h[0]) and not is_nan(h[1]):
+		pend = (float(h[0]) - float(h[1])) / float(dati["passo"])
+	_pend = pend if pend < _pend else lerpf(_pend, pend, clampf(delta * 8.0, 0.0, 1.0))
+	var sale := v_avanti * _pend if v_avanti > 0.0 else 0.0         # m/s in su seguendo la rampa
 	var y := global_position.y
+	# in cima a una rampa la strada sparisce sotto le ruote: si vola, con la spinta in su della rampa
+	if a_terra and _pend > Config.SALTO_PENDENZA and suolo < y + sale * delta - 0.2:
+		vy = sale
 	if y > suolo + 0.35 or vy > 0.5:
+		var prima := vy
 		vy -= Config.GRAVITA * delta
 		y += vy * delta
 		if y <= suolo:
 			y = suolo
 			vy = 0.0
+			if prima < -Config.ATTERRA_BOTTA:          # atterraggio pesante: la telecamera trema, si sente la botta
+				urto = maxf(urto, -prima * 0.5)
 		a_terra = y <= suolo + 0.05
 	else:
-		y = lerpf(y, suolo, clampf(delta * Config.SALITA_SUOLO, 0.0, 1.0))
+		y = lerpf(y + sale * delta, suolo, clampf(delta * Config.SALITA_SUOLO, 0.0, 1.0))
 		vy = 0.0
 		a_terra = true
 	global_position.y = y
 	# inclinazione: davanti/dietro e sinistra/destra
 	var bec := 0.0
 	var rol := 0.0
-	if not is_nan(h[0]) and not is_nan(h[1]):
+	if not a_terra:                                    # in volo: il muso segue la traiettoria (in su, poi giù)
+		bec = atan2(vy, maxf(absf(v_avanti), 5.0)) * 0.6
+	elif not is_nan(h[0]) and not is_nan(h[1]):
 		bec = atan2(float(h[0]) - float(h[1]), float(dati["passo"]))
-	if not is_nan(h[2]) and not is_nan(h[3]):
+	if a_terra and not is_nan(h[2]) and not is_nan(h[3]):
 		rol = atan2(float(h[3]) - float(h[2]), lato * 2.0)
 	var k := clampf(delta * 8.0, 0.0, 1.0)
 	_beccheggio = lerpf(_beccheggio, clampf(bec, -0.35, 0.35), k)
@@ -392,6 +425,14 @@ func _vel_scala() -> float:
 
 func _process(delta: float) -> void:
 	modello.aggiorna(delta, v_avanti, sterzo, in_freno > 0.1 and v_avanti > 0.5 or in_mano)
+	# trasparente se "fantasma" o se sta attaccata alla telecamera (ma non la macchina che la telecamera segue)
+	var t := _trasp_fantasma
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.get("bersaglio") != self 			and cam.global_position.distance_to(global_position + Vector3.UP * 0.8) < Config.AUTO_TRASPARENTE:
+		t = maxf(t, 0.7)
+	if absf(t - _trasp) > 0.01:
+		_trasp = t
+		_trasparenza(t)
 
 
 func fari(acceso: bool) -> void:

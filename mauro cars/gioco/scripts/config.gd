@@ -27,6 +27,13 @@ const PROGRESSO_FINESTRA := 30  # punti della pista cercati intorno all'ultimo (
 # --- guida (valori comuni; ogni macchina in dati/macchine.gd ha i suoi) -----------
 const GRAVITA := 18.0
 const SALITA_SUOLO := 18.0      # quanto in fretta la macchina segue il suolo (gradini, marciapiedi)
+## SALTI (rampe in pista.gd): la macchina vola quando la strada "sparisce" mentre sale una rampa più ripida di
+## SALTO_PENDENZA (fine della rampa): parte con la velocità in su della rampa. SALTO_CURVA = forma della rampa
+## (1 = dritta, più alto = sempre più ripida verso il bordo). Atterrando più forte di ATTERRA_BOTTA m/s la
+## telecamera trema e si sente la botta.
+const SALTO_PENDENZA := 0.07
+const SALTO_CURVA := 1.3
+const ATTERRA_BOTTA := 5.0
 const ATTRITO_ROTOLO := 1.2     # senza gas rallenta da sola (m/s²)...
 const ATTRITO_ARIA := 0.0016    # ...più l'aria (× velocità²)
 const ADERENZA := 24.0          # quanto in fretta sparisce lo scivolamento di lato (m/s²): più alto = più incollata
@@ -54,15 +61,25 @@ const SCIA_VEL_MIN := 12.0      # ...e vai almeno a tanto (m/s, ~43 km/h)
 const SCIA_VEL := 0.07          # in scia piena: velocità massima +7%...
 const SCIA_SPINTA := 0.35       # ...e accelerazione +35%
 const SCIA_PRESA := 1.5         # quanto in fretta entra la scia (al secondo); esce due volte più in fretta
-## DANNI: le botte forti (transenne o altre macchine) rompono un po' la macchina, che va più piano fino alla fine
-## della gara. Con tanti danni esce fumo dal cofano.
-const DANNO_SOGLIA := 11.0      # botte sotto tanti m/s (~40 km/h dritti contro il muro) non rompono niente
-const DANNO_PER_MS := 0.015     # danno per ogni m/s oltre la soglia (botta secca a 20 m/s = 13%)
-const DANNO_BOT := 0.25         # i bot sbattono molto più spesso di una persona: prendono un quarto dei danni
-const DANNO_VEL := 0.15         # macchina distrutta (danni al 100%): velocità massima -15%...
-const DANNO_SPINTA := 0.25      # ...e accelerazione -25%
+## DANNI: ogni botta (transenne o altre macchine) rompe la macchina fino alla fine della gara, come nella realtà:
+## conta la velocità CONTRO l'ostacolo (di striscio poco, dritti contro il muro tanto). Botta piano = DANNO_MIN,
+## a tutta velocità = DANNO_MAX; in mezzo cresce come l'energia (DANNO_CURVA). La macchina va più piano della
+## stessa percentuale (30% di danni = 30% più lenta); oltre il 90% cammina pianissimo (DANNO_VEL_MIN).
+## Con tanti danni esce fumo dal cofano. Riquadro in alto a destra dell'HUD (ui/hud.gd _danni).
+const DANNO_SOGLIA := 2.5       # botte sotto tanti m/s (~9 km/h contro il muro, o strisciare) non rompono niente
+const DANNO_PIENO := 40.0       # botta a tanti m/s (~145 km/h, la velocità massima) = DANNO_MAX
+const DANNO_MIN := 0.01         # botta appena sopra la soglia: -1%
+const DANNO_MAX := 0.30         # botta a tutta velocità: -30%
+const DANNO_CURVA := 1.5        # 1 = in linea; 1,5: a 72 km/h ~-10%, a 108 km/h ~-19%
+const DANNO_TAMPONATO := 0.1    # chi viene tamponato prende questa parte dei danni di chi tampona (30% -> 3%)
+const DANNO_BOT := 0.1          # i bot sbattono molto più spesso di una persona: prendono un decimo dei danni
+const DANNO_VEL_MIN := 0.12     # velocità massima mai sotto questa parte (danni al 90% e oltre: ~18 km/h)
+const DANNO_SPINTA := 0.8       # accelerazione: -80% a danni 100% (-24% a danni 30%)
 const DANNO_FUMO := 0.3         # oltre questi danni esce fumo dal cofano (più danni, più fumo e più nero)
-const NOMI_DISTANZA := 120.0    # il nome sopra le macchine degli altri si vede fino a tanti metri
+const NOMI_DISTANZA := 120.0    # il nome sopra le macchine degli altri si vede fino a tanti metri...
+const NOMI_VICINO := 9.0        # ...e solo da tanti metri in su (da vicino il nome copriva mezzo schermo)
+const AUTO_TRASPARENTE := 4.5   # un'altra macchina più vicina di così alla telecamera diventa trasparente (copriva
+                                # la tua nei vicoli, quando quella dietro ti sta attaccata)
 
 # --- bot (scripts/auto/bot.gd) -------------------------------------------------------
 ## Per difficoltà: aderenza in curva che il bot si fida a usare (m/s²), velocità massima (× quella della
@@ -76,6 +93,8 @@ const BOT_GUARDA := 7.0         # metri davanti a sé dove punta (+ BOT_GUARDA_V
 const BOT_GUARDA_VEL := 0.5
 const BOT_VICOLO_LARGO := 4.5   # pista più stretta di così (vicoli, muri delle case come bordo): i bot rallentano...
 const BOT_VICOLO_VEL := 13.0     # ...fino a tanto (m/s, ~47 km/h)
+const BOT_FILA := 7.5           # nei vicoli i bot stanno in fila: almeno tanti metri dietro a chi è davanti (niente
+                                # spintoni: prima si incastravano tutti nelle curve di Via Roberto il Guiscardo)
 const ELASTICO_METRI := 300.0   # bot più avanti di te di tanti metri: vanno un po' più piano; più indietro: più forte
 const ELASTICO_SPINGE := 0.07   # ...fino a tanto più veloci (0,07 = +7%) quando sono indietro
 const ELASTICO_FRENA := 0.05    # ...e tanto più lenti quando sono avanti (0 = niente aiuto)

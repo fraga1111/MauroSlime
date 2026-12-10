@@ -5,12 +5,13 @@
 # tools/ultima_prova_foto.log. Uso (da Git Bash, nella cartella "mauro cars"):
 #   bash tools/prova_foto.sh                       # 1 giro, 5 bot, foto a 3, 25, 50, 75, 100, 125 s
 #   FOTO=10,40 SECONDI=60 bash tools/prova_foto.sh --camera=drone
+#   FOTO= bash tools/prova_foto.sh --viste="-339,406,1.5,300,-5;-330,395,25,300,-50"   # telecamera ferma: vista_NN.png
 cd "$(dirname "$0")/.." || exit 1
 CASA="$(pwd)"
 G="$(pwd)/../Godot/Godot_v4.7.2-stable_win64_console.exe"
-FOTO="${FOTO:-3,25,50,75,100,125}"
+FOTO="${FOTO-3,25,50,75,100,125}"
 mkdir -p tools/shots
-rm -f tools/shots/foto_*.png tools/shots/foglio_*.png
+rm -f tools/shots/foto_*.png tools/shots/foglio_*.png tools/shots/vista_*.png
 DIR="$(cd tools/shots && pwd -W)"
 cd gioco || exit 1
 if [ ! -f override.cfg ]; then

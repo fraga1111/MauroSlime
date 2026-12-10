@@ -3,6 +3,7 @@ extends Node3D
 ##   - le TRANSENNE New Jersey bianche e rosse ai due lati (grafica unica + una collisione sola); nei vicoli
 ##     di Bari vecchia fanno da bordo i muri delle case: lì solo la collisione, davanti alla facciata;
 ##   - la LINEA DI PARTENZA a scacchi, le caselle della griglia e il PORTALE col semaforo (5 luci);
+##   - le RAMPE DEI SALTI ("salti" in percorso.json: la Muraglia al Ferrarese), con la collisione del suolo;
 ##   - i TIFOSI (scripts/pista/tifosi.gd).
 ## Serve anche a tutti gli altri: dov'è un punto della pista, quanto è larga, quanto curva (bot), a che punto
 ## del giro è una macchina (gara). Coordinate del gioco: x = est, z = -nord (come Mauro of Duty), y = su.
@@ -28,6 +29,8 @@ var dx := PackedFloat32Array()           # ... e di destra
 var muri := PackedByteArray()            # 1 = a sinistra fa da bordo il muro di una casa (vicoli), 2 = a destra
 var curv := PackedFloat32Array()         # curvatura (1/raggio, metri): per i bot
 var passaggi: Array = []                 # nomi dei posti (per la minimappa e i messaggi)
+var ostacoli: Array = []                 # fontane solide: [centro (quota 0), raggio] ("ostacoli" in percorso.json)
+var salti: Array = []                    # rampe: [a, b (bordo, sinistra e destra), dir (verso di gara), lunga, base, alta]
 var _tifosi_json: Array = []
 var _luci: Array[StandardMaterial3D] = []
 var _spenta: StandardMaterial3D
@@ -63,17 +66,26 @@ func leggi() -> void:
 		var b := tang[(i + 3) % n]
 		curv[i] = absf(a.signed_angle_to(b, Vector3.UP)) / (6.0 * passo)
 	_tifosi_json = d.get("tifosi", [])
+	for sa in d.get("salti", []):
+		var g: Dictionary = sa
+		salti.append([Vector3(float(g["a"][0]), 0.0, -float(g["a"][1])), Vector3(float(g["b"][0]), 0.0, -float(g["b"][1])),
+				Vector3(float(g["dir"][0]), 0.0, -float(g["dir"][1])), float(g["lunga"]), float(g["base"]), float(g["alta"])])
 	passaggi = d.get("passaggi", [])
+	for o in d.get("ostacoli", []):
+		var q: Array = o
+		ostacoli.append([Vector3(float(q[0]), 0.0, -float(q[1])), float(q[2])])
 
 
 ## Da chiamare quando le collisioni della mappa ci sono già (dopo un paio di fotogrammi di fisica):
 ## trova l'altezza del suolo e costruisce transenne, partenza, portale e tifosi.
 func costruisci() -> void:
 	var spazio := get_world_3d().direct_space_state
+	_rampe()
+	_ostacoli(spazio)
 	var ultima := 0.0
 	for i in n:
 		var h := _terra(spazio, pos[i], ultima)
-		pos[i].y = h
+		pos[i].y = maxf(h, quota_salto(pos[i]))
 		ultima = h
 	_transenne(spazio)
 	_partenza(spazio)
@@ -200,7 +212,7 @@ func _transenne(spazio: PhysicsDirectSpaceState3D) -> void:
 		for i in n:
 			var w: float = sx[i] if lato > 0.0 else dx[i]
 			var p: Vector3 = pos[i] + sinistra(i) * (w * lato)
-			p.y = _terra(spazio, p, pos[i].y)
+			p.y = maxf(_terra(spazio, p, pos[i].y), quota_salto(p))
 			if absf(p.y - pos[i].y) > 1.2:       # gradino strano (muretto, buco): resta all'altezza della pista
 				p.y = pos[i].y
 			linea[i] = p
@@ -226,9 +238,20 @@ func _transenne(spazio: PhysicsDirectSpaceState3D) -> void:
 			var x := su.cross(avanti).normalized()
 			var base := Basis(x, su, avanti).scaled(Vector3(1.0, 1.0, (lungo + 0.04) / 2.0))
 			var centro: Vector3 = (a + b) / 2.0 + fuori * (NJ_BASE / 2.0)
+			# Cordolo in pietra al gomito di Vallisa, lungo il medesimo bordo fisico.
+			var vallisa := Rect2(-410.0, 363.0, 14.0, 10.0).has_point(Vector2(centro.x, -centro.z))
+			var sul_fronte := Vector2(centro.x + 372.66, -centro.z - 411.56)
+			var lungo_negozi := sul_fronte.dot(Vector2(-0.06478, 0.99790))
+			var distanza_negozi := sul_fronte.dot(Vector2(0.99790, 0.06478))
+			var cordolo := vallisa or (lungo_negozi > -11 and lungo_negozi < 43 and distanza_negozi > -1 and distanza_negozi < 12)
+			if cordolo:
+				base.y *= 0.45
 			mm.set_instance_transform(k, Transform3D(base, centro))
 			var rossa := i % 2 == 0
-			mm.set_instance_custom_data(k, Color(0.82, 0.06, 0.05) if rossa else Color(0.93, 0.93, 0.9))
+			var colore := Color(0.82, 0.06, 0.05) if rossa else Color(0.93, 0.93, 0.9)
+			if cordolo:
+				colore = Color(0.46, 0.46, 0.45) if rossa else Color(0.51, 0.51, 0.49)
+			mm.set_instance_custom_data(k, colore)
 			k += 1
 			facce.append_array(_faccia(a, b))      # collisione: un muro verticale sulla faccia verso la pista
 	var mi := MultiMeshInstance3D.new()
@@ -252,6 +275,145 @@ func _transenne(spazio: PhysicsDirectSpaceState3D) -> void:
 	cs.shape = forma
 	corpo.add_child(cs)
 	add_child(corpo)
+
+
+# ---------------------------------------------------------------- salti
+
+## Quota della rampa di un salto nel punto p (-INF se lì non c'è una rampa). La rampa è sempre più ripida
+## verso il bordo (come un trampolino): quota = base + alta * f^1,6, f = 0 all'inizio e 1 sul bordo.
+func quota_salto(p: Vector3) -> float:
+	var best := -INF
+	for r in salti:
+		var a: Vector3 = r[0]
+		var ab: Vector3 = r[1] - a
+		var d: Vector3 = r[2]
+		var v := p - a
+		var det := d.x * ab.z - ab.x * d.z
+		if absf(det) < 1e-6:
+			continue
+		var u := (d.x * v.z - v.x * d.z) / det           # 0..1 lungo il bordo
+		var w := (ab.x * v.z - ab.z * v.x) / det          # metri prima del bordo
+		if u < 0.0 or u > 1.0 or w < 0.0 or w > float(r[3]):
+			continue
+		best = maxf(best, float(r[4]) + float(r[5]) * pow(1.0 - w / float(r[3]), Config.SALTO_CURVA))
+	return best
+
+
+## Le rampe: sopra grigia (con una striscia gialla e nera sul bordo), fianchi e fronte gialli e neri.
+## Collisione solo sopra, sul LAYER_SUOLO: le macchine ci salgono con i loro raggi (auto.gd) e dal bordo volano.
+## Fontane (OSTACOLI_EXTRA di pista_percorso.py): un cilindro invisibile sullo strato delle transenne, così le
+## macchine ci sbattono (e si rompono, auto.gd rompi) invece di passarci attraverso.
+func _ostacoli(spazio: PhysicsDirectSpaceState3D) -> void:
+	for o in ostacoli:
+		var c: Vector3 = o[0]
+		var q := PhysicsRayQueryParameters3D.create(c + Vector3.UP * 60.0, c + Vector3.DOWN * 60.0, Config.LAYER_SUOLO)
+		var r := spazio.intersect_ray(q)
+		var y: float = (r["position"] as Vector3).y if r else 0.0
+		var corpo := StaticBody3D.new()
+		corpo.name = "Fontana"
+		corpo.collision_layer = Config.LAYER_TRANSENNE
+		corpo.collision_mask = 0
+		var forma := CylinderShape3D.new()
+		forma.radius = float(o[1]) - 0.3
+		forma.height = 3.0
+		var cs := CollisionShape3D.new()
+		cs.shape = forma
+		corpo.add_child(cs)
+		add_child(corpo)
+		corpo.global_position = Vector3(c.x, y + 1.2, c.z)
+
+
+func _rampe() -> void:
+	if salti.is_empty():
+		return
+	var img := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	for y in 32:
+		for x in 32:
+			img.set_pixel(x, y, Color(0.98, 0.76, 0.05) if ((x + y) / 8) % 2 == 0 else Color(0.07, 0.07, 0.07))
+	var strisce := _mat(Color.WHITE, 0.7)
+	strisce.albedo_texture = ImageTexture.create_from_image(img)
+	var grigia := _mat(Color(0.24, 0.24, 0.26), 0.85)
+	var facce := PackedVector3Array()
+	for r in salti:
+		var a: Vector3 = r[0]
+		var b: Vector3 = r[1]
+		var d: Vector3 = r[2]
+		var lunga: float = r[3]
+		var base: float = r[4]
+		var alta: float = r[5]
+		var sotto := base - 0.6
+		var largo := a.distance_to(b)
+		var fuori_a := ((a - b) - d * (a - b).dot(d)).normalized()
+		var sopra := SurfaceTool.new()
+		var bordo := SurfaceTool.new()
+		sopra.begin(Mesh.PRIMITIVE_TRIANGLES)
+		bordo.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var righe := 16
+		for k in righe:
+			var f0 := float(k) / righe
+			var f1 := float(k + 1) / righe
+			var y0 := base + alta * pow(f0, Config.SALTO_CURVA)
+			var y1 := base + alta * pow(f1, Config.SALTO_CURVA)
+			var A0 := a - d * lunga * (1.0 - f0) + Vector3.UP * y0
+			var B0 := b - d * lunga * (1.0 - f0) + Vector3.UP * y0
+			var A1 := a - d * lunga * (1.0 - f1) + Vector3.UP * y1
+			var B1 := b - d * lunga * (1.0 - f1) + Vector3.UP * y1
+			var su := (B0 - A0).cross(A1 - A0).normalized()
+			if su.y < 0.0:
+				su = -su
+			var st := bordo if k == righe - 1 else sopra          # l'ultima riga a strisce
+			var v0 := lunga * f0 / 1.6
+			var v1 := lunga * f1 / 1.6
+			_tri(st, [A0, B0, B1], [Vector2(0, v0), Vector2(largo / 1.6, v0), Vector2(largo / 1.6, v1)], su)
+			_tri(st, [A0, B1, A1], [Vector2(0, v0), Vector2(largo / 1.6, v1), Vector2(0, v1)], su)
+			facce.append_array([A0, B0, B1, A0, B1, A1])
+			# fianchi (dal suolo, anche sotto, fino a sopra)
+			for lato in [[A0, A1, fuori_a], [B0, B1, -fuori_a]]:
+				var p0: Vector3 = lato[0]
+				var p1: Vector3 = lato[1]
+				var g0 := Vector3(p0.x, sotto, p0.z)
+				var g1 := Vector3(p1.x, sotto, p1.z)
+				var u0 := lunga * f0 / 0.8
+				var u1 := lunga * f1 / 0.8
+				_tri(bordo, [g0, g1, p1], [Vector2(u0, sotto / 0.8), Vector2(u1, sotto / 0.8), Vector2(u1, p1.y / 0.8)], lato[2])
+				_tri(bordo, [g0, p1, p0], [Vector2(u0, sotto / 0.8), Vector2(u1, p1.y / 0.8), Vector2(u0, p0.y / 0.8)], lato[2])
+		# il fronte del bordo (verso dove si atterra)
+		var At := a + Vector3.UP * (base + alta)
+		var Bt := b + Vector3.UP * (base + alta)
+		var Ag := Vector3(a.x, sotto, a.z)
+		var Bg := Vector3(b.x, sotto, b.z)
+		_tri(bordo, [Ag, Bg, Bt], [Vector2(0, sotto / 0.8), Vector2(largo / 0.8, sotto / 0.8), Vector2(largo / 0.8, Bt.y / 0.8)], d)
+		_tri(bordo, [Ag, Bt, At], [Vector2(0, sotto / 0.8), Vector2(largo / 0.8, Bt.y / 0.8), Vector2(0, At.y / 0.8)], d)
+		var mesh := sopra.commit()
+		mesh = bordo.commit(mesh)
+		var mi := MeshInstance3D.new()
+		mi.name = "RampaSalto"
+		mi.mesh = mesh
+		mi.set_surface_override_material(0, grigia)
+		mi.set_surface_override_material(1, strisce)
+		add_child(mi)
+	var corpo := StaticBody3D.new()
+	corpo.name = "RampeCollisione"
+	corpo.collision_layer = Config.LAYER_SUOLO
+	corpo.collision_mask = 0
+	var forma := ConcavePolygonShape3D.new()
+	forma.backface_collision = true
+	forma.set_faces(facce)
+	var cs := CollisionShape3D.new()
+	cs.shape = forma
+	corpo.add_child(cs)
+	add_child(corpo)
+
+
+## Un triangolo girato verso su (la faccia davanti è quella in senso orario vista da fuori, come vuole Godot).
+static func _tri(st: SurfaceTool, p: Array, uv: Array, su: Vector3) -> void:
+	var ordine := [0, 1, 2]
+	if (Vector3(p[1]) - Vector3(p[0])).cross(Vector3(p[2]) - Vector3(p[0])).dot(su) > 0.0:
+		ordine = [0, 2, 1]
+	for k in ordine:
+		st.set_normal(su)
+		st.set_uv(uv[k])
+		st.add_vertex(p[k])
 
 
 ## Collisione di un pezzo di bordo: un muro verticale da a a b (da 0,6 m sotto il suolo a MURO_ALTO).
