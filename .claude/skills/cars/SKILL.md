@@ -17,9 +17,10 @@ leggi solo la riga della tabella "Dove cambiare cosa" che serve, non tutto.
 | come guidano i bot | `auto/bot.gd` |
 | schermo in gara (STATO AUTO, minimappa, contachilometri, classifica) | `ui/hud.gd` (una funzione per pezzo, chiamate da `_draw`) |
 | giri, semaforo, classifica, scritte | `gara/gara.gd` |
-| menu | `ui/menu.gd` (deve restare SEMPLICE) |
+| menu | `ui/menu.gd` (deve restare SEMPLICE); aspetto dei pulsanti `ui/pulsante.gd`, caratteri e colori `ui/stile.gd`, auto in vetrina `ui/vetrina.gd` |
 | multiplayer | `gara/rete.gd` (+ `auto.gd stato/ricevi` per cosa si manda) |
 | pista, transenne | `tools/pista_percorso.py` → poi `python tools/pista_percorso.py` (0 problemi) e GUARDA `tools/anteprima_pista.png` |
+| facciata vera di un palazzo da una foto (`map/N.png`) | `tools/facciate_foto.py` (raddrizza e pulisce) + `gioco/facciate/facciate.json` (su quale muro) + `pista/facciate.gd` (la monta); niente Blender, passi nella riga "Facciate VERE" di `mauro cars/CLAUDE.md` |
 | fumo, scintille, segni | `auto/effetti.gd`; suoni `audio_effetti.gd`, `audio_motore.gd` |
 
 NON leggere: `actors/`, `data/` (copie di Mauro of Duty), `percorso.json` (generato), i `.glb`, `main.gd` intero

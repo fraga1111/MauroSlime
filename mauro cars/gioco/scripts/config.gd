@@ -76,8 +76,10 @@ const DANNO_BOT := 0.1          # i bot sbattono molto più spesso di una person
 const DANNO_VEL_MIN := 0.12     # velocità massima mai sotto questa parte (danni al 90% e oltre: ~18 km/h)
 const DANNO_SPINTA := 0.8       # accelerazione: -80% a danni 100% (-24% a danni 30%)
 const DANNO_FUMO := 0.3         # oltre questi danni esce fumo dal cofano (più danni, più fumo e più nero)
-const NOMI_DISTANZA := 120.0    # il nome sopra le macchine degli altri si vede fino a tanti metri...
-const NOMI_VICINO := 9.0        # ...e solo da tanti metri in su (da vicino il nome copriva mezzo schermo)
+const FRECCIA_ALTA := 0.7       # freccia sull'auto dell'amico in rete: tanti metri sopra il tetto
+const FRECCIA_GRANDE := [30.0, 17.0]   # quanto è grande (pixel) da vicino e da lontano...
+const FRECCIA_DISTANZA := [10.0, 150.0]   # ...tra queste distanze (metri)
+const FRECCIA_BORDO := 70.0     # se l'amico è fuori dallo schermo la freccia sta a tanti pixel dal bordo e punta verso di lui
 const AUTO_TRASPARENTE := 4.5   # un'altra macchina più vicina di così alla telecamera diventa trasparente (copriva
                                 # la tua nei vicoli, quando quella dietro ti sta attaccata)
 
@@ -136,6 +138,9 @@ const QUALITA_SCALA := [0.62, 0.85]   # risoluzione 3D minima e massima (0.85 = 
 const FRECCE_CURVA := 1.0 / 28.0     # curve più strette di così (1 / raggio in metri): cartelli a frecce sulla transenna esterna
 const GOMME_CURVA := 1.0 / 15.0      # ...e di così (tornanti): pile di gomme dietro la transenna esterna
 const STRISCIONI_OGNI := 170.0       # metri tra uno striscione e l'altro sui rettilinei
+
+# --- facciate dalle foto (scripts/pista/facciate.gd) --------------------------------------
+const FACCIATE_LUCE := 1.0          # quanto sono chiare (1 = come nella foto)
 
 # --- effetti (scripts/auto/effetti.gd, scripts/audio_effetti.gd) ------------------------
 const SEGNI_SCIVOLA := 3.0           # m/s di scivolamento di lato oltre cui le gomme lasciano il segno, fumano e stridono

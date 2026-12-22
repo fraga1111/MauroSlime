@@ -6,6 +6,8 @@ extends Control
 ## Minimappa, contachilometri e stato auto sono in stile NEON: nero + luci al neon e ombre (funzioni _neon...).
 ##   in basso a destra    MEZZO CONTACHILOMETRI al neon (0-220 km/h) e serbatoio del NITRO
 ##   in mezzo             semaforo, messaggi (VIA!, ULTIMO GIRO...), CONTROMANO, classifica (TAB) e risultati
+##   FRECCIA ROSA         sull'auto dell'amico in rete (_frecce_amici); i bot non ne hanno
+## In gara non ci sono nomi (richiesta dell'utente): solo nella classifica (TAB e arrivo) c'è il nome dell'AUTO.
 ## La gara è scripts/gara/gara.gd; la telecamera scripts/camera_gara.gd.
 
 const Gara := preload("res://scripts/gara/gara.gd")
@@ -101,8 +103,10 @@ func _draw() -> void:
 	size = get_viewport_rect().size          # (sotto un CanvasLayer le ancore non sempre prendono tutto lo schermo)
 	var w := size.x
 	var h := size.y
+	_frecce_amici(mia)
 	_pannello_sinistra(mia)
 	_danni(Vector2(w - 74, 74), mia)
+	_danni_altri(Vector2(w - 74, 176), mia)
 	var lato := clampf(h * 0.42, 220.0, 360.0)
 	_minimappa(Rect2(16, h - 34 - lato, lato, lato), mia)
 	_contachilometri(Vector2(w - 150, h - 44), mia)
@@ -172,11 +176,10 @@ func _distacchi(mia: Node) -> void:
 			continue
 		var v := maxf((absf(float(mia.get("v_avanti"))) + absf(float(o.get("v_avanti")))) / 2.0, 8.0)
 		var sec := absf(float(o.get("progresso")) - float(mia.get("progresso"))) / v
-		var nome := String(o.get("nome")).left(11)
 		if j < k:
-			righe.append(["DAVANTI", nome, "+%.1f s" % sec, Color(1.0, 0.55, 0.45)])
+			righe.append(["DAVANTI", "+%.1f s" % sec, Color(1.0, 0.55, 0.45)])
 		else:
-			righe.append(["DIETRO", nome, "-%.1f s" % sec, Color(0.55, 1.0, 0.6)])
+			righe.append(["DIETRO", "-%.1f s" % sec, Color(0.55, 1.0, 0.6)])
 	if righe.is_empty():
 		return
 	draw_rect(Rect2(16, 220, 300, 14 + 30 * righe.size()), SCURO)
@@ -184,8 +187,7 @@ func _distacchi(mia: Node) -> void:
 		var r: Array = righe[j]
 		var y := 246 + 30 * j
 		draw_string(_font_n, Vector2(36, y), String(r[0]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.65))
-		draw_string(_font_n, Vector2(116, y), String(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
-		draw_string(_font_n, Vector2(236, y), String(r[2]), HORIZONTAL_ALIGNMENT_LEFT, -1, 19, r[3])
+		draw_string(_font_n, Vector2(146, y), String(r[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, r[2])
 
 
 func _riga(p: Vector2, etichetta: String, valore: String) -> void:
@@ -221,6 +223,53 @@ func _neon_punto(p: Vector2, r: float, col: Color) -> void:
 	draw_circle(p, r * 1.6, Color(col, 0.3))
 	draw_circle(p, r, col)
 	draw_circle(p, r * 0.45, col.lerp(Color.WHITE, 0.7))
+
+
+## FRECCIA sull'auto di ogni amico in rete (peer != 0; i bot hanno peer 0 e niente freccia): sta sopra il tetto e si vede
+## anche dietro i palazzi. Se l'auto è fuori dallo schermo la freccia va sul bordo e punta da quella parte (in basso =
+## è dietro di te).
+func _frecce_amici(mia: Node) -> void:
+	var cam := camera as Camera3D
+	if cam == null or not cam.is_inside_tree():
+		return
+	var centro := size / 2.0
+	var campo := centro - Vector2.ONE * Config.FRECCIA_BORDO
+	for c in gara.get("auto"):
+		if not is_instance_valid(c) or c == mia or int(c.get("peer")) == 0:
+			continue
+		var tetto: Vector3 = (c as Node3D).get_global_transform_interpolated().origin
+		tetto.y += float((c.get("dati") as Dictionary)["altezza"]) + Config.FRECCIA_ALTA
+		var loc := cam.get_global_transform_interpolated().affine_inverse() * tetto      # (z negativa = davanti)
+		var k := inverse_lerp(Config.FRECCIA_DISTANZA[0], Config.FRECCIA_DISTANZA[1], loc.length())
+		var r := lerpf(Config.FRECCIA_GRANDE[0], Config.FRECCIA_GRANDE[1], clampf(k, 0.0, 1.0))
+		var verso := Vector2(loc.x, loc.z)                    # dietro: destra/sinistra e in basso
+		if loc.z < -0.1:
+			var p := cam.unproject_position(tetto)
+			verso = p - centro
+			if absf(verso.x) <= campo.x and absf(verso.y) <= campo.y:
+				var su := sin(Time.get_ticks_msec() * 0.005) * r * 0.14
+				_freccia(p + Vector2(0, su), Vector2.DOWN, r)
+				continue
+		if verso.length() < 0.001:
+			verso = Vector2.DOWN
+		# dal centro verso l'amico, fino al bordo del campo
+		var fino := minf(campo.x / maxf(absf(verso.x), 0.001), campo.y / maxf(absf(verso.y), 0.001))
+		_freccia(centro + verso * fino, verso.normalized(), r)
+
+
+## Punta di freccia al neon rosa con la punta in p.
+func _freccia(p: Vector2, dir: Vector2, r: float) -> void:
+	var lato := dir.orthogonal()
+	var pts := PackedVector2Array([p, p - dir * r * 1.35 + lato * r * 0.85, p - dir * r * 0.95, p - dir * r * 1.35 - lato * r * 0.85])
+	var ombra := PackedVector2Array()
+	for q in pts:
+		ombra.append(q + Vector2(3, 5))
+	draw_colored_polygon(ombra, Color(0, 0, 0, 0.45))
+	draw_circle(p - dir * r * 0.8, r * 1.3, Color(NEON_ROSA, 0.12))
+	draw_colored_polygon(pts, NEON_ROSA)
+	pts.append(pts[0])
+	draw_polyline(pts, Color(0.05, 0.0, 0.03, 0.9), 5.0, true)
+	draw_polyline(pts, NEON_ROSA.lerp(Color.WHITE, 0.65), 2.0, true)
 
 
 ## MINIMAPPA senza sfondo, inclinata come vista un po' di lato (in alto più stretta e schiacciata): la pista è un
@@ -260,14 +309,12 @@ func _minimappa(r: Rect2, mia: Node) -> void:
 			continue
 		var q: Vector3 = c.global_position
 		var cp: Vector2 = f.call(Vector2(q.x, q.z))
-		var persona := int(c.get("peer")) != 0 or int(c.get("guida")) == 1   # un amico (1 = GIOCATORE), non un bot
+		var persona := _persona(c)
 		draw_circle(cp + Vector2(3, 5), 5.0, Color(0, 0, 0, 0.5))
-		var col: Color = NEON_ROSA if persona else Color(c.get("colore")).lerp(NEON_ARANCIO, 0.35)
+		var col := _colore_pallino(c)
 		_neon_punto(cp, 5.0 if persona else 4.0, col)
-		# posizione in gara accanto al pallino (e il nome per gli amici in rete)
+		# posizione in gara accanto al pallino
 		var etichetta := str(int(c.get("posizione")))
-		if persona and int(c.get("peer")) != 0:
-			etichetta += " " + String(c.get("nome")).left(8)
 		draw_string_outline(_font_n, cp + Vector2(9, 5), etichetta, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, Color.BLACK)
 		draw_string(_font_n, cp + Vector2(9, 5), etichetta, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, col.lerp(Color.WHITE, 0.5))
 	var mq: Vector3 = mia.global_position
@@ -345,8 +392,7 @@ func _danni(c: Vector2, mia: Node) -> void:
 	var danno: float = mia.get("danno")
 	var sana := 1.0 - danno
 	var lampo := clampf(_botta_t - 1.0, 0.0, 0.6) / 0.6     # 1 subito dopo la botta, 0 dopo 0,6 s
-	var col := NEON_VERDE.lerp(NEON_GIALLO, clampf(danno / 0.4, 0.0, 1.0))
-	col = col.lerp(NEON_ROSSO, clampf((danno - 0.4) / 0.4, 0.0, 1.0))
+	var col := _colore_danno(danno)
 	if lampo > 0.0:
 		col = col.lerp(Color.WHITE, lampo * 0.6)
 	c += Vector2(sin(Time.get_ticks_msec() * 0.09), 0.0) * 3.0 * lampo
@@ -395,6 +441,43 @@ func _danni(c: Vector2, mia: Node) -> void:
 				Color(NEON_ROSSO, a), Color(0, 0, 0, a))
 
 
+
+## Colore della salute: verde -> giallo -> rosso.
+func _colore_danno(danno: float) -> Color:
+	var col := NEON_VERDE.lerp(NEON_GIALLO, clampf(danno / 0.4, 0.0, 1.0))
+	return col.lerp(NEON_ROSSO, clampf((danno - 0.4) / 0.4, 0.0, 1.0))
+
+
+## Un amico (1 = GIOCATORE), non un bot.
+func _persona(a: Node) -> bool:
+	return int(a.get("peer")) != 0 or int(a.get("guida")) == 1
+
+
+## Colore del pallino di un'altra macchina (minimappa e danni degli altri): rosa = amico.
+func _colore_pallino(a: Node) -> Color:
+	return NEON_ROSA if _persona(a) else Color(a.get("colore")).lerp(NEON_ARANCIO, 0.35)
+
+
+## DANNI DEGLI ALTRI, in piccolo sotto STATO AUTO: una riga per macchina in ordine di gara, con la posizione, lo
+## stesso pallino della minimappa e la percentuale SANA (come la nostra). Niente nomi. c = centro della prima riga.
+func _danni_altri(c: Vector2, mia: Node) -> void:
+	var altri: Array[Node] = []
+	for a in gara.get("auto"):
+		if is_instance_valid(a) and a != mia:
+			altri.append(a)
+	altri.sort_custom(func(x: Node, y: Node) -> bool: return int(x.get("posizione")) < int(y.get("posizione")))
+	for k in altri.size():
+		var danno: float = altri[k].get("danno")
+		var y := c.y + k * 21.0
+		var testi := [[str(int(altri[k].get("posizione"))), -34.0, HORIZONTAL_ALIGNMENT_RIGHT, 14.0, Color(1, 1, 1, 0.75)],
+				["%d%%" % int(round((1.0 - danno) * 100.0)), -4.0, HORIZONTAL_ALIGNMENT_RIGHT, 42.0, _colore_danno(danno)]]
+		for t in testi:
+			var p := Vector2(c.x + float(t[1]), y + 5.0)
+			draw_string_outline(_font_n, p, t[0], t[2], t[3], 15, 5, Color(0, 0, 0, 0.9))
+			draw_string(_font_n, p, t[0], t[2], t[3], 15, t[4])
+		_neon_punto(Vector2(c.x - 10.0, y), 3.5, _colore_pallino(altri[k]))
+
+
 func _semaforo(c: Vector2) -> void:
 	var stato := String(gara.get("stato"))
 	var luci: int = gara.get("luci")
@@ -415,7 +498,7 @@ func _semaforo(c: Vector2) -> void:
 
 func _tabella(finale: bool) -> void:
 	var righe: Array = gara.call("righe")
-	var w := 720.0
+	var w := 760.0
 	var h := 120.0 + righe.size() * 40.0 + (40.0 * record_battuti.size()) + (50.0 if finale else 0.0)
 	var r := Rect2((size.x - w) / 2.0, (size.y - h) / 2.0, w, h)
 	draw_rect(r, Color(0.02, 0.02, 0.04, 0.9))
@@ -424,8 +507,8 @@ func _tabella(finale: bool) -> void:
 	if not finale and String(gara.get("stato")) == "fine":
 		titolo = "ARRIVO"
 	draw_string(_font, r.position + Vector2(30, 62), titolo, HORIZONTAL_ALIGNMENT_LEFT, -1, 44, GIALLO)
-	draw_string(_font_n, r.position + Vector2(400, 60), "TEMPO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.6))
-	draw_string(_font_n, r.position + Vector2(580, 60), "GIRO MIGLIORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.6))
+	draw_string(_font_n, r.position + Vector2(440, 60), "TEMPO", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.6))
+	draw_string(_font_n, r.position + Vector2(620, 60), "GIRO MIGLIORE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.6))
 	var y := r.position.y + 105
 	for riga in righe:
 		var io: bool = riga["io"]
@@ -435,9 +518,9 @@ func _tabella(finale: bool) -> void:
 		draw_rect(Rect2(r.position.x + 80, y - 22, 28, 26), riga["colore"])
 		draw_string(_font_n, Vector2(r.position.x + 84, y - 3), str(riga["numero"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.BLACK if Color(riga["colore"]).get_luminance() > 0.5 else Color.WHITE)
 		var nome := String(riga["nome"]) + ("  (BOT)" if bool(riga["bot"]) else "")
-		draw_string(_font_n, Vector2(r.position.x + 124, y), nome, HORIZONTAL_ALIGNMENT_LEFT, 270, 22, Color.WHITE)
-		draw_string(_font_n, Vector2(r.position.x + 400, y), String(riga["tempo"]), HORIZONTAL_ALIGNMENT_LEFT, 175, 20, Color.WHITE)
-		draw_string(_font_n, Vector2(r.position.x + 580, y), String(riga["migliore"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.8))
+		draw_string(_font_n, Vector2(r.position.x + 124, y), nome, HORIZONTAL_ALIGNMENT_LEFT, 310, 22, Color.WHITE)
+		draw_string(_font_n, Vector2(r.position.x + 440, y), String(riga["tempo"]), HORIZONTAL_ALIGNMENT_LEFT, 175, 20, Color.WHITE)
+		draw_string(_font_n, Vector2(r.position.x + 620, y), String(riga["migliore"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1, 1, 1, 0.8))
 		y += 40
 	for t in record_battuti:
 		_testo_centro(String(t), Vector2(size.x / 2.0, y + 4), 30, GIALLO, Color.BLACK)

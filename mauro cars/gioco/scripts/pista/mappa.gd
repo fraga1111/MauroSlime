@@ -9,6 +9,7 @@ const Config := preload("res://scripts/config.gd")
 
 const FILE := "res://mappa/bari_pista.glb"
 const DETTAGLI := "res://mappa/bari_vecchia_dettagli.glb"
+const Facciate := preload("res://scripts/pista/facciate.gd")
 const ATMOSFERA_FILE := "res://mappa/atmosfera.json"
 const SUOLO := ["terreno", "strada", "ciclabile", "marciapiede", "piazza", "verde", "parcheggio", "banchina", "molo"]
 const PER_CAMERA := ["facciata", "tetto", "mattoni_fondo"]
@@ -84,6 +85,7 @@ static func costruisci(radice: Node3D, pista_pos: PackedVector3Array) -> void:
 		cs.shape = forma
 		cs.transform = mi.global_transform
 		(suolo if per_suolo else muri).add_child(cs)
+	Facciate.costruisci(radice, [m, dettagli] as Array[Node])
 
 
 static func _inizia(nome: String, lista: Array) -> bool:

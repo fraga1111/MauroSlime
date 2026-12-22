@@ -22,7 +22,8 @@ extends RefCounted
 ##   lunghezza, larghezza, altezza: ingombro (collisione)  ruota   raggio delle ruote
 ##   davanti, dietro  quanto sporgono muso e coda dal centro tra gli assi (la collisione si sposta di conseguenza)
 ##   sedile    dove sta l'anca di chi guida (solo per il volante della Agila fatta da codice: in gara le macchine
-##             non hanno il pilota dentro, sopra si vede il nome)
+##             non hanno il pilota dentro)
+##   neon      il colore dell'auto nel menu: luce sotto la scocca, alone del nome e delle voci scelte
 ##   vernice   true = la carrozzeria prende il COLORE scelto nel menu; false = la macchina ha i suoi colori
 ##   numero    numero di gara: "porte" (tondi sulle portiere e sul tetto), "tetto" (solo sul tetto), "no" (ce l'ha già)
 ##   tetto     Vector2(altezza, z) del punto del tetto dove va il numero
@@ -36,6 +37,7 @@ const LIST := [
 		"sterzo": 0.62, "passo": 2.36,
 		"lunghezza": 3.74, "larghezza": 1.69, "altezza": 1.6, "ruota": 0.295, "davanti": 1.97, "dietro": 1.77,
 		"sedile": Vector3(-0.36, 0.52, 0.08),
+		"neon": Color(0.25, 1.0, 0.35),
 		"vernice": false, "numero": "no",
 	},
 	{
@@ -46,6 +48,7 @@ const LIST := [
 		"sterzo": 0.56, "passo": 2.43,
 		"lunghezza": 4.36, "larghezza": 1.95, "altezza": 1.1, "ruota": 0.322, "davanti": 2.27, "dietro": 2.09,
 		"sedile": Vector3(-0.38, 0.2, -0.05),
+		"neon": Color(0.92, 1.0, 0.12),
 		"vernice": false, "numero": "no",
 	},
 	{
@@ -56,6 +59,7 @@ const LIST := [
 		"sterzo": 0.7, "passo": 2.47,
 		"lunghezza": 3.99, "larghezza": 1.78, "altezza": 1.48, "ruota": 0.3, "davanti": 2.02, "dietro": 1.97,
 		"sedile": Vector3(0.0, 0.74, 0.35),
+		"neon": Color(0.66, 0.3, 1.0),
 		"vernice": false, "numero": "no",
 	},
 	{
@@ -66,6 +70,7 @@ const LIST := [
 		"sterzo": 0.7, "passo": 3.11,
 		"lunghezza": 4.7, "larghezza": 2.02, "altezza": 1.54, "ruota": 0.371, "davanti": 2.19, "dietro": 2.51,
 		"sedile": Vector3(-0.36, 0.6, 0.2),
+		"neon": Color(1.0, 0.62, 0.12),
 		"vernice": false, "numero": "no",
 	},
 ]

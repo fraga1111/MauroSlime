@@ -1,14 +1,15 @@
 extends RefCounted
 ## IMPOSTAZIONI E RECORD, salvati in user://mauro_cars.json
 ## (su Windows: %APPDATA%\Godot\app_userdata\Mauro Cars\mauro_cars.json).
-##   impostazioni: nome, pilota, macchina, colore, giri, bot, difficolta, camera, volume, schermo_intero, ultimo_ip
+##   impostazioni: macchina, colore, giri, bot, difficolta, camera, volume, schermo_intero, ultimo_ip
+##   (nei record e nelle ultime gare la chiave "pilota" è l'auto con cui si è corso)
 ##   record: giro più veloce di sempre; gara più veloce per numero di giri; vittorie e gare fatte; ultime gare
 
 const FILE := "user://mauro_cars.json"
 const STORICO_MAX := 40
 
 const IMPOSTAZIONI := {
-	"nome": "MAURO", "pilota": 0, "macchina": "parente_agile", "colore": 0, "giri": 3, "bot": 5, "difficolta": "MEDIA",
+	"macchina": "parente_agile", "colore": 0, "giri": 3, "bot": 5, "difficolta": "MEDIA",
 	"camera": 0, "volume": 0.7, "schermo_intero": false, "ultimo_ip": "",
 }
 
@@ -73,7 +74,7 @@ static func gare() -> int:
 
 
 ## Fine gara: salva la tua gara. Ritorna i record battuti (testi da mostrare).
-static func gara_finita(nome: String, pilota: String, giri: int, posizione: int, su: int, tempo: float,
+static func gara_finita(auto: String, giri: int, posizione: int, su: int, tempo: float,
 		migliore: float, online: bool) -> Array:
 	_carica()
 	var battuti := []
@@ -82,19 +83,19 @@ static func gara_finita(nome: String, pilota: String, giri: int, posizione: int,
 	if migliore < INF:
 		var g: Dictionary = rec.get("giro", {})
 		if g.is_empty() or migliore < float(g["tempo"]):
-			rec["giro"] = {"tempo": migliore, "nome": nome, "pilota": pilota, "data": data}
+			rec["giro"] = {"tempo": migliore, "pilota": auto, "data": data}
 			battuti.append("RECORD DEL GIRO!")
 	if tempo > 0.0:
 		var chiave := "gara_%d" % giri
 		var r: Dictionary = rec.get(chiave, {})
 		if r.is_empty() or tempo < float(r["tempo"]):
-			rec[chiave] = {"tempo": tempo, "nome": nome, "pilota": pilota, "data": data}
+			rec[chiave] = {"tempo": tempo, "pilota": auto, "data": data}
 			battuti.append("RECORD DELLA GARA A %d GIRI!" % giri)
 	_dati["gare"] = gare() + 1
 	if posizione == 1 and su > 1:
 		_dati["vittorie"] = vittorie() + 1
 	var st: Array = _dati["storico"]
-	st.push_front({"data": data, "nome": nome, "pilota": pilota, "giri": giri, "posizione": posizione, "su": su,
+	st.push_front({"data": data, "pilota": auto, "giri": giri, "posizione": posizione, "su": su,
 			"tempo": tempo, "migliore": migliore if migliore < INF else -1.0, "online": online})
 	while st.size() > STORICO_MAX:
 		st.pop_back()

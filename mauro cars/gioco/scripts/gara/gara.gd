@@ -4,7 +4,7 @@ extends Node
 ## (la sua, e i bot se ospita) e conta i loro giri; delle altre riceve posizione, giro e progresso.
 ##
 ## Ogni posto della griglia (cfg["posti"]) è un dizionario:
-##   {"tipo": "umano"|"bot", "peer": id di rete (0 offline o bot), "nome", "pilota", "macchina", "colore",
+##   {"tipo": "umano"|"bot", "peer": id di rete (0 offline o bot), "nome" (dell'auto), "macchina", "colore",
 ##    "difficolta"}
 ## Giro: 0 = in griglia (dietro la linea), 1 = primo giro... arriva chi passa la linea con giro > giri.
 
@@ -58,8 +58,8 @@ func prepara(cfg: Dictionary, p: Node, r: Node, in_rete: bool) -> void:
 		var a := Auto.new()
 		a.name = "Auto%d" % k
 		var colore: Color = s.get("colore", Color.WHITE)
-		a.setup(Macchine.dati(String(s.get("macchina", "agila"))), colore, int(s.get("pilota", 0)), k + 1)
-		a.nome = String(s.get("nome", "PILOTA"))
+		a.setup(Macchine.dati(String(s.get("macchina", "agila"))), colore, k + 1)
+		a.nome = String(s.get("nome", ""))
 		a.slot = k
 		a.peer = int(s.get("peer", 0))
 		a.pista = pista
@@ -79,7 +79,6 @@ func prepara(cfg: Dictionary, p: Node, r: Node, in_rete: bool) -> void:
 		else:
 			a.bot = Bot.new(String(s.get("difficolta", "MEDIA")), int(cfg.get("seme", 7)) + k * 31)
 			a.guida = Auto.Guida.BOT if ospito else Auto.Guida.RETE
-		a.metti_nome(a != mia)
 		auto.append(a)
 	if mia == null and not auto.is_empty():
 		mia = auto[0]                    # (solo nei test: nessun umano) si segue la prima

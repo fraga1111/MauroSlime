@@ -1,6 +1,6 @@
 extends CharacterBody3D
-## UNA MACCHINA IN GARA: guida "da sala giochi" (niente motore fisico vero) + modello + nome sopra (niente pilota
-## dentro). Scia dietro le altre macchine e danni alle botte forti: numeri in config.gd ("scia e danni").
+## UNA MACCHINA IN GARA: guida "da sala giochi" (niente motore fisico vero) + modello (niente pilota dentro e niente
+## scritte sopra). Scia dietro le altre macchine e danni alle botte forti: numeri in config.gd ("scia e danni").
 ## Chi la guida (guida):
 ##   GIOCATORE  i tasti di questo computer (scripts/input_setup.gd)
 ##   BOT        il computer (scripts/auto/bot.gd): stessi comandi del giocatore, stessa fisica
@@ -17,9 +17,8 @@ enum Guida { FERMA, GIOCATORE, BOT, RETE }
 
 var guida: int = Guida.FERMA
 var dati: Dictionary = {}
-var nome := ""
+var nome := ""                   # il nome dell'auto (classifica, messaggi)
 var colore := Color.WHITE
-var pilota := 0                  # indice in data/characters.gd (solo per il menu e i nomi dei bot)
 var numero_gara := 1
 var bot: RefCounted = null       # scripts/auto/bot.gd quando guida == BOT (o dopo l'arrivo)
 var pista: Node = null           # scripts/pista/pista.gd
@@ -65,17 +64,15 @@ var slot := 0                    # posto in griglia (anche id per la rete)
 
 var corpo: Node3D                # tutto ciò che si inclina con il suolo (il modello)
 var modello: ModelloAuto
-var targhetta: Label3D           # il nome sopra la macchina (non su quella di chi guarda)
 var _beccheggio := 0.0
 var _rollio := 0.0
 var _rete: Array = []            # RETE: ultime posizioni ricevute [tempo, pos, yaw, beccheggio, rollio, vel, sterzo, freno]
 var _ombra_col: CollisionShape3D
 
 
-func setup(d: Dictionary, col: Color, chi: int, n: int) -> void:
+func setup(d: Dictionary, col: Color, n: int) -> void:
 	dati = d
 	colore = col
-	pilota = chi
 	numero_gara = n
 	collision_layer = Config.LAYER_AUTO
 	collision_mask = Config.LAYER_TRANSENNE | Config.LAYER_AUTO
@@ -99,30 +96,6 @@ func setup(d: Dictionary, col: Color, chi: int, n: int) -> void:
 	modello.setup(d, col)
 	modello.numero(n, d)
 	corpo.add_child(modello)
-
-
-## Il nome sopra la macchina (chi la guida). Sulla propria macchina no: si vede già nella classifica.
-func metti_nome(si_vede: bool) -> void:
-	if targhetta:
-		targhetta.queue_free()
-		targhetta = null
-	if not si_vede or nome == "":
-		return
-	targhetta = Label3D.new()
-	targhetta.text = nome
-	targhetta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	targhetta.font_size = 56
-	targhetta.pixel_size = 0.012
-	targhetta.outline_size = 14
-	targhetta.modulate = Color(1, 1, 1)
-	targhetta.outline_modulate = Color(colore.darkened(0.55), 1.0)
-	targhetta.position = Vector3(0.0, float(dati.get("altezza", 1.5)) + 0.85, 0.0)
-	targhetta.visibility_range_end = Config.NOMI_DISTANZA
-	targhetta.visibility_range_begin = Config.NOMI_VICINO
-	targhetta.visibility_range_begin_margin = 4.0
-	targhetta.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-	targhetta.layers = 2
-	add_child(targhetta)
 
 
 ## Mette la macchina in t (sul suolo), ferma.

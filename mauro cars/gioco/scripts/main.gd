@@ -5,15 +5,16 @@ extends Node3D
 ##
 ## Opzioni da riga di comando (Godot... --path gioco -- <opzioni>):
 ##   --gara           salta il menu e parte subito (con le impostazioni salvate)
-##   --giri=N --bot=N --difficolta=FACILE|MEDIA|DIFFICILE --pilota=N --camera=drone
+##   --giri=N --bot=N --difficolta=FACILE|MEDIA|DIFFICILE --macchina=<id> --camera=drone
 ##   --prova=SECONDI  PROVA AUTOMATICA (anche con --headless): la tua macchina la guida il computer, dopo tanti
 ##                    secondi stampa la classifica e i controlli (giri, bloccati, fuori pista) ed esce
-##   --ospita / --unisciti=IP / --nome=NOME   multiplayer senza passare dal menu
+##   --ospita / --unisciti=IP   multiplayer senza passare dal menu
 ##   --foto=5,30,60   (con --prova) a quei secondi due screenshot, telecamera ESTERNA e DRONE, in --fotodir=CARTELLA
 ##                    (di solito tools/shots). In prova le opzioni (giri, bot...) NON si salvano.
 ##   --foto_m=600,850 (con --prova) foto quando la TUA macchina passa quei metri di gara (punti precisi della pista)
 ##   --menu=garage|principale|offline|online|ip|stanza|opzioni|record  --shot=FILE.png  [--invito_finto]
-##                    foto di una schermata del menu ed esce (--invito_finto = scritta lampeggiante di un amico finto)
+##                    foto di una schermata del menu ed esce (--invito_finto = un amico finto ha creato una partita).
+##                    Con --shot le opzioni (--macchina...) NON si salvano.
 ##   --viste=x,y,alto,bussola,inclinazione;...  (con --prova) telecamera FERMA in quei punti della mappa (metri: x est,
 ##                    y nord; alto = metri sopra il suolo; bussola 0 = nord, 90 = est; inclinazione in gradi, negativa
 ##                    = in giù): una foto per punto in --fotodir (vista_01.png...), poi esce. Per guardare la mappa.
@@ -33,7 +34,6 @@ const AudioEffetti := preload("res://scripts/audio_effetti.gd")
 const Effetti := preload("res://scripts/auto/effetti.gd")
 const Auto := preload("res://scripts/auto/auto.gd")
 const Bot := preload("res://scripts/auto/bot.gd")
-const Characters := preload("res://scripts/data/characters.gd")
 const Macchine := preload("res://scripts/dati/macchine.gd")
 
 var rete: Node
@@ -81,17 +81,17 @@ func _ready() -> void:
 		_foto_dir = String(_args.get("fotodir", _foto_dir))
 		for s in String(_args.get("foto_m", "")).split(",", false):
 			_foto_m.append(float(s))
+	if _args.has("shot"):
+		Salva.di_prova = true
 	if bool(Salva.imp("schermo_intero")) and not _args.has("prova"):
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	for k in ["giri", "bot", "pilota"]:
+	for k in ["giri", "bot"]:
 		if _args.has(k):
 			Salva.metti(k, int(_args[k]))
 	if _args.has("difficolta"):
 		Salva.metti("difficolta", String(_args["difficolta"]).to_upper())
 	if _args.has("camera"):
 		Salva.metti("camera", 1 if _args["camera"] == "drone" else 0)
-	if _args.has("nome"):
-		Salva.metti("nome", String(_args["nome"]).to_upper())
 	if _args.has("macchina"):
 		Salva.metti("macchina", String(_args["macchina"]))
 	# la macchina salvata non c'è più (le versioni vecchie sono state tolte): si riparte dalla prima
@@ -115,7 +115,7 @@ func _ready() -> void:
 	rete.connect("partenza", func(cfg: Dictionary): _avvia(cfg, true))
 	rete.connect("via", _via_rete)
 	rete.connect("torna_stanza", _torna_stanza)
-	rete.set("io", rete.get("io").merged(_info_io(), true))
+	rete.set("io", rete.get("io").merged(Menu.info_io(), true))
 	_ui = CanvasLayer.new()
 	add_child(_ui)
 
@@ -133,7 +133,7 @@ func _ready() -> void:
 	else:
 		_apri_menu(String(_args.get("menu", "")))
 		if _args.has("invito_finto"):
-			(menu.get("_trovate") as Dictionary)["192.168.1.50"] = ["MATTEO", 1, false, Rete.versione(), 1.0e9]
+			(menu.get("_trovate") as Dictionary)["192.168.1.50"] = ["BROKSVAGEN", 1, false, Rete.versione(), 1.0e9]
 	if _args.has("shot"):
 		_shot_frame = Engine.get_process_frames() + 40
 
@@ -146,11 +146,6 @@ func _via_rete() -> void:
 func _torna_stanza() -> void:
 	_chiudi_gara()
 	_apri_menu("stanza")
-
-
-func _info_io() -> Dictionary:
-	return {"nome": String(Salva.imp("nome")), "pilota": int(Salva.imp("pilota")),
-			"macchina": String(Salva.imp("macchina")), "colore": int(Salva.imp("colore"))}
 
 
 # ---------------------------------------------------------------- menu
@@ -180,7 +175,7 @@ func _avvisa(t: String) -> void:
 
 
 func _ospita() -> void:
-	rete.call("cambia_io", _info_io())
+	rete.call("cambia_io", Menu.info_io())
 	var err: int = rete.call("ospita")
 	if err != OK:
 		_avvisa("Non riesco ad aprire la partita (la porta %d è già usata?)." % Config.PORTA)
@@ -192,7 +187,7 @@ func _ospita() -> void:
 
 
 func _unisciti(ip: String) -> void:
-	rete.call("cambia_io", _info_io())
+	rete.call("cambia_io", Menu.info_io())
 	if int(rete.call("unisciti", ip)) != OK:
 		_avvisa("Indirizzo non valido: %s" % ip)
 		return
@@ -207,55 +202,33 @@ func _rete_chiusa(testo: String) -> void:
 
 ## Griglia da solo: tu in fondo (si parte dietro e si rimonta), i bot davanti.
 func _cfg_offline() -> Dictionary:
-	var io := _posto_umano(_info_io(), 0)
+	var io := _posto_umano(Menu.info_io(), 0)
 	var nbot: int = Salva.imp("bot")
 	if _prova > 0.0:
 		nbot = maxi(nbot, 3)
-	var posti := _bot(nbot, _piloti_col_nome([String(io["nome"])]), [int(Salva.imp("colore"))], String(Salva.imp("difficolta")))
+	var posti := _bot(nbot, [int(Salva.imp("colore"))], String(Salva.imp("difficolta")))
 	posti.append(io)
 	return {"giri": int(Salva.imp("giri")), "posti": posti, "seme": randi() % 100000}
 
 
 func _posto_umano(info: Dictionary, peer: int) -> Dictionary:
-	return {"tipo": "umano", "peer": peer, "nome": String(info.get("nome", "PILOTA")),
-			"pilota": int(info.get("pilota", 0)), "macchina": String(info.get("macchina", "agila")),
+	return {"tipo": "umano", "peer": peer, "nome": String(info.get("nome", "")),
+			"macchina": String(info.get("macchina", "agila")),
 			"colore": Macchine.COLORI[int(info.get("colore", 0)) % Macchine.COLORI.size()]["c"]}
 
 
-## I personaggi che si chiamano come un giocatore (i bot non prendono il nome di chi gioca).
-func _piloti_col_nome(nomi: Array) -> Array:
+## n bot: ognuno un'auto diversa (finché ce ne sono) e un colore non ancora preso.
+func _bot(n: int, colori_presi: Array, difficolta: String) -> Array:
 	var out := []
-	for i in Characters.LIST.size():
-		if nomi.has(String(Characters.LIST[i]["name"])):
-			out.append(i)
-	return out
-
-
-## n bot: piloti e colori diversi da quelli già presi.
-func _bot(n: int, piloti_presi: Array, colori_presi: Array, difficolta: String) -> Array:
-	var out := []
-	var piloti := []
-	for i in Characters.LIST.size():
-		if not piloti_presi.has(i):
-			piloti.append(i)
-	if piloti.is_empty():
-		piloti = range(Characters.LIST.size())
-	piloti.shuffle()
-	var colori := []
-	for i in Macchine.COLORI.size():
-		if not colori_presi.has(i):
-			colori.append(i)
+	var colori := range(Macchine.COLORI.size()).filter(func(i): return not colori_presi.has(i))
 	colori.shuffle()
-	var macchine := []
-	for m in Macchine.LIST:
-		macchine.append(String(m["id"]))
+	var macchine := Macchine.LIST.duplicate()
 	macchine.shuffle()
 	for k in n:
-		var p: int = piloti[k % piloti.size()]
+		var m: Dictionary = macchine[k % macchine.size()]
 		var c: int = colori[k % colori.size()]
-		# ogni bot una macchina diversa (finché ce ne sono)
-		out.append({"tipo": "bot", "peer": 0, "nome": String(Characters.LIST[p]["name"]), "pilota": p,
-				"macchina": macchine[k % macchine.size()], "colore": Macchine.COLORI[c]["c"], "difficolta": difficolta})
+		out.append({"tipo": "bot", "peer": 0, "nome": m["nome"], "macchina": m["id"], "colore": Macchine.COLORI[c]["c"],
+				"difficolta": difficolta})
 	return out
 
 
@@ -265,15 +238,13 @@ func _parti_rete() -> void:
 	var ids := g.keys()
 	ids.sort()
 	var posti := []
-	var nomi := []
 	var colori := []
 	for id in ids:
 		var info: Dictionary = g[id]
 		posti.append(_posto_umano(info, int(id)))
-		nomi.append(String(info.get("nome", "")))
 		colori.append(int(info.get("colore", 0)))
 	var nbot := mini(int(o["bot"]), Config.POSTI - posti.size())
-	posti.append_array(_bot(nbot, _piloti_col_nome(nomi), colori, String(o["difficolta"])))
+	posti.append_array(_bot(nbot, colori, String(o["difficolta"])))
 	rete.call("parti", {"giri": int(o["giri"]), "posti": posti, "seme": randi() % 100000})
 
 
@@ -381,8 +352,7 @@ func _salva_risultato(posizione: int) -> void:
 	_salvata = true
 	var mia: Node = gara.get("mia")
 	var t: float = float(mia.get("tempo_arrivo")) if bool(mia.get("arrivata")) else -1.0
-	var pil := String((mia.get("dati") as Dictionary).get("nome", ""))       # (nei record: con che macchina)
-	var battuti := Salva.gara_finita(String(mia.get("nome")), pil, int(gara.get("giri")), posizione,
+	var battuti := Salva.gara_finita(String(mia.get("nome")), int(gara.get("giri")), posizione,
 			(gara.get("auto") as Array).size(), t, float(gara.get("giro_migliore")), _online)
 	if hud:
 		hud.set("record_battuti", battuti)

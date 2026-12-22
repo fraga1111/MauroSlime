@@ -13,10 +13,15 @@ Scrive:
 
 Uso (nella cartella "mauro cars"):  python tools/pista_percorso.py
 Poi:                                 python tools/ritaglia_mappa.py   (la mappa del gioco segue la pista)
+
+Correggere UN PEZZO SOLO:  python tools/pista_percorso.py --tratto=x0,x1,y0,y1
+  rifà solo la pista dentro quel rettangolo (metri della mappa); tutto il resto resta com'è in percorso.json, punto
+  per punto (se no il giro cambia lunghezza, i punti scorrono e cambiano di poco anche i vicoli con le facciate vere).
 """
 import json
 import math
 import heapq
+import sys
 from pathlib import Path
 
 QUI = Path(__file__).resolve().parent.parent                  # cartella "mauro cars"
@@ -159,8 +164,16 @@ PASSAGGI = [
     {"p": (-566, 160), "nome": "", "dritto": True},
     {"p": (-563, 110), "nome": "", "dritto": True},
     {"p": (-560, 73), "nome": "", "dritto": True},
-    {"p": (-500, 76), "nome": "Via Calefati", "dritto": True},
-    {"p": (-333, 76), "nome": "Corso Cavour", "dritto": True},     # a sud della fontana (incrocio con Calefati)
+    # Via Calefati NON è dritta verso est: sale piano verso nord (da y 70 a y 88), un punto per ogni isolato.
+    # (Con un solo punto la pista tagliava dentro il palazzo all'angolo con Corso Cavour.)
+    {"p": (-500, 74.5), "nome": "Via Calefati", "dritto": True},
+    {"p": (-474, 76.6), "nome": "", "dritto": True},
+    {"p": (-423, 80.7), "nome": "", "dritto": True},
+    {"p": (-400, 82.4), "nome": "", "dritto": True},
+    {"p": (-346, 86.4), "nome": "", "dritto": True},
+    # passato l'angolo del palazzo si piega a destra: a sud della fontana, in mezzo a Corso Cavour
+    {"p": (-334, 80), "nome": "Corso Cavour", "dritto": True},
+    {"p": (-322, 75), "nome": "", "dritto": True, "larga": (3.8, 8.5)},     # a sinistra c'è la vasca, con gli spigoli
     {"p": (-306, 70), "nome": "Teatro Petruzzelli", "dritto": True},
     {"p": (-297, -27), "nome": "Via Cognetti"},
     {"p": (65, 4), "nome": "Largo Adua"},
@@ -180,26 +193,28 @@ class Quote:
 
     def __init__(self, box):
         import numpy as np
-        from ritaglia_mappa import SORGENTE
+        from ritaglia_mappa import SORGENTE, USCITA as RITAGLIO
         self.np = np
         if QUOTE.exists() and (not SORGENTE.exists() or QUOTE.stat().st_mtime > SORGENTE.stat().st_mtime):
             z = np.load(QUOTE)
             if [int(v) for v in z["box"]] == list(box) and ("versione" in z.files and int(z["versione"]) == QUOTE_VERSIONE):
                 self.a, self.x0, self.y0 = z["alto"], box[0], box[2]
                 return
-        if not SORGENTE.exists():
-            raise SystemExit("manca la mappa grande %s (serve per le quote del suolo)" % SORGENTE)
-        self.a, self.x0, self.y0 = self._calcola(box), box[0], box[2]
+        # senza la mappa grande (non sta su GitHub) va bene quella della pista: il suolo è lo stesso
+        mappa = SORGENTE if SORGENTE.exists() else RITAGLIO
+        if not mappa.exists():
+            raise SystemExit("mancano la mappa grande %s e quella della pista (per le quote del suolo)" % SORGENTE)
+        self.a, self.x0, self.y0 = self._calcola(box, mappa), box[0], box[2]
         np.savez_compressed(QUOTE, alto=self.a, box=np.array(box), versione=QUOTE_VERSIONE)
 
     @staticmethod
-    def _calcola(box):
+    def _calcola(box, mappa):
         import numpy as np
         import ritaglia_mappa as R
         x0, x1, y0, y1 = box
         w, h = x1 - x0, y1 - y0
         alto = np.full((h, w), -999.0, dtype=np.float32)
-        j, b = R.leggi_glb(R.SORGENTE)
+        j, b = R.leggi_glb(mappa)
 
         def visita(i, padre):
             n = j["nodes"][i]
@@ -418,7 +433,43 @@ def tangente(p, i):
     return d[0] / l, d[1] / l
 
 
+def innesta(nuovi, vecchi, box):
+    """--tratto: la pista vecchia con dentro il pezzo nuovo che sta nel rettangolo box (x0, x1, y0, y1).
+    Restituisce (punti, primo e ultimo indice del pezzo nuovo, di quanto scorrono gli indici dopo)."""
+    dentro_box = lambda q: box[0] <= q[0] <= box[1] and box[2] <= q[1] <= box[3]
+    iv = [i for i, q in enumerate(vecchi) if dentro_box(q)]
+    ip = [i for i, q in enumerate(nuovi) if dentro_box(q)]
+    for ii in (iv, ip):
+        if not ii or ii[-1] - ii[0] != len(ii) - 1 or ii[0] < 2 or ii[-1] > len(vecchi) - 3:
+            raise SystemExit("--tratto: nel rettangolo ci deve essere UN pezzo solo di pista, e non la partenza")
+    a, b = vecchi[iv[0] - 1], vecchi[iv[-1] + 1]                  # punti fermi prima e dopo
+    pezzo = [q for q in nuovi[ip[0]:ip[-1] + 1] if math.dist(q, a) > PASSO and math.dist(q, b) > PASSO]
+    for fermo in (a, b):
+        # la pista nuova passa per il punto fermo? (distanza dal segmento tra i due punti nuovi più vicini)
+        k = min(range(len(nuovi)), key=lambda i: math.dist(nuovi[i], fermo))
+        t = tangente(nuovi, k)
+        scarto = abs(t[0] * (fermo[1] - nuovi[k][1]) - t[1] * (fermo[0] - nuovi[k][0]))
+        if scarto > 0.3:
+            raise SystemExit("--tratto: a (%.0f, %.0f) la pista nuova è a %.1f m dalla vecchia: rettangolo più grande"
+                             % (*fermo, scarto))
+    linea = [a] + pezzo + [b]
+    lung = sum(math.dist(u, v) for u, v in zip(linea, linea[1:]))
+    m = round(lung / PASSO)                                        # passi interi tra i due punti fermi
+    fuori, s, j = [], 0.0, 0
+    for k in range(1, m):
+        voglio = lung * k / m
+        while s + math.dist(linea[j], linea[j + 1]) < voglio:
+            s += math.dist(linea[j], linea[j + 1])
+            j += 1
+        u = (voglio - s) / math.dist(linea[j], linea[j + 1])
+        fuori.append((linea[j][0] + (linea[j + 1][0] - linea[j][0]) * u, linea[j][1] + (linea[j + 1][1] - linea[j][1]) * u))
+    tutti = [tuple(q) for q in vecchi[:iv[0]]] + fuori + [tuple(q) for q in vecchi[iv[-1] + 1:]]
+    return tutti, iv[0], iv[0] + len(fuori) - 1, len(fuori) - len(iv)
+
+
 def main() -> None:
+    tratto = next((tuple(float(v) for v in a.split("=", 1)[1].split(",")) for a in sys.argv if a.startswith("--tratto=")), None)
+    prima = json.loads(USCITA.read_text(encoding="utf-8")) if tratto else None
     d = json.loads(DATI.read_text(encoding="utf-8"))
     # palazzi + monumenti (colonne, statue: un ottagono di raggio MONUMENTO, restano fuori dalla pista)
     ostacoli = [g["p"] for g in d["poligoni"] if g["tipo"] == "edificio" and len(g["p"]) >= 3]
@@ -490,6 +541,10 @@ def main() -> None:
     # la linea del VIA: il punto più vicino a PARTENZA diventa il primo
     k0 = min(range(len(tondi)), key=lambda k: math.dist(tondi[k], PARTENZA))
     tondi = tondi[k0:] + tondi[:k0]
+    if tratto:
+        tondi, primo, ultimo, scorre = innesta(tondi, [q[:2] for q in prima["punti"]], tratto)
+        # fermo[i] = indice di prima del punto i (None = pezzo rifatto, con un po' di pista prima e dopo)
+        fermo = [i if i < primo - 6 else i - scorre if i > ultimo + 6 else None for i in range(len(tondi))]
     xs, ys = [q[0] for q in tondi], [q[1] for q in tondi]
     quote = Quote((int(min(xs)) - 40, int(max(xs)) + 40, int(min(ys)) - 40, int(max(ys)) + 40))
 
@@ -591,6 +646,11 @@ def main() -> None:
                 if not out[i][4] & bit:
                     out[i][k] = min(out[i][k], out[(i + 1) % n][k] + SVASATURA * PASSO)
 
+    if tratto:                                         # il resto della pista resta uguale a prima
+        for i, k in enumerate(fermo):
+            if k is not None:
+                out[i] = list(prima["punti"][k])
+
     # 3b. VICOLI ALLARGATI: dove il muro (collisione) sta oltre la facciata vera, la casa va spostata indietro di
     # tanto (lo fa ritaglia_mappa.py): [indice, lato (1 = sinistra, 2 = destra), di quanto, facciata vera]
     allarga = []
@@ -599,6 +659,10 @@ def main() -> None:
             fm = facciate[i][bit - 1]
             if fm is not None and q[4] & bit and q[k] + MURO_STACCO - fm > 0.05:
                 allarga.append([i, bit, round(q[k] + MURO_STACCO - fm, 2), round(fm, 2)])
+    if tratto:
+        nuovo_i = {k: i for i, k in enumerate(fermo) if k is not None}
+        allarga = sorted([a for a in allarga if fermo[a[0]] is None]
+                         + [[nuovo_i[a[0]]] + a[1:] for a in prima["allarga"] if a[0] in nuovo_i])
 
     # 3c. SALTI: dove la pista attraversa il bordo della rampa, larga quanto la pista (+ 0,8 m sotto le transenne)
     salti = []
@@ -665,6 +729,12 @@ def main() -> None:
                 tifosi.append([round(q[0], 2), round(q[1], 2), round(math.degrees(math.atan2(-nrm[0], -nrm[1])), 1), i])
                 ultimo = i * PASSO
                 break
+
+    if tratto:                                         # tifosi e salti fermi dove la pista non è cambiata
+        tifosi = sorted([f for f in tifosi if fermo[f[3]] is None]
+                        + [f[:3] + [nuovo_i[f[3]]] for f in prima["tifosi"] if f[3] in nuovo_i], key=lambda f: f[3])
+        salti = sorted([s for s in salti if fermo[s["i"]] is None]
+                       + [{**s, "i": nuovo_i[s["i"]]} for s in prima["salti"] if s["i"] in nuovo_i], key=lambda s: s["i"])
 
     # 4b. suolo: buchi (niente strada sotto), salite troppo ripide, gradini
     buchi = [i for i in range(n) if quote_centro[i] is None]

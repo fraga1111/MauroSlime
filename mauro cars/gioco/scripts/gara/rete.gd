@@ -20,7 +20,7 @@ const TAG := "MAUROCARS"
 
 var online := false
 var ospito := false
-var io := {}                           # {"nome", "pilota", "macchina", "colore", "ver"}
+var io := {}                           # {"nome" (dell'auto), "macchina", "colore", "ver"}
 var giocatori := {}                    # id di rete -> info (lo tiene chi ospita e lo manda a tutti)
 var opzioni := {"giri": Config.GIRI, "bot": 3, "difficolta": "MEDIA"}
 var in_gara := false
@@ -99,7 +99,7 @@ func _uscito(id: int) -> void:
 		_manda_stanza()
 
 
-## Il mio nome, pilota, macchina o colore sono cambiati (nel menu della stanza).
+## La mia macchina o il colore sono cambiati (nel menu della stanza).
 func cambia_io(info: Dictionary) -> void:
 	for k in info:
 		io[k] = info[k]
