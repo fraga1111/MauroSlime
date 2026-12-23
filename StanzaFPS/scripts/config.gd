@@ -144,6 +144,7 @@ const DM_ZONE_FOG_FINE := 90.0    # zone piccole: niente nebbia DENTRO la zona; 
 const DM_ZONE_VIEW := 70.0        # zone piccole: si disegna la città solo fino a tanti metri dal bordo (fuori è al buio)
 const DM_ZONE_BUIO := 0.78        # zone piccole: quanto è scura la città FUORI dal bordo (0 = normale, 1 = nera)
 const DM_ZONE_BUIO_SFUMA := 2.5   # metri in cui il buio sfuma sul bordo
+const MAPPA_RILIEVO := 0.0         # mappe di Bari: rilievo di strade e muri (0 = spento, com'è ora: +4 FPS; 1 = acceso; 2 = molto marcato)
 
 # --- telecamera in terza persona (actors/follow_camera.gd), metri di gioco -------
 const TP_FOV := 70.0

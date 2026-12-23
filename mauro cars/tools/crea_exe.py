@@ -63,6 +63,11 @@ NOTE = """## Come si gioca (Windows)
 l'ultimo MauroCars.exe. Uno sceglie GIOCA ONLINE e CREA PARTITA: agli altri compare una scritta lampeggiante,
 basta cliccarla per entrare.
 
+**Crediti foto**: molte facciate (Largo Chiurlia, Piazza della Libertà, ex mercato del pesce, Via Sparano, Via Calefati,
+Corso Cavour, Via Cognetti) sono ricavate da foto di Chabe01, GiovanniPen ed Enric (Wikimedia Commons,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), modificate:
+[elenco](https://github.com/fraga1111/MauroSlime/blob/main/mauro%20cars/gioco/facciate/CREDITI.md).
+
 (bari_pista.glb serve solo a chi gioca dalla cartella del progetto: gli amici non devono scaricarlo.)
 """
 

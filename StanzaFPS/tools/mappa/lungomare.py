@@ -20,6 +20,9 @@ def costruisci():
     U["marciapiede"].nastro([tuple(lungo(T0, 9.3)), tuple(lungo(T1, 9.3))], 0.3, 0.0, 0.14)   # cordolo
     # corsia ciclabile rossa sul bordo lato terra della strada (foto 11)
     U["ciclabile"].nastro([tuple(lungo(T0, L["ciclabile"])), tuple(lungo(T1, L["ciclabile"]))], 2.2, 0.045)
+    # altre corsie rosse fuori dal lungomare dritto (Z.CICLABILI: linee di punti, larghe 2 m)
+    for linea in getattr(Z, "CICLABILI", []):
+        U["ciclabile"].nastro([tuple(q) for q in linea], 2.0, 0.045)
     # segnaletica: linee bianche ai bordi e tratteggio in mezzo (foto 09, 11)
     for off in (10.2, 22.0):
         U["luce"].nastro([tuple(lungo(T0, off)), tuple(lungo(T1, off))], 0.15, 0.05)

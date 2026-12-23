@@ -17,18 +17,23 @@ def palazzo(q, col, pers="persiana", vetro=None, stile=None):
     p = q["p"]; h = q["h"]; stile = stile or {}
     U[col].prisma([tuple(v) for v in p], 0.0, h, tetto=U["tetto"])
     if h >= 6 and not stile.get("coppi"): pavimento_tetto(p, h, col)
-    if not any(dettagli(v) for v in p) or h < 6: return
-    # Via Sparano: solo i muri che guardano la via (il dietro resta liscio); un suo generatore, così i numeri
-    # casuali del resto della mappa non si spostano
-    solo = solo_facciata(q)
+    if h < 6: return
+    lontano = not any(dettagli(v) for v in p)          # fuori dall'area giocabile: solo lungo i corridoi
+    # Via Sparano e corridoi (giro di Mauro Cars): solo i muri che guardano la via (il dietro resta liscio); un suo
+    # generatore, così i numeri casuali del resto della mappa non si spostano
+    solo = solo_facciata(q) or lontano
+    corr = muri_corridoio(p) if solo else {}           # {muro: metri dalla pista}
     if solo:
-        viste = muri_visti(p)
+        viste = (set() if lontano else muri_visti(p)) | set(corr)
         if not viste: return
     rg = random.Random(int(p[0][0] * 97) * 3 + int(p[0][1] * 89)) if solo else random
     piani = int((h - 1.5) // PIANO)
     balconi = rg.random() < 0.7
     rd = random.Random(int(p[0][0] * 131) * 7 + int(p[0][1] * 71))
-    ricco = ricchezza(p) or solo
+    # tutti i dettagli: vicino ai centri, in Via Sparano, a meno di CORRIDOI_FACCIATA_LARGO metri dalla pista di
+    # Mauro Cars (più lontano, in fondo alle vie, solo finestre e balconi)
+    ricco = ricchezza(p) or (solo and not lontano) or any(
+        v < getattr(Z, "CORRIDOI_FACCIATA_LARGO", 45) for v in corr.values())
     sti = stile_di(q, stile)                           # catalogo stili (Z.STILI_PESI)
     rw = random.Random(int(p[0][0] * 61) * 5 + int(p[0][1] * 43))   # scelte delle finestre (suo generatore)
     telaio = "fin_legno" if rw.random() < 0.4 else "fin_chiara"     # stesso telaio in tutto il palazzo
@@ -341,6 +346,63 @@ def muri_visti(p):
                     for l in _VIE_SF for k in range(len(l["p"]) - 1))):
                 out.add(i); break
             t += 3.0
+    return out
+
+
+_CORR = None
+
+
+def muri_corridoio(p):
+    """Muri di p che si vedono dalla pista di Mauro Cars (Z.CORRIDOI_FACCIATA): {indice del muro: distanza}.
+    Il punto 4 m fuori dal muro è a meno di Z.CORRIDOI_FACCIATA_VISTA metri dalla linea e fino al punto più vicino
+    della linea non c'è un palazzo di mezzo (controllo ogni 4 m, su una griglia di caselle da 10 m)."""
+    global _CORR
+    linee = getattr(Z, "CORRIDOI_FACCIATA", None)
+    if not linee: return {}
+    mv = getattr(Z, "CORRIDOI_FACCIATA_VISTA", getattr(Z, "CORRIDOI_FACCIATA_LARGO", 45))
+    if _CORR is None:
+        segs = [(Vector(l[k]), Vector(l[k + 1])) for l in linee for k in range(len(l) - 1)]
+        tutti = [v for l in linee for v in l]
+        box = (min(v[0] for v in tutti) - mv - 60, max(v[0] for v in tutti) + mv + 60,
+               min(v[1] for v in tutti) - mv - 60, max(v[1] for v in tutti) + mv + 60)
+        griglia = {}
+        for q in EDIFICI:
+            xs = [v[0] for v in q["p"]]; ys = [v[1] for v in q["p"]]
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            if x1 < box[0] or x0 > box[1] or y1 < box[2] or y0 > box[3]: continue
+            for ix in range(int(x0 // 10), int(x1 // 10) + 1):
+                for iy in range(int(y0 // 10), int(y1 // 10) + 1):
+                    griglia.setdefault((ix, iy), []).append((x0, x1, y0, y1, q["p"]))
+        _CORR = (segs, box, griglia)
+    segs, box, griglia = _CORR
+    xs = [v[0] for v in p]; ys = [v[1] for v in p]
+    if max(xs) < box[0] or min(xs) > box[1] or max(ys) < box[2] or min(ys) > box[3]: return {}
+
+    def coperto(pt):
+        return any(x0 <= pt.x <= x1 and y0 <= pt.y <= y1 and dentro((pt.x, pt.y), pp)
+                   for x0, x1, y0, y1, pp in griglia.get((int(pt.x // 10), int(pt.y // 10)), ()))
+
+    out = {}
+    for i in range(len(p)):
+        a, b = Vector(p[i]), Vector(p[(i + 1) % len(p)])
+        d = b - a; L = d.length
+        if L < 4: continue
+        d.normalize(); fuori = Vector((d.y, -d.x))
+        t = min(1.5, L / 2)
+        while t < L:
+            pt = a + d * t + fuori * 4.0
+            t += 3.0
+            vic = None
+            for s0, s1 in segs:                        # punto più vicino della pista
+                ds = s1 - s0; ll = ds.length_squared
+                u = 0.0 if ll == 0 else max(0.0, min(1.0, (pt - s0).dot(ds) / ll))
+                v = s0 + ds * u
+                if vic is None or (v - pt).length < (vic - pt).length: vic = v
+            dd = (vic - pt).length
+            if dd > mv or (i in out and out[i] <= dd): continue
+            n = max(1, int(dd // 4))
+            if not any(coperto(pt + (vic - pt) * (k / n)) for k in range(n)):
+                out[i] = dd
     return out
 
 

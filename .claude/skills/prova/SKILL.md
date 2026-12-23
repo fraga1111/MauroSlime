@@ -23,8 +23,8 @@ Regole:
 - **UN SOLO controllo per tutto il lavoro**, alla fine, anche se le modifiche sono tante: mai check.sh, `--shot`,
   `--vista` o `--fps` a metà lavoro (all'utente dà fastidio che Godot si apra mentre fa altro). A metà lavoro, per
   vedere la mappa, usa solo Blender in background (`-b`: render, `mappa_campionario.py`), che non apre finestre.
-- Ogni avvio di Godot fuori da check.sh va FUORI dallo schermo: `--position -30000,-30000` (o `--headless` se non
-  servono immagini). check.sh lo fa già da solo.
+- MAI finestre di Godot sul desktop, nemmeno fuori schermo: `--headless`, o per le immagini
+  `python tools/nascosto.py <Godot> ...` (desktop invisibile). check.sh lo usa già da solo.
 - `N` = posizione del personaggio in `LIST` di `scripts/data/characters.gd` (0 = il primo).
 - `--solo=` fa solo gli screenshot nominati (nomi elencati in cima a `tools/check.sh`).
 - Guarda con Read SOLO i png della tabella, in `StanzaFPS/tools/shots/`.

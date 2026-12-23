@@ -175,6 +175,7 @@ static func _abbassa(mappa: Node, d: Dictionary) -> void:
 	var pianta := _pianta(d)
 	var larga: PackedVector2Array = Geometry2D.offset_polygon(pianta, float(d.get("margine", 0.45)))[0]
 	var giusta: PackedVector2Array = Geometry2D.offset_polygon(pianta, 0.12)[0]
+	var filo: PackedVector2Array = Geometry2D.offset_polygon(pianta, float(d["filo"]))[0] if d.has("filo") else pianta   # col parapetto che sporge
 	var da := float(d["da"])
 	var a := float(d["a"])
 	var pulisci := float(d.get("pulisci", a))
@@ -207,7 +208,7 @@ static func _abbassa(mappa: Node, d: Dictionary) -> void:
 				if alto > (a if muro else pulisci) + 0.05 and box.has_point(Vector3(g.x, a + 0.1, g.z)):
 					var q := Vector2(g.x, -g.z)
 					if muro:                                       # solo stanzini sul tetto: i muri scendono, qui sotto
-						via = alto > da + 0.1 and basso > da - 0.1 and Geometry2D.is_point_in_polygon(q, pianta)
+						via = alto > da + 0.1 and basso > da - 0.1 and Geometry2D.is_point_in_polygon(q, filo)
 					else:
 						via = Geometry2D.is_point_in_polygon(q, pianta) \
 								or (basso < da + 1.0 and Geometry2D.is_point_in_polygon(q, larga))
@@ -353,7 +354,7 @@ static func _monta(casa: Node3D, m: Dictionary) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED        # luce e ombre sono già nella foto
-	mat.albedo_color = Color(Config.FACCIATE_LUCE, Config.FACCIATE_LUCE, Config.FACCIATE_LUCE)
+	mat.albedo_color = Color(Config.FACCIATE_LUCE, Config.FACCIATE_LUCE, Config.FACCIATE_LUCE) * _colore(m, "tinta", Color.WHITE)   # "tinta": lo stesso palazzo riusato con un altro intonaco
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if bool(m.get("trasparente", false)):                          # sagoma ritagliata (lo stemma con l'orologio)

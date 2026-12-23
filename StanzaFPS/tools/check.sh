@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # CONTROLLO COMPLETO DEL PROGETTO (da Git Bash):
 #   bash tools/check.sh           -> importa, avvia menu e partite senza grafica, test di rampa e telecamera
-#   bash tools/check.sh --shots   -> in più salva screenshot in tools/shots/ (la finestra di Godot si apre FUORI dallo schermo: non si vede)
+#   bash tools/check.sh --shots   -> in più salva screenshot in tools/shots/ (su un desktop invisibile, tools/nascosto.py: non si vede niente)
 #   bash tools/check.sh --rapido  -> solo importazione, menu e UNA partita (niente test di rampa/mosse): per modifiche piccole
 #   --char=N                      -> con --rapido, la partita è col personaggio N (default 0)
 #   --solo=nome1,nome2            -> fa SOLO questi screenshot (implica --shots), es. --solo=ritratti,menu
@@ -12,13 +12,7 @@
 
 cd "$(dirname "$0")/.." || exit 1
 G=$(ls ../Godot/Godot_v*_console.exe 2>/dev/null | head -1)
-FUORI="--position -30000,-30000"   # finestre degli screenshot FUORI dallo schermo: non disturbano chi lavora al PC
-# ...e senza FOCUS: la finestra non ruba la tastiera né passa davanti a quello che sta facendo l'utente.
-# override.cfg vale solo durante il controllo (lo legge Godot all'avvio) e si cancella alla fine.
-if [ ! -f override.cfg ]; then
-	printf '[display]\n\nwindow/size/no_focus=true\n' > override.cfg
-	trap 'rm -f override.cfg' EXIT
-fi
+NASCOSTO="python tools/nascosto.py --tempo=90"   # screenshot su un DESKTOP INVISIBILE: sul PC non si apre niente
 if [ -z "$G" ]; then
 	echo "Godot non trovato in ../Godot (serve il file Godot_v..._console.exe)"
 	exit 1
@@ -110,7 +104,7 @@ fi
 shot() {
 	local name=$1; shift
 	[ -n "$solo" ] && [[ "$solo" != *",$name,"* ]] && return
-	timeout 90 "$G" $FUORI "$@" "--shot=$dir/$name.png" >/dev/null 2>&1
+	$NASCOSTO "$G" "$@" "--shot=$dir/$name.png" >/dev/null 2>&1
 }
 
 if [ $shots = 1 ]; then

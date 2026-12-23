@@ -48,7 +48,10 @@ def a_quadretti(ob):
     bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.triangulate(bm, faces=bm.faces[:]); bm.to_mesh(me); bm.free()
     nf = len(me.polygons)
-    if nf < MIN_TRI: return [ob]
+    # i dettagli delle auto si spezzano sempre: sparsi per la città, da interi avrebbero il centro lontanissimo e il
+    # gioco (VICINI in mappa_reale.gd) li nasconderebbe
+    if nf < MIN_TRI and not ob.name.startswith("q_auto"): return [ob]
+    liscia = np.empty(nf, bool); me.polygons.foreach_get("use_smooth", liscia)
     co = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", co); co = co.reshape(-1, 3)
     lv = np.empty(nf * 3, np.int64); me.polygons.foreach_get("vertices", lv); lv = lv.reshape(-1, 3)
     uvs = []
@@ -75,7 +78,7 @@ def a_quadretti(ob):
         m2.polygons.foreach_set("loop_total", np.full(len(sel), 3, np.int32))
         for nm, u in uvs:
             l2 = m2.uv_layers.new(name=nm); l2.data.foreach_set("uv", u[sel].ravel())
-        m2.polygons.foreach_set("use_smooth", np.zeros(len(sel), bool))      # facce piatte come prima
+        m2.polygons.foreach_set("use_smooth", liscia[sel])      # piatte, tranne le chiome
         m2.update(); m2.validate()
         if mat: m2.materials.append(mat)
         o2 = bpy.data.objects.new(f"{nome}_{i}_{j}", m2); o2.location = (cx, cy, 0.0)

@@ -28,6 +28,7 @@ MauroSlime/
 ├─ Gioca.bat               avvia il gioco: copia StanzaFPS in %LOCALAPPDATA%\MauroSlime, la prepara e la avvia da lì
 │                          (così si gioca anche da una cartella OneDrive condivisa senza conflitti)
 ├─ Apri editor Godot.bat   apre il progetto nell'editor
+├─ build/                  MauroOfDuty.exe per gli amici (lo fa StanzaFPS/tools/crea_exe.py; non va nel repo)
 ├─ Godot/                  motore (Godot_v4.7.2-stable_win64.exe + _console.exe)
 ├─ ft/                     foto della stanza vera + planimetria.pdf (riferimento per room.gd)
 ├─ persongg/               foto delle persone vere (riferimento per data/looks.gd)
@@ -112,7 +113,11 @@ MauroSlime/
       │                         e la riga --vista=... per fotografarli nel gioco (punti_peggiori.json)
       ├─ mappa_segna_foto.py    vista dall'alto con le foto di Street View segnate (mappe/<zona>/mappa_foto.png)
       ├─ mappa_confronti.py     foto Street View e render affiancati (mappe/<zona>/confronti.png)
+      ├─ nascosto.py            avvia Godot su un DESKTOP INVISIBILE (foto e FPS senza aprire finestre sul PC)
+      ├─ mappa_materiali.py     texture dei materiali a tinta unita e delle auto -> mappe/<zona>/texture/ e insegne/
+      ├─ mappa_rilievo.py       RILIEVO di strade e muri della mappa -> mappe/rilievo/ (lo applica mappa_reale.gd)
       ├─ primo_piano.sh         primi piani di Matteo e Broski -> tools/shots/primi_piani.png
+      ├─ crea_exe.py            il gioco in un file solo per gli amici (build/MauroOfDuty.exe) e Release su GitHub
       └─ shots/                 screenshot generati da check.sh --shots
 ```
 
@@ -190,7 +195,10 @@ MauroSlime/
 | Scegliere / aggiungere una mappa | `world/mappe.gd` | riga in `LIST` (con `"modi"`: in quali modi di gioco c'è); nel menu voce MAPPA (solo le mappe del modo scelto) (tasto N = la prossima; descrizione in `DESCR_MAPPE` di menu.gd), da riga di comando `--mappa=largo_adua`; chi ospita la manda agli altri (`mappa` nelle info di rete.gd) |
 | Cambiare la mappa reale (Largo Adua) | `tools/mappa/` (+ `mappa_insegne.py`) | usa **`/mappa`**: dice quale file toccare (un file per argomento, numeri in `tools/mappa/zone/largo_adua.py`, palazzi dalle foto in `tools/mappa/speciali/`), le coordinate con `tools/mappa_cerca.py` e i comandi. Poi `blender.exe -b --factory-startup --python tools/blender_mappa.py -- --zona=largo_adua --esporta --niente_render`. Cosa è solido nel gioco: `SOLIDI` in `world/mappa_reale.gd` |
 | Luce della mappa reale (giorno / sera) | `StanzaFPS/mappe/<zona>/atmosfera.json` | cielo, ambiente, nebbia, sole: niente Blender, si vede alla partita dopo (ora giorno di sole; nelle zone piccole niente nebbia dentro il bordo, sale solo oltre: `DM_ZONE_FOG_FINE` in config.gd) |
+| Texture di serrande, persiane, portoni, alberi, cornici, tetti, prati e AUTO della mappa di Bari | `tools/mappa_materiali.py` + `TEXTURE_TINTE` in `tools/mappa/zone/largo_adua.py` | lo script fa i png (Poly Haven CC0 o disegnati), la tabella dice quale materiale usa quale; auto in `auto()` di `tools/mappa/arredo.py`; poi export della mappa e `mappa_ritaglia_zona.py --zona=piccolo` |
+| Rilievo di strade e muri (fughe, crepe, grana) e quanto sono lucidi | `world/mappa_reale.gd` (`RILIEVO`, `RILIEVO_TINTA`) + `config.gd` | niente Blender; tutto insieme con `MAPPA_RILIEVO` (0 = spento); i file in `mappe/rilievo/` li fa `tools/mappa_rilievo.py`; confronto con `--norilievo` |
 | Nitidezza / qualità dell'immagine | `project.godot` (sezione `[rendering]`) | `scaling_3d/scale` (risoluzione 3D, 0.85 con FSR `scaling_3d/mode=1`: più alto = più nitido ma meno FPS), `msaa_3d`; niente FXAA (`screen_space_aa=0`: sfoca) |
+| Gioco in UN FILE SOLO per gli amici (`MauroOfDuty.exe`, niente Gioca.bat) | `tools/crea_exe.py` + `export_presets.cfg` | `python tools/crea_exe.py --prova` (dalla cartella StanzaFPS): Godot fa il `.pck` (preset "Windows", script come testo così la versione di rete è uguale a chi gioca dalla cartella) e lo attacca in fondo a una copia di `Godot/Godot_v4.7.2-stable_win64.exe` → `build/MauroOfDuty.exe`; `--prova` = due partite senza finestre. `--carica` = lo mette nella Release GitHub `mauro-of-duty-gioco` (link fisso: https://github.com/fraga1111/MauroSlime/releases/tag/mauro-of-duty-gioco). Rifarlo dopo ogni modifica agli script. Dati letti con `FileAccess` (json nuovi) → `include_filter`; fuori la mappa di Bari intera (`exclude_filter`) |
 | Logo del gioco | `textures/logo_mauro_of_duty.png` + `ui/menu.gd` (`_build_column`) | il gioco si chiama **Mauro of Duty**; `config/name` in project.godot resta "MauroSlime FPS" apposta (da lì Godot sceglie la cartella dei salvataggi); il titolo della finestra lo mette `main.gd` |
 
 **Se cambi la stanza**, controlla anche: `ENEMY_SPAWNS`, `PLAYER_SPAWN`, `CAR_SPOT` e `PLANE_SPOT` (non dentro i mobili),
@@ -214,7 +222,8 @@ box(Vector3(0.3, 0.02, 0.2), Vector3(-1.2, 0, 0.3), Color(0.2, 0.2, 0.8), true, 
 - **Prima tutte le modifiche, poi i controlli UNA volta sola alla fine** con `/prova`, che sceglie il controllo
   più leggero e solo gli screenshot che servono. Non lanciare check.sh dopo ogni singola modifica.
   Niente Godot a metà lavoro (né `--shot`, `--vista`, `--fps`): all'utente dà fastidio che si apra mentre fa altro.
-  check.sh apre le finestre degli screenshot FUORI dallo schermo (`--position -30000,-30000`): fai lo stesso se lanci Godot a mano.
+  **MAI finestre di Godot sul desktop, nemmeno fuori schermo** (l'utente lavora in azienda col PC): `--headless`, oppure per foto e FPS
+  `python tools/nascosto.py [--tempo=S] <Godot> ...` (desktop invisibile di Windows, senza audio; lo usa già check.sh).
 
 ## Verificare (alla fine del lavoro)
 

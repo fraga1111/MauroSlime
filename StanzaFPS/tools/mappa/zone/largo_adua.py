@@ -148,6 +148,16 @@ TEXTURE = {
     "zoccolo": ("pietra_blocchi", 2.0, True),        # 27/11/2026: Poly Haven white_sandstone_blocks_02 (CC0)
     "facciata_bv*": ("intonaco", 3.0, True),        # Bari Vecchia: calce e pietra grigio-bianca (dopo il tufo: vince)
 }
+# MATERIALI A TINTA UNITA: nome (comincia così, vince il primo) -> (texture neutra, metri per ripetizione); il colore
+# resta quello di COL. I png li fa tools/mappa_materiali.py. ("", 0) = lascia la tinta unita.
+TEXTURE_TINTE = {
+    "persiana": ("stecche", 1.0), "tapparella": ("stecche", 0.8), "infisso": ("stecche", 1.0),
+    "serranda": ("lamiera", 2.0), "portone": ("assi", 1.2), "legno": ("assi", 1.2),
+    "chioma": ("foglie", 2.2), "siepe": ("foglie", 1.2), "palma": ("foglie", 1.5), "tronco": ("corteccia", 1.5),
+    "verde": ("prato", 3.0),
+    "cornice": ("pietra_liscia", 2.5), "facciata": ("pietra_liscia", 4.0), "pietra": ("pietra_liscia", 2.5),
+    "cordolo": ("guaina", 1.5), "fioriera": ("guaina", 1.5), "tetto": ("guaina", 5.0), "ciclabile": ("guaina", 4.0),
+}
 # zona col BASOLATO al posto di asfalto e marciapiedi: Bari Vecchia e Piazza del Ferrarese (strade strette)
 BASOLATO_ZONA = [(-800, 385), (-560, 375), (-245, 380), (-215, 430), (-215, 680), (-400, 840), (-720, 840),
                  (-715, 620), (-720, 520), (-790, 470)]
@@ -161,6 +171,20 @@ SPARANO_ASSE = [(-575.5, 286.8), (-537.7, -221.6)]
 SPARANO_LARGA = 13.5
 SOLO_FACCIATA_ZONA = [(-680, -240), (-440, -240), (-440, 200), (-356, 200), (-356, 296), (-680, 286)]
 SOLO_FACCIATA_TRAVERSE = 30        # sulle traverse le facciate si fanno fino a N metri dall'area giocabile
+# GIRO DI MAURO CARS (04/12/2026, il gioco di corse in "mauro cars/"): dove la pista esce dall'area giocabile
+# (Piazza della Libertà, Via Calefati) i palazzi erano blocchi lisci. Lì fanno come Via Sparano ("solo facciata",
+# un loro generatore): facciata solo sui muri che si vedono dalla pista (niente palazzi di mezzo).
+# Linee = centro della pista (mauro cars/gioco/pista/percorso.json, semplificato).
+# Dopo l'esportazione: python "mauro cars/tools/ritaglia_mappa.py" (mappa di Mauro Cars).
+CORRIDOI_FACCIATA = [
+    [(-556.7, 317.4), (-568.6, 318.4), (-573.8, 321.2), (-577.0, 326.2), (-581.4, 341.6), (-586.1, 344.9),
+     (-635.9, 342.8), (-681.7, 345.9), (-685.5, 345.0), (-688.0, 342.0), (-690.6, 322.2), (-695.1, 315.8),
+     (-704.0, 311.4), (-725.6, 307.1), (-731.8, 302.5), (-731.9, 296.6), (-727.3, 290.2), (-720.7, 285.8),
+     (-711.0, 283.2), (-591.3, 290.0), (-581.6, 288.1), (-578.6, 285.4), (-576.3, 280.0)],   # Piazza della Libertà
+    [(-560.5, 84.7), (-556.0, 76.0), (-546.5, 73.6), (-488.5, 76.0), (-343.0, 87.2)],        # Via Calefati
+]
+CORRIDOI_FACCIATA_LARGO = 45       # entro N metri dalla linea: tutti i dettagli (vetrine, tende, insegne)
+CORRIDOI_FACCIATA_VISTA = 130      # più lontano, fino a N metri, se si vede (fondo delle vie): finestre e balconi
 
 BARI_VECCHIA = [(-800, 385), (-395, 375), (-395, 440), (-300, 470), (-215, 520), (-300, 640), (-400, 840),
                 (-720, 840), (-715, 620), (-720, 520), (-790, 470)]
@@ -385,6 +409,11 @@ CONFRONTI = {
     "125": (-27.0, 64.0, 192, 95),                    # dettagli/5 foto 5.2: dehors con gli ombrelloni
     "126": (-20.0, 42.0, 255, 95, 2.0, 22.0),         # dettagli/5 foto 6: facciata del Kursaal Santalucia
     "127": (-15.0, 26.0, 70, 95),                     # dettagli/5 foto 7: giardino di Largo Adua
+    # giro di Mauro Cars, Earth 3D (04/12/2026): 128-131 e 135-136 solo come riferimento
+    "132": (-379.6, 477.8, 20, 34, 19.7, -18.0),     # Earth 3D: Piazza Mercantile, Fontana e Sedile
+    "133": (-695.0, 560.1, 325, 34, 28.1, -10.0),    # Earth 3D: bastione del Castello verso il porto
+    "134": (-745.0, 672.0, 245, 34, 26.1, -10.0),    # Earth 3D: Corso De Tullio lungo il Castello
+    "136": (-371.4, 512.9, 0, 34, 140.6, -90.0),     # Earth 3D: Piazza Mercantile dall'alto (fontana, colonna)
 }
 
 # ------------------------------------------------------------------ punti del gioco (--esporta)
@@ -392,6 +421,9 @@ SPAWN_VICINO_A = (20, 0)           # il giocatore compare nel punto libero più 
 RAGGIO_PUNTI = 130                 # nemici, graffette, macchinina, aeroplanino: entro questi metri dal giocatore
 RAGGIO_RICCO = 130                 # palazzi con TUTTI i dettagli (ringhiere, vetrine, tende, antenne) entro questi metri
 CENTRI_RICCHI = [SPAWN_VICINO_A, (-255, 18), (-380, 250), (-340, 395), (-560, 650)]   # ...da uno di questi punti (Largo Adua, Petruzzelli, Cavour / Piccinni, Ferrarese)
+# CICLABILI (lungomare.py): corsie rosse fuori dal lungomare dritto. Corso De Tullio lungo il Castello, lato sud
+# (Earth 134: tra le auto parcheggiate e il fossato)
+CICLABILI = [[(-744.7, 666.6), (-754.3, 658.0), (-769.2, 647.3), (-798.8, 630.0), (-828.2, 618.8), (-869.0, 606.6)]]
 # FONTANE (giardini.py): (x, y, raggio della vasca). Spartitraffico di Corso Cavour a nord del Petruzzelli (dettagli/4)
 FONTANE = [(-319.6, 87.0, 4.2, 5.0)]
 # ROTONDE sul mare (rotonde.py): fasce bianche a zig-zag, gradone e scogliera (Earth 111, 112)

@@ -116,6 +116,11 @@ class Unione:
             else: self.prisma(q, z0, z1)
 
     def fine(self):
+        if self.tex is None:                                 # tinta unita: texture neutra x colore (Z.TEXTURE_TINTE)
+            for k, (png, misura) in getattr(Z, "TEXTURE_TINTE", {}).items():
+                if self.nome.startswith(k):
+                    if png: con_texture(self, png, misura, True)
+                    break
         me = bpy.data.meshes.new(self.nome)
         if BUCHI_SUOLO and self.nome.startswith(SUOLO_BUCABILE): _buca(self.bm)
         if self.nome != "mare" and not self.nome.startswith("tetto"):   # terreno vero: facce grandi tagliate sui
@@ -133,6 +138,8 @@ class Unione:
                     if abs(n.z) > 0.7: l[uv].uv = (v.x * k, v.y * k)
                     elif abs(n.x) > abs(n.y): l[uv].uv = (v.y * k, v.z * k)
                     else: l[uv].uv = (v.x * k, v.z * k)
+        if self.nome.startswith("chioma"):                   # chiome tonde, non sfaccettate
+            for f in self.bm.faces: f.smooth = True
         self.bm.to_mesh(me); self.bm.free()
         ob = bpy.data.objects.new(self.nome, me)
         me.materials.append(self.m)
@@ -201,7 +208,7 @@ def con_texture(u, nome, misura, tinta=False):
     f = os.path.join(TEXTURE_DIR, nome + ".png")
     if not os.path.exists(f): return
     nt = u.m.node_tree; b = nt.nodes["Principled BSDF"]
-    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f)
+    t = nt.nodes.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(f, check_existing=True)   # una sola copia
     if tinta:
         mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"; mix.blend_type = "MULTIPLY"
         mix.inputs["Factor"].default_value = 1.0
@@ -376,7 +383,8 @@ SPECIALI_POLI = []   # piante dei palazzi rifatti dalle foto: lì palazzi.py non
 # disegnate da tools/mappa_insegne.py in mappe/<zona>/insegne/<nome>.png
 INSEGNE = os.path.join(CART, "insegne")
 QUADRI = {}          # nome texture -> bmesh con tutti i quadri che la usano
-QUADRI_TRASPARENTI = {"ringhiera_bacchette", "ringhiera_fianco", "balaustra", "fin_arco0", "fin_arco1", "timpano"}   # png col canale alfa: i buchi si vedono attraverso
+QUADRI_TRASPARENTI = {"ringhiera_bacchette", "ringhiera_fianco", "balaustra", "fin_arco0", "fin_arco1", "timpano",
+                     "auto_muso", "auto_coda", "auto_fianco", "auto_cerchio"}   # png col canale alfa: i buchi si vedono attraverso
 
 
 def quadro(nome, c, d, fuori, larg, alt, z0, rip=(1.0, 1.0), sporg=0.03):
@@ -391,6 +399,15 @@ def quadro(nome, c, d, fuori, larg, alt, z0, rip=(1.0, 1.0), sporg=0.03):
                       bm.verts.new((b.x, b.y, z0 + alt)), bm.verts.new((a.x, a.y, z0 + alt))])
     for l, (u, v) in zip(f.loops, ((0, 0), (rip[0], 0), (rip[0], rip[1]), (0, rip[1]))):
         l[uv].uv = (u, v)
+
+
+def faccia(nome, p, specchio=False):
+    """Texture <nome> su 4 punti (x, y, z) qualsiasi: in basso a sinistra e a destra, in alto a destra e a sinistra,
+    visti da fuori. specchio = girata destra/sinistra."""
+    bm = QUADRI.setdefault(nome, bmesh.new())
+    uv = bm.loops.layers.uv.verify()
+    f = bm.faces.new([bm.verts.new(v) for v in p])
+    for l, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))): l[uv].uv = (1 - u if specchio else u, v)
 
 
 def fine_quadri():

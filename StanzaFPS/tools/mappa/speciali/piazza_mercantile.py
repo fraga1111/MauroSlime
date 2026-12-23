@@ -3,6 +3,8 @@
 # balconcini al primo piano, cornicione; in mezzo alla testata verso la piazza la TORRE DELL'OROLOGIO coi quadranti
 # sui quattro lati, la cella delle campane ad archi e la cupoletta. Davanti la COLONNA INFAME (colonna di marmo
 # sui gradini col leone). Pianta da OSM. I DEHORS dei ristoranti (tende beige) hanno un loro generatore.
+# Nella parte ovest la FONTANA (vasca tonda di pietra bianca con la coppa in mezzo, cerchio di chianche intorno e
+# panchina di pietra ad arco verso nord-est: Google Earth 3D, viste 132 e 136).
 from mappa.base import *
 from mappa.speciali.romanico import blocco, archetti, unione_pietra, pianta_nome, ax_nx, muri, cilindro
 
@@ -10,6 +12,7 @@ NOME = "Palazzo del Sedile"
 OCRA = (0.80, 0.68, 0.48)
 H = 11.0
 COLONNA = (-341.0, 516.0)
+FONTANA = (-392.0, 519.0)    # anche in OSTACOLI_EXTRA di mauro cars/tools/pista_percorso.py
 
 
 def pianta():
@@ -102,6 +105,7 @@ def costruisci():
     U["marmo"].palla((x + 0.95, y, 1.55), 0.24, sq=1.0)
     OSTACOLI.append((x, y, 1.8))
     _dehors()
+    _fontana()
 
 
 def _dehors():
@@ -128,6 +132,7 @@ def _dehors():
             c = a + d * s + dentro_n * 2.9; s += rd.uniform(5.0, 7.0)
             if c.y < 495 or c.x < -405 or rd.random() < 0.2: continue
             if (c - Vector(COLONNA)).length < 7 or any((c - f).length < 5.0 for f in fatti): continue
+            if (c - Vector(FONTANA)).length < 10: continue
             ang4 = [c + d * sx * 2.1 + dentro_n * sy * 1.9 for sx in (-1, 1) for sy in (-1, 1)]
             if not all(dentro(tuple(v), p) and not in_edificio(tuple(v)) for v in ang4 + [c]): continue
             if any(z_suolo(tuple(v)) > 0.05 for v in ang4): continue
@@ -162,3 +167,34 @@ def _dehors():
                     U["ferro"].pezzo((sb.x, sb.y, 0.72), (0.42, 0.05, 0.5), rot)
             OSTACOLI.append((c.x, c.y, 2.6))
     print("Piazza Mercantile: dehors", n)
+
+
+def _fontana():
+    """Fontana di Piazza Mercantile (Earth 132, 136): gradino tondo, vasca bassa col bordo di pietra bianca, acqua,
+    in mezzo il piedistallo con la coppa e la cuspide; intorno un cerchio di chianche più scure e, verso nord-est,
+    una panchina di pietra ad arco."""
+    from mappa.muraglia import z_suolo
+    if "pietra_fontana" not in U: U["pietra_fontana"] = Unione("pietra_fontana", (0.82, 0.80, 0.74))
+    if "acqua_fontana" not in U: U["acqua_fontana"] = Unione("acqua_fontana", (0.10, 0.28, 0.24), rough=0.05)
+    if "chianche_scure" not in U: U["chianche_scure"] = Unione("chianche_scure", (0.55, 0.52, 0.47), rough=0.8)
+    x, y = FONTANA
+    z = max(0.0, z_suolo((x, y)))
+    giro = lambda r, n=24, a0=0.0, a1=math.tau: [(x + r * math.cos(a0 + (a1 - a0) * k / n),
+                                                   y + r * math.sin(a0 + (a1 - a0) * k / n)) for k in range(n + 1)]
+    U["chianche_scure"].nastro(giro(7.4, 40), 0.35, z, z + 0.03)               # cerchio nel lastricato
+    U["chianche_scure"].nastro(giro(3.4, 28), 0.25, z, z + 0.03)
+    U["pietra_fontana"].prisma(giro(2.7)[:-1], z, z + 0.12)                     # gradino
+    U["pietra_fontana"].nastro(giro(2.25), 0.4, z + 0.12, z + 0.62)            # bordo della vasca
+    U["acqua_fontana"].poli(giro(2.06)[:-1], z + 0.45)
+    U["pietra_fontana"].prisma(giro(0.5, 8)[:-1], z + 0.12, z + 1.25)          # piedistallo
+    U["pietra_fontana"].prisma(giro(0.62, 8)[:-1], z + 1.25, z + 1.38)
+    U["pietra_fontana"].palla((x, y, z + 1.38), 1.0, sq=0.28, sub=2)          # coppa
+    U["acqua_fontana"].poli(giro(0.85, 16)[:-1], z + 1.62)
+    U["pietra_fontana"].prisma(giro(0.16, 8)[:-1], z + 1.5, z + 2.2)          # cuspide
+    U["pietra_fontana"].palla((x, y, z + 2.28), 0.2)
+    U["acqua_fontana"].cubo((x, y, z + 2.3), (0.1, 0.1, 0.5))                  # zampillo
+    # panchina ad arco (da nord a est: angoli matematici 80 -> 0 gradi)
+    arco = giro(6.8, 12, math.radians(80), math.radians(2))
+    U["marmo"].nastro(arco, 0.55, z, z + 0.45)
+    OSTACOLI.append((x, y, 2.8))
+    print("Piazza Mercantile: fontana")

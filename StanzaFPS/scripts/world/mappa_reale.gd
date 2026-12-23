@@ -18,6 +18,23 @@ const SOLIDI := ["terreno", "strada", "ciclabile", "marciapiede", "piazza", "pie
 		"fioriera", "dehors", "veranda", "vetro_veranda", "motorino", "cassonetto"]
 const ALTEZZA_MURI := 40.0
 
+## RILIEVO delle superfici (fughe tra le pietre, grana dell'asfalto, crepe dell'intonaco): la texture del materiale
+## (il nome comincia così) prende il rilievo mappe/rilievo/<nome>.webp, fatto da tools/mappa_rilievo.py.
+## [quanto è profondo, ruvidità (1 = opaco, più basso = più lucido al sole)]. Tutto insieme: Config.MAPPA_RILIEVO.
+const RILIEVO := {
+	"asfalto": [1.0, 0.85], "chianche": [1.0, 0.6], "marciapiede": [1.0, 0.75], "spina_pesce": [1.0, 0.7],
+	"basolato_chiaro": [1.0, 0.55], "basolato": [1.0, 0.5],
+	"tufo": [1.0, 0.9], "pietra_blocchi": [1.0, 0.85], "intonaco_liscio": [1.0, 0.9],
+	"intonaco_pannelli": [1.0, 0.9], "intonaco_vecchio": [1.0, 0.9], "intonaco": [1.0, 0.9],
+}
+## Materiali a TINTA UNITA (senza texture; il nome comincia così): [rilievo, quanto profondo, metri per ripetizione].
+## Non hanno coordinate per le texture: il rilievo si proietta dai tre lati (costa di più: solo superfici grandi).
+const RILIEVO_TINTA := {
+	"facciata": ["intonaco_liscio", 1.0, 3.0], "cordolo": ["asfalto", 0.6, 1.5],
+	"pietra_kursaal": ["intonaco_vecchio", 1.0, 3.0], "pietra_lastrico": ["intonaco_vecchio", 1.0, 3.0],
+}
+static var materiali_rilievo: Array[BaseMaterial3D] = []      # quelli della mappa caricata (per --fps_prove)
+
 
 ## nav_root: ciò su cui si cammina (serve alla navigazione dei nemici). main: per luce e ambiente.
 static func build(id: String, nav_root: Node3D, main: Node) -> void:
@@ -33,11 +50,16 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 	body.collision_mask = 0
 	nav_root.add_child(body)
 	var vista := _vista_zona()
+	materiali_rilievo.clear()
+	var rilievo := Config.MAPPA_RILIEVO > 0.0 and not "--norilievo" in OS.get_cmdline_user_args()
 	for n in m.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if vista.size != Vector3.ZERO and not vista.intersects(mi.global_transform * mi.get_aabb()):
 			mi.queue_free()                  # zona piccola: questo pezzo di città è troppo lontano
 			continue
+		if rilievo:
+			for i in mi.mesh.get_surface_count():
+				_dai_rilievo(mi.mesh.surface_get_material(i) as BaseMaterial3D)
 		# ombre solo dai volumi grandi: i dettagli piccoli (ringhiere, persiane, cordoli...) rifatti per ogni
 		# cascata d'ombra triplicavano i triangoli (GT 710: da 4,5 a ~1,5 milioni)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if _con_ombra(String(mi.name)) 				else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -81,6 +103,40 @@ static func build(id: String, nav_root: Node3D, main: Node) -> void:
 		a["nebbia_fine"] = maxf(diag, 60.0) + Config.DM_ZONE_FOG_FINE
 		_buio_fuori(main, b)
 	_cielo_e_sole(main, a)
+
+
+## Mette rilievo e ruvidità a un materiale della mappa (tabelle RILIEVO e RILIEVO_TINTA).
+static func _dai_rilievo(mat: BaseMaterial3D) -> void:
+	if mat == null or mat in materiali_rilievo:
+		return
+	var file := ""
+	var forza := 1.0
+	if mat.albedo_texture:
+		# "piccolo_tufo.png_10.webp" -> "tufo.png_10"
+		var nome := mat.albedo_texture.resource_path.get_file()
+		for z: Dictionary in Mappe.LIST:
+			nome = nome.trim_prefix(String(z["id"]) + "_")
+		for t: String in RILIEVO:
+			if nome.begins_with(t):
+				file = t
+				forza = RILIEVO[t][0]
+				mat.roughness = RILIEVO[t][1]
+				break
+	else:
+		for t: String in RILIEVO_TINTA:
+			if mat.resource_name.begins_with(t):
+				file = RILIEVO_TINTA[t][0]
+				forza = RILIEVO_TINTA[t][1]
+				mat.uv1_triplanar = true
+				mat.uv1_world_triplanar = true
+				mat.uv1_scale = Vector3.ONE / float(RILIEVO_TINTA[t][2])
+				break
+	if file == "":
+		return
+	mat.normal_enabled = true
+	mat.normal_texture = load("res://mappe/rilievo/%s.webp" % file)
+	mat.normal_scale = forza * Config.MAPPA_RILIEVO
+	materiali_rilievo.append(mat)
 
 
 ## ZONA PICCOLA: tutto ciò che si vede FUORI dal bordo (palazzi, strade, mare) è scurito, così si capisce dove

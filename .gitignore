@@ -39,3 +39,6 @@ mauro cars/auto/*/oldcar/
 /build/
 
 mauro cars/map/calibra/
+
+# MAURO CARS: la copia del gioco scaricata dalla Release (449 MB)
+mauro cars/MauroCars.exe

@@ -9,7 +9,10 @@ def albero(x, y, grande=True):
     r = h * 0.28
     for _ in range(3):
         U["chioma"].palla((x + random.uniform(-1.5, 1.5), y + random.uniform(-1.5, 1.5),
-                           h * 0.7 + random.uniform(-0.8, 1.2)), r * random.uniform(0.8, 1.1), 0.8)
+                           h * 0.7 + random.uniform(-0.8, 1.2)), r * random.uniform(0.8, 1.1), 0.8, 2)
+    U["chioma"].bm.verts.ensure_lookup_table()               # chioma un po' irregolare (3 palle da 42 vertici x 4)
+    for v in U["chioma"].bm.verts[-3 * 162:]:
+        v.co += Vector((_CHIOME.uniform(-1, 1), _CHIOME.uniform(-1, 1), _CHIOME.uniform(-1, 1))) * r * 0.10
 
 
 def alberi(aiuole, alberi_bordo):
@@ -59,6 +62,7 @@ def punti_osm():
 
 
 _TENUTE = random.Random(808)
+_CHIOME = random.Random(809)
 
 
 def auto(c, rot):
@@ -70,13 +74,43 @@ def auto(c, rot):
                   getattr(Z, "AUTO_TENUTE", 1.0))       # zone del deathmatch: più auto (ripari)
     if _TENUTE.random() >= tenute: return
     OSTACOLI.append((c.x, c.y, 2.6))
-    U[f"auto{k}"].pezzo((c.x, c.y, 0.65), (4.1, 1.75, 0.75), rot)
-    U["vetro_auto"].pezzo(Vector((c.x, c.y, 1.3)), (2.2, 1.6, 0.6), rot)
     d = Vector((math.cos(rot), math.sin(rot))); n = Vector((-d.y, d.x))
+
+    def P(u, v, z):                                          # u = verso il muso, v = verso sinistra, z = altezza
+        q = c + d * u + n * v
+        return (q.x, q.y, z)
+
+    def lato(tex, sx, dx, z0, z1, sx1=None, dx1=None, specchio=False):   # sx, dx = (u, v) visti da fuori
+        faccia(tex, [P(*sx, z0), P(*dx, z0), P(*(dx1 or dx), z1), P(*(sx1 or sx), z1)], specchio)
+
+    def scatola(un, base, cima, z0, z1):                     # base e cima = (u0, u1, mezza larghezza): si stringe in alto
+        v = [un.bm.verts.new(P(u, w * h, z)) for z, (u0, u1, h) in ((z0, base), (z1, cima)) for w in (-1, 1) for u in (u0, u1)]
+        for f in ((0, 4, 6, 2), (1, 3, 7, 5), (0, 1, 5, 4), (2, 6, 7, 3), (0, 2, 3, 1), (4, 5, 7, 6)):
+            un.bm.faces.new([v[i] for i in f])
+
+    scatola(U[f"auto{k}"], (-2.05, 2.05, 0.875), (-2.0, 1.95, 0.85), 0.28, 0.98)
+    B, T = (-1.65, 1.05, 0.80), (-1.25, 0.45, 0.68)          # finestrini (base e cima), poi il tetto
+    scatola(U["vetro_auto"], B, T, 0.98, 1.44)
+    scatola(U[f"auto{k}"], (T[0] - 0.05, T[1] + 0.05, 0.70), (T[0] + 0.1, T[1] - 0.1, 0.62), 1.44, 1.50)
+    e = 0.015                                                # le texture stanno un dito fuori dalla lamiera
+    lato("auto_muso", (2.05 + e, -0.86), (2.05 + e, 0.86), 0.28, 0.98, (1.95 + e, -0.84), (1.95 + e, 0.84))
+    lato("auto_coda", (-2.05 - e, 0.86), (-2.05 - e, -0.86), 0.28, 0.98, (-2.0 - e, 0.84), (-2.0 - e, -0.84))
+    lato("auto_fianco", (2.05, 0.875 + e), (-2.05, 0.875 + e), 0.28, 0.98, (1.95, 0.85 + e), (-2.0, 0.85 + e))
+    lato("auto_fianco", (-2.05, -0.875 - e), (2.05, -0.875 - e), 0.28, 0.98, (-2.0, -0.85 - e), (1.95, -0.85 - e), True)
+    lato("auto_vetro_lato", (B[1], 0.80 + e), (B[0], 0.80 + e), 0.98, 1.44, (T[1], 0.68 + e), (T[0], 0.68 + e))
+    lato("auto_vetro_lato", (B[0], -0.80 - e), (B[1], -0.80 - e), 0.98, 1.44, (T[0], -0.68 - e), (T[1], -0.68 - e))
+    lato("auto_vetro_fronte", (B[1] + e, -0.80), (B[1] + e, 0.80), 0.98, 1.44, (T[1] + e, -0.68), (T[1] + e, 0.68))
+    lato("auto_vetro_fronte", (B[0] - e, 0.80), (B[0] - e, -0.80), 0.98, 1.44, (T[0] - e, 0.68), (T[0] - e, -0.68))
+    g = U["gomma"].bm
     for s in (-1.35, 1.35):
-        for w in (-0.85, 0.85):
-            r = c + d * s + n * w
-            U["gomma"].pezzo((r.x, r.y, 0.33), (0.66, 0.25, 0.66), rot)
+        for w in (-1, 1):                                    # ruota tonda: 12 lati, larga 20 cm, col cerchio fuori
+            anelli = [[g.verts.new(P(s + 0.32 * math.cos(a), w * v, 0.33 + 0.32 * math.sin(a)))
+                       for a in (i * math.tau / 12 for i in range(12))] for v in (0.70, 0.91)]
+            if w > 0: anelli = [x[::-1] for x in anelli]
+            for i in range(12):
+                g.faces.new((anelli[0][i - 1], anelli[0][i], anelli[1][i], anelli[1][i - 1]))
+            g.faces.new(anelli[1])
+            lato("auto_cerchio", (s + w * 0.32, w * (0.91 + e)), (s - w * 0.32, w * (0.91 + e)), 0.01, 0.65)
 
 
 def auto_parcheggiate():
