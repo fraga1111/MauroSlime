@@ -12,6 +12,7 @@ extends CharacterBody3D
 
 const Config := preload("res://scripts/config.gd")
 const ModelloAuto := preload("res://scripts/auto/modello_auto.gd")
+const Strada := preload("res://scripts/pista/strada.gd")
 
 enum Guida { FERMA, GIOCATORE, BOT, RETE }
 
@@ -66,6 +67,23 @@ var corpo: Node3D                # tutto ciò che si inclina con il suolo (il mo
 var modello: ModelloAuto
 var _beccheggio := 0.0
 var _rollio := 0.0
+var _sotto: MeshInstance3D
+const SOTTO := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec2 mezza;
+varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	vec2 d = abs(p) - mezza + 0.35;
+	float f = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.35;
+	ALBEDO = vec3(0.004, 0.005, 0.007);
+	ALPHA = 0.88 * smoothstep(0.32, -0.40, f);
+}
+"""
+var _molla := Vector3.ZERO       # carrozzeria che balla sulle buche: beccheggio, rollio, altezza (solo grafica)
+var _molla_v := Vector3.ZERO
+var _in_buca := [0.0, 0.0, 0.0, 0.0]   # ruote AS AD PS PD: quanto è fonda la buca in cui sono
 var _rete: Array = []            # RETE: ultime posizioni ricevute [tempo, pos, yaw, beccheggio, rollio, vel, sterzo, freno]
 var _ombra_col: CollisionShape3D
 
@@ -96,6 +114,20 @@ func setup(d: Dictionary, col: Color, n: int) -> void:
 	modello.setup(d, col)
 	modello.numero(n, d)
 	corpo.add_child(modello)
+	modello.in_gara(d, Config.POLVERE * randf_range(0.6, 1.2))
+	# ombra di contatto: scuro sotto la scocca, così la macchina non sembra sospesa
+	_sotto = MeshInstance3D.new()
+	var piano := PlaneMesh.new()
+	piano.size = Vector2(float(d["larghezza"]) + 0.7, float(d["lunghezza"]) + 0.7)
+	var mat := ShaderMaterial.new()
+	mat.shader = Shader.new()
+	mat.shader.code = SOTTO
+	mat.set_shader_parameter("mezza", Vector2(float(d["larghezza"]), float(d["lunghezza"])) / 2.0)
+	piano.material = mat
+	_sotto.mesh = piano
+	_sotto.position = Vector3(0, 0.03, (float(d.get("dietro", 0.0)) - float(d.get("davanti", 0.0))) / 2.0)
+	_sotto.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_sotto)
 
 
 ## Mette la macchina in t (sul suolo), ferma.
@@ -306,9 +338,30 @@ func _physics_process(delta: float) -> void:
 
 	_suolo(delta)
 	rotation = Vector3(0.0, yaw, 0.0)
-	corpo.rotation = Vector3(_beccheggio, 0.0, _rollio)
+	_inclina(delta)
 	if global_position.y < -40.0 and pista:
 		rientra(pista.call("trasformazione", idx, 0.0))
+
+
+## Inclina la carrozzeria come il suolo e la fa ballare quando una ruota prende una buca o un tombino
+## (Strada.buca). Solo grafica: velocità, guida e rete non cambiano.
+func _inclina(delta: float) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var mezzo: float = float(dati["passo"]) / 2.0
+	var lato: float = float(dati["larghezza"]) / 2.0 - 0.15
+	for k in 4:
+		var destra := 1.0 if k % 2 == 1 else -1.0
+		var davanti := 1.0 if k < 2 else -1.0
+		var fondo := Strada.buca(global_position + b * Vector3(lato * destra, 0.0, -mezzo * davanti)) if a_terra else 0.0
+		if fondo > float(_in_buca[k]) + 0.01:
+			var f := fondo * clampf(absf(v_avanti) / 14.0, 0.0, 1.4)
+			_molla_v -= Vector3(davanti * Config.BUCA_BECCA, destra * Config.BUCA_ROLLIO, Config.BUCA_ALTO) * f
+		_in_buca[k] = fondo
+	var dt := minf(delta, 0.03)
+	_molla_v += (_molla * -Config.MOLLA_FORZA - _molla_v * Config.MOLLA_FRENA) * dt
+	_molla = (_molla + _molla_v * dt).clamp(Vector3(-0.09, -0.09, -0.07), Vector3(0.09, 0.09, 0.07))
+	corpo.rotation = Vector3(_beccheggio + _molla.x, 0.0, _rollio + _molla.y)
+	corpo.position.y = _molla.z
 
 
 ## Altezza: 4 raggi verso il basso (davanti, dietro, sinistra, destra) trovano il suolo.
@@ -397,6 +450,9 @@ func _vel_scala() -> float:
 
 
 func _process(delta: float) -> void:
+	modello.danno(danno)
+	_sotto.visible = a_terra
+	_sotto.rotation = Vector3(corpo.rotation.x - _molla.x, 0, corpo.rotation.z - _molla.y)
 	modello.aggiorna(delta, v_avanti, sterzo, in_freno > 0.1 and v_avanti > 0.5 or in_mano)
 	# trasparente se "fantasma" o se sta attaccata alla telecamera (ma non la macchina che la telecamera segue)
 	var t := _trasp_fantasma
@@ -466,7 +522,7 @@ func _segui_rete() -> void:
 	rotation = Vector3(0.0, yaw, 0.0)
 	_beccheggio = lerpf(float(a[3]), float(b[3]), k)
 	_rollio = lerpf(float(a[4]), float(b[4]), k)
-	corpo.rotation = Vector3(_beccheggio, 0.0, _rollio)
+	_inclina(get_physics_process_delta_time())
 	v_avanti = lerpf(float(a[5]), float(b[5]), k)
 	sterzo = float(b[6])
 	in_freno = 1.0 if bool(b[7]) else 0.0

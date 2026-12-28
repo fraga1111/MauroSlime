@@ -26,6 +26,14 @@ const Rete := preload("res://scripts/gara/rete.gd")
 const Gara := preload("res://scripts/gara/gara.gd")
 const Pista := preload("res://scripts/pista/pista.gd")
 const Mappa := preload("res://scripts/pista/mappa.gd")
+const Strada := preload("res://scripts/pista/strada.gd")
+const Atmosfera := preload("res://scripts/pista/atmosfera.gd")
+const Materiali := preload("res://scripts/pista/materiali.gd")
+const Luci := preload("res://scripts/pista/luci.gd")
+const Pioggia := preload("res://scripts/pista/pioggia.gd")
+const Vissuto := preload("res://scripts/pista/vissuto.gd")
+const Lente := preload("res://scripts/ui/lente.gd")
+const Qualita := preload("res://scripts/qualita.gd")
 const Menu := preload("res://scripts/ui/menu.gd")
 const Hud := preload("res://scripts/ui/hud.gd")
 const CameraGara := preload("res://scripts/camera_gara.gd")
@@ -47,6 +55,11 @@ var motore: AudioStreamPlayer = null
 var suoni: AudioStreamPlayer = null      # stridio, botte, bip del semaforo
 var effetti: Node3D = null              # segni delle gomme, fumo, scintille
 var menu: Control = null
+var luci: Node3D = null                 # lampioni e finestre
+var lente: Control = null               # effetti dell'obiettivo
+var _sonde: Node3D = null               # riflessi della strada sulle macchine
+var _obiettivo: CanvasLayer
+var pioggia: Node3D = null
 var _ui: CanvasLayer
 var _caricamento: Label
 var _cfg := {}
@@ -65,6 +78,8 @@ var _foto_mk := 0
 var _shot_frame := -1             # --shot: fotogramma della foto del menu
 var _viste_fatte := false
 var _qualita_t := 0.0
+var _fps_n := 0                    # prova: fotogrammi e secondi, per gli FPS medi
+var _fps_t := 0.0
 
 
 func _ready() -> void:
@@ -74,6 +89,10 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	DisplayServer.window_set_title("Mauro Cars")
+	if _scheda_giusta():
+		return
+	Atmosfera.prepara()
+	Qualita.vp = get_viewport()
 	if _args.has("prova"):
 		Salva.di_prova = true
 		for s in String(_args.get("foto", "")).split(",", false):
@@ -90,6 +109,10 @@ func _ready() -> void:
 			Salva.metti(k, int(_args[k]))
 	if _args.has("difficolta"):
 		Salva.metti("difficolta", String(_args["difficolta"]).to_upper())
+	if _args.has("grafica"):
+		Salva.metti("grafica", String(_args["grafica"]).to_upper())
+	if _args.has("tempo"):
+		Salva.metti("tempo", String(_args["tempo"]).to_upper())
 	if _args.has("camera"):
 		Salva.metti("camera", 1 if _args["camera"] == "drone" else 0)
 	if _args.has("macchina"):
@@ -116,6 +139,9 @@ func _ready() -> void:
 	rete.connect("via", _via_rete)
 	rete.connect("torna_stanza", _torna_stanza)
 	rete.set("io", rete.get("io").merged(Menu.info_io(), true))
+	_obiettivo = CanvasLayer.new()
+	_obiettivo.layer = 0
+	add_child(_obiettivo)
 	_ui = CanvasLayer.new()
 	add_child(_ui)
 
@@ -138,6 +164,58 @@ func _ready() -> void:
 		_shot_frame = Engine.get_process_frames() + 40
 
 
+## Se Godot ha scelto una scheda video lentissima (Config.SCHEDE_LENTE) e nel computer ce n'è un'altra, riparte su
+## quella (--gpu-index 1). "scheda_provata" si scrive prima: se di là non parte, la volta dopo resta di qua. Ritorna true se il gioco si sta riavviando.
+func _scheda_giusta() -> bool:
+	if DisplayServer.get_name() == "headless" or _args.has("prova") or _args.has("shot"):
+		return false
+	var nome := RenderingServer.get_video_adapter_name()
+	var lenta := false
+	for s: String in Config.SCHEDE_LENTE:
+		lenta = lenta or nome.contains(s)
+	if _args.has("scheda"):                                # siamo ripartiti: se ora la scheda è buona si rifà ogni volta,
+		Salva.metti("scheda_provata", lenta)               # se è sempre quella lenta (ce n'è una sola) non si riprova più
+		return _motore_giusto()
+	if not lenta or bool(Salva.imp("scheda_provata")):
+		return _motore_giusto()
+	Salva.metti("scheda_provata", true)
+	_riavvia(["--gpu-index", "1"], ["--scheda"])
+	return true
+
+
+## Il preset ALTO vuole il renderer Forward+, gli altri no: se quello acceso è sbagliato il gioco si riavvia (una volta
+## sola per avvio: "--motore"). Lo chiama anche il menu quando si esce dalle OPZIONI.
+func _motore_giusto() -> bool:
+	if _args.has("motore"):
+		return false
+	return cambia_motore()
+
+
+func cambia_motore() -> bool:
+	var vuole := Qualita.motore(String(_args.get("grafica", Salva.imp("grafica"))).to_upper())
+	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() == vuole:
+		return false
+	var motore_arg := ["--rendering-method", vuole]
+	if _args.has("scheda") and not bool(Salva.imp("scheda_provata")):       # eravamo già passati sull'altra scheda
+		motore_arg.append_array(["--gpu-index", "1"])
+	_riavvia(motore_arg, ["--motore"])
+	return true
+
+
+func _riavvia(motore_arg: Array, gioco_arg: Array) -> void:
+	var arg := PackedStringArray()
+	if not FileAccess.file_exists("res://versione.json"):   # dalla cartella (Gioca Mauro Cars.bat): serve dire dov'è il gioco
+		arg.append_array(["--path", ProjectSettings.globalize_path("res://")])
+	arg.append_array(motore_arg)
+	arg.append("--")
+	arg.append_array(gioco_arg)
+	for a in OS.get_cmdline_user_args():
+		if not gioco_arg.has(a):
+			arg.append(a)
+	OS.set_restart_on_exit(true, arg)
+	get_tree().quit()
+
+
 func _via_rete() -> void:
 	if gara:
 		gara.call("avvia_semaforo")
@@ -151,6 +229,7 @@ func _torna_stanza() -> void:
 # ---------------------------------------------------------------- menu
 
 func _apri_menu(schermata := "") -> void:
+	Atmosfera.asciutto()
 	get_viewport().disable_3d = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if menu == null:
@@ -160,6 +239,7 @@ func _apri_menu(schermata := "") -> void:
 		menu.connect("avvia_offline", func(): _avvia(_cfg_offline(), false))
 		menu.connect("ospita", _ospita)
 		menu.connect("unisciti", _unisciti)
+		menu.connect("fine_opzioni", cambia_motore)
 		menu.connect("parti_rete", _parti_rete)
 		menu.connect("lascia_stanza", func(): rete.call("esci"))
 	menu.visible = true
@@ -272,12 +352,41 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 		mondo.add_child(pista)
 		pista.call("leggi")
 		Mappa.costruisci(mondo, pista.get("pos"))
-		Mappa.cielo_e_sole(mondo, env.environment)
+		Qualita.sole = Atmosfera.crea(mondo, env.environment)
 		await get_tree().physics_frame
 		await get_tree().physics_frame
 		pista.call("costruisci")
+		Strada.difetti(pista)
+		if Config.VISSUTO > 0.0:
+			Vissuto.costruisci(pista)
+		luci = Luci.new()
+		luci.name = "Luci"
+		mondo.add_child(luci)
+		luci.call("costruisci")
+		luci.call("banchi", pista.get("pos"), pista.get("tang"))
+		Qualita.applica(String(Salva.imp("grafica")))
+		if _args.has("strada_vecchia"):                    # confronti: l'asfalto di prima, senza difetti
+			Strada.livello(false, 0.0)
+			Materiali.livello(false)
 		print("Bari caricata in %.1f s (pista %.0f m)" % [(Time.get_ticks_msec() - t0) / 1000.0, float(pista.get("lunghezza"))])
 
+	Atmosfera.applica(String(Salva.imp("tempo")))
+	var preset := Qualita.dati(String(Salva.imp("grafica"))).duplicate()
+	for k in String(_args.get("senza", "")).split(",", false):        # misure: --senza=lente,sonde,vissuto,bagliore...
+		if k == "bagliore":
+			env.environment.glow_enabled = false
+		elif k == "msaa":
+			get_viewport().msaa_3d = Viewport.MSAA_2X
+		elif k == "vissuto":
+			Vissuto.livello(0.0)
+		elif k == "lampade" or k == "gocce":
+			preset[k] = 0
+		else:
+			preset[k] = false
+	var notte := float(Atmosfera.ora["notte"])
+	Materiali.notte(notte)
+	luci.call("accendi", notte, int(preset["lampade"]), bool(preset["banchi"]))
+	_metti_sonde(bool(preset["sonde"]))
 	gara = Gara.new()
 	gara.name = "Gara"
 	mondo.add_child(gara)
@@ -300,7 +409,25 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 	effetti.name = "Effetti"
 	effetti.set("gara", gara)
 	effetti.set("camera", camera)
+	effetti.set("bagnato", float(Atmosfera.ora["bagnato"]))
 	mondo.add_child(effetti)
+	var gocce := int(float(preset["gocce"]) * float(Atmosfera.ora["pioggia"]))
+	if gocce > 0:
+		pioggia = Pioggia.new()
+		pioggia.name = "Pioggia"
+		pioggia.call("prepara", gocce)
+		pioggia.set("macchina", mia)
+		mondo.add_child(pioggia)
+	if bool(preset["lente"]):
+		lente = Lente.new()
+		lente.set("macchina", mia)
+		_obiettivo.add_child(lente)
+		lente.call("pioggia", float(Atmosfera.ora["pioggia"]))
+	if mia:
+		(mia.get("modello") as Node3D).call("luce_vera", mia.get("dati"))
+	if notte > 0.3:
+		for a in (gara.get("auto") as Array):
+			a.call("fari", true)
 	hud = Hud.new()
 	hud.set("online", online)
 	hud.set("ospito", bool(rete.get("ospito")))
@@ -317,6 +444,7 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 	suoni.set("gara", gara)
 	suoni.set("effetti", effetti)
 	suoni.set("volume", vol)
+	suoni.set("pioggia", float(Atmosfera.ora["pioggia"]))
 	mondo.add_child(suoni)
 	_caricamento.queue_free()
 	_caricamento = null
@@ -327,10 +455,36 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 		gara.call("avvia_semaforo")
 
 
+## Riflessi: ogni SONDE_OGNI metri di pista una "foto" della strada tutt'intorno (una volta sola, a inizio gara), che si
+## riflette sulle macchine e nelle pozzanghere. Senza, le fiancate riflettono il cielo anche in mezzo ai palazzi.
+func _metti_sonde(si: bool) -> void:
+	if _sonde:
+		_sonde.queue_free()
+		_sonde = null
+	if not si or DisplayServer.get_name() == "headless":
+		return
+	_sonde = Node3D.new()
+	mondo.add_child(_sonde)
+	var pos: PackedVector3Array = pista.get("pos")
+	var salto := maxi(int(Config.SONDE_OGNI / 2.0), ceili(pos.size() / 60.0))
+	for i in range(0, pos.size(), salto):
+		var s := ReflectionProbe.new()
+		s.size = Vector3(salto * 2.0 + 16.0, 24.0, salto * 2.0 + 16.0)
+		s.blend_distance = 8.0
+		s.max_distance = 75.0
+		s.cull_mask = 1
+		s.reflection_mask = 6                              # le macchine (2) e il suolo (4, materiali.gd): pozzanghere
+		s.box_projection = true
+		s.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		s.update_mode = ReflectionProbe.UPDATE_ONCE
+		_sonde.add_child(s)
+		s.global_position = pos[i] + Vector3.UP * 2.2
+
+
 func _chiudi_gara() -> void:
 	get_tree().paused = false
 	_pausa = false
-	for n in [gara, camera, hud, motore, suoni, effetti]:
+	for n in [gara, camera, hud, motore, suoni, effetti, pioggia, lente]:
 		if n and is_instance_valid(n):
 			n.queue_free()
 	gara = null
@@ -339,6 +493,8 @@ func _chiudi_gara() -> void:
 	motore = null
 	suoni = null
 	effetti = null
+	pioggia = null
+	lente = null
 	rete.set("gara", null)
 
 
@@ -479,6 +635,12 @@ func _process(delta: float) -> void:
 	if _shot_frame > 0 and Engine.get_process_frames() >= _shot_frame:
 		_shot_frame = -1
 		_foto_menu()
+	if _prova > 0.0 and gara and _prova_t > 3.0:             # FPS medi della prova (dopo la partenza)
+		_fps_n += 1
+		_fps_t += delta
+	if _args.has("scala"):                                 # misure: risoluzione 3D ferma
+		get_viewport().scaling_3d_scale = float(_args["scala"])
+		return
 	if not Config.QUALITA_AUTO or gara == null or _pausa or _foto_ora:
 		return
 	_qualita_t += delta
@@ -490,9 +652,9 @@ func _process(delta: float) -> void:
 	var s := vp.scaling_3d_scale
 	var nuova := s
 	if fps < float(Config.QUALITA_FPS[0]):
-		nuova = maxf(s - 0.05, float(Config.QUALITA_SCALA[0]))
+		nuova = maxf(s - 0.05, float(Qualita.scala[0]))
 	elif fps > float(Config.QUALITA_FPS[1]):
-		nuova = minf(s + 0.05, float(Config.QUALITA_SCALA[1]))
+		nuova = minf(s + 0.05, float(Qualita.scala[1]))
 	if absf(nuova - s) > 0.001:
 		vp.scaling_3d_scale = nuova
 		if _prova > 0.0:
@@ -525,6 +687,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _stampa_prova(fine: bool) -> void:
+	if fine and _fps_t > 0.0:
+		print("FPS medi %.1f (%s, %s)" % [_fps_n / _fps_t, RenderingServer.get_video_adapter_name(), String(Salva.imp("grafica"))])
 	var lung: float = pista.get("lunghezza")
 	var righe := []
 	var problemi := 0

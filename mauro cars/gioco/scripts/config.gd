@@ -116,6 +116,12 @@ const DRONE_ALTO := 24.0        # DRONE: metri sopra la macchina...
 const DRONE_DIETRO := 16.0      # ...e dietro
 const DRONE_FOV := 62.0
 const CAM_TREMA := 0.07         # botta forte: di quanto (metri) trema la telecamera (un attimo, poi si ferma)
+const CAM_STRADA := 0.006         # vibrazione della strada a tutta velocità (metri; 0 = ferma)
+const LENTE_STRISCIA := 0.055     # quanto si striscia l'immagine ai bordi a tutta velocità (0 = mai)...
+const LENTE_DA := 14.0            # ...comincia a tanti m/s...
+const LENTE_A := 44.0             # ...ed è piena a tanti
+const LENTE_ANGOLI := 0.30        # angoli più scuri (0 = no)
+const LENTE_GRANA := 0.028        # grana (0 = no)
 const CAM_TREMA_SOGLIA := 3.0   # trema solo per una botta NUOVA di almeno questi m/s (strisciare la transenna no)
 
 # --- rete (scripts/gara/rete.gd) ----------------------------------------------------
@@ -129,10 +135,44 @@ const TIFOSI_PER_GRUPPO := [7, 15]
 const TIFOSI_OGNI := 1          # 1 = tutti i gruppi di percorso.json, 2 = uno sì e uno no...
 
 # --- fluidità (schede video deboli) ----------------------------------------------------
-const OMBRE_DISTANZA := 90.0       # metri fin dove il sole fa ombra (più lontano = più lento)
+## Preset del menu (OPZIONI -> GRAFICA), li applica scripts/qualita.gd:
+##   scala = risoluzione 3D minima e massima; msaa = bordi lisci (0 no, 1 = 2x, 2 = 4x); ombre = metri fin dove il sole
+##   fa ombra; fasce = precisione delle ombre (0 = 1 fascia, 1 = 2, 2 = 4); ombre_px = grandezza della loro texture;
+##   asfalto = materiali nuovi di strada, muri, mare (false = quelli vecchi); difetti = metri fin dove si vedono crepe,
+##   buche...; vissuto = lo stesso per cavi, cassonetti, manifesti, foglie; lampade = lampioni che illuminano davvero
+##   (quando è buio); gocce = righe di pioggia; banchi = foschia bassa a chiazze; lente = effetti dell'obiettivo; sonde = riflessi della strada sulle macchine
+## ALTO usa il renderer Forward+ (ombre negli angoli, riflessi veri sul bagnato, luce nella foschia, TAA): il gioco si
+## riavvia da solo per accenderlo (main.gd _motore_giusto).
+const GRAFICA := {
+	"BASSO": {"scala": [0.5, 0.7], "msaa": 0, "ombre": 50.0, "fasce": 0, "ombre_px": 1024, "asfalto": false, "difetti": 70.0,
+			"vissuto": 0.0, "lampade": 0, "gocce": 350, "banchi": false, "lente": false, "sonde": false},
+	"MEDIO": {"scala": [0.62, 0.85], "msaa": 1, "ombre": 90.0, "fasce": 1, "ombre_px": 2048, "asfalto": true, "difetti": 120.0,
+			"vissuto": 80.0, "lampade": 4, "gocce": 1300, "banchi": true, "lente": true, "sonde": true},
+	"ALTO": {"scala": [0.67, 1.0], "msaa": 2, "ombre": 140.0, "fasce": 2, "ombre_px": 4096, "asfalto": true, "difetti": 220.0,
+			"vissuto": 130.0, "lampade": 10, "gocce": 2200, "banchi": true, "lente": true, "sonde": true},
+}
+## Schede video molto lente: se il computer ne ha un'altra (quella dentro al processore) il gioco riparte da solo su
+## quella (main.gd _scheda_giusta). Misurato: GT 710 = 42-59 FPS, Intel UHD 770 dello stesso PC = 60 fissi.
+const SCHEDE_LENTE := ["GT 710", "GT 705", "GT 720", "GT 730", "GT 610", "GT 620", "GT 630", "R5 230", "HD 5450", "HD 6450"]
 const QUALITA_AUTO := true         # in gara la risoluzione 3D si abbassa da sola se gli FPS scendono
-const QUALITA_FPS := [42, 57]      # sotto il primo: risoluzione più bassa; sopra il secondo: torna su
-const QUALITA_SCALA := [0.62, 0.85]   # risoluzione 3D minima e massima (0.85 = quella di project.godot)
+const QUALITA_FPS := [54, 59]      # sotto il primo: risoluzione più bassa; sopra il secondo: torna su
+
+# --- asfalto e difetti (scripts/pista/strada.gd, texture di tools/strada_texture.py) --------
+const DIFETTI_QUANTI := 1.0          # 1 = strada vissuta, 0 = nuova, 2 = malridotta
+const BUCHE_OGNI := 55.0             # metri tra una buca e l'altra (in media; di più agli incroci e alle fermate)
+const TOMBINI_OGNI := 38.0
+const BUCA_BECCA := 0.55             # quanto balla la carrozzeria su una buca: muso (rad/s)...
+const BUCA_ROLLIO := 0.7             # ...di lato...
+const BUCA_ALTO := 0.55              # ...e in altezza (m/s). Solo grafica: la guida non cambia
+const MOLLA_FORZA := 230.0           # molla e smorzatore della carrozzeria (più smorzatore = si ferma prima)
+const MOLLA_FRENA := 9.0
+
+# --- città e atmosfera (scripts/pista/vissuto.gd, luci.gd; il tempo sta in pista/atmosfera_*.json) ----
+const VISSUTO := 1.0                 # quanta roba in giro: cavi, cassonetti, cartelli, manifesti, foglie (0 = niente)
+const FINESTRE_ACCESE := 0.62        # parte delle finestre di pista/citta.json accese quando è buio
+const LAMPIONE_LUCE := 9.0           # forza dei lampioni veri
+const POLVERE := 0.55                # sporco sulle macchine (0 = appena lavate)
+const SONDE_OGNI := 72.0             # metri tra un punto e l'altro dove si "fotografano" i riflessi (al massimo 60 punti)
 
 # --- arredo della pista (scripts/pista/arredo_gara.gd) -----------------------------------
 const FRECCE_CURVA := 1.0 / 28.0     # curve più strette di così (1 / raggio in metri): cartelli a frecce sulla transenna esterna
@@ -148,4 +188,7 @@ const SEGNI_MAX := 1600              # segni neri sull'asfalto (quando finiscono
 const FUMO_MAX := 180                # nuvolette di fumo insieme
 const FUMO_VICINO := 140.0           # fumo e scintille solo per le macchine entro tanti metri dalla telecamera
 const SCINTILLE_MAX := 90
+const SPRUZZI_MAX := 260             # nuvolette d'acqua insieme
+const SPRUZZI_VEL := 8.0             # m/s oltre cui le ruote alzano l'acqua...
+const SPRUZZI_OGNI := 1.5            # ...una nuvoletta ogni tanti metri per ruota
 const SCINTILLE_URTO := 4.0          # urto (m/s contro il muro) oltre cui escono le scintille

@@ -1,7 +1,8 @@
 extends RefCounted
 ## IMPOSTAZIONI E RECORD, salvati in user://mauro_cars.json
 ## (su Windows: %APPDATA%\Godot\app_userdata\Mauro Cars\mauro_cars.json).
-##   impostazioni: macchina, colore, giri, bot, difficolta, camera, volume, schermo_intero, ultimo_ip
+##   impostazioni: macchina, colore, giri, bot, difficolta, camera, volume, schermo_intero, ultimo_ip, grafica,
+##     scheda_provata (vedi main.gd _scheda_giusta)
 ##   (nei record e nelle ultime gare la chiave "pilota" è l'auto con cui si è corso)
 ##   record: giro più veloce di sempre; gara più veloce per numero di giri; vittorie e gare fatte; ultime gare
 
@@ -11,6 +12,7 @@ const STORICO_MAX := 40
 const IMPOSTAZIONI := {
 	"macchina": "parente_agile", "colore": 0, "giri": 3, "bot": 5, "difficolta": "MEDIA",
 	"camera": 0, "volume": 0.7, "schermo_intero": false, "ultimo_ip": "",
+	"grafica": "MEDIO", "tempo": "SOLE", "scheda_provata": false,
 }
 
 static var _dati := {}

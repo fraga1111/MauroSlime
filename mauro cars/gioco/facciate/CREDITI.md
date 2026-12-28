@@ -40,3 +40,5 @@ ricavate allo stesso modo dalle foto qui sotto, stessa licenza CC BY-SA 4.0.
 | argiro.jpg | Immeuble 46-48 Via Argiro - Bari (IT75) - 2026-10-25 - 6.jpg | Chabe01 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Immeuble_46-48_Via_Argiro_-_Bari_(IT75)_-_2026-10-25_-_6.jpg |
 | stoppelli.jpg | Palais Stoppelli - Bari (IT75) - 2026-10-25 - 3.jpg | Chabe01 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Palais_Stoppelli_-_Bari_(IT75)_-_2026-10-25_-_3.jpg |
 | corso22.jpg | Immeuble 22-24-26 Corso Vittorio Emanuele II - Bari (IT75) - 2026-10-25 - 1.jpg | Chabe01 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Immeuble_22-24-26_Corso_Vittorio_Emanuele_II_-_Bari_(IT75)_-_2026-10-25_-_1.jpg |
+
+Cielo (sole e pioggia): HDRI "Kloofendal 48d Partly Cloudy (Pure Sky)" e "Kloofendal Overcast (Pure Sky)" di Poly Haven, CC0, https://polyhaven.com/hdris

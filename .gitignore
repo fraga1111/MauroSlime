@@ -40,5 +40,8 @@ mauro cars/auto/*/oldcar/
 
 mauro cars/map/calibra/
 
+# MAURO CARS: cieli HDR di Poly Haven (CC0, 37 MB): li riscarica chi rifà tools/cielo.py; nel gioco vanno i .webp
+mauro cars/cielo_hdr/
+
 # MAURO CARS: la copia del gioco scaricata dalla Release (449 MB)
 mauro cars/MauroCars.exe

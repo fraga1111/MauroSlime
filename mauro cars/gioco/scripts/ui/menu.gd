@@ -19,9 +19,11 @@ signal ospita
 signal unisciti(ip: String)
 signal parti_rete
 signal lascia_stanza
+signal fine_opzioni                    # uscendo dalle opzioni: il preset ALTO vuole un altro motore grafico (main.gd)
 
 const Config := preload("res://scripts/config.gd")
 const Salva := preload("res://scripts/gara/salvataggi.gd")
+const Qualita := preload("res://scripts/qualita.gd")
 const Macchine := preload("res://scripts/dati/macchine.gd")
 const Vetrina := preload("res://scripts/ui/vetrina.gd")
 const Pulsante := preload("res://scripts/ui/pulsante.gd")
@@ -255,6 +257,8 @@ func mostra(nome: String) -> void:
 	var posto := f.get_index() if stessa and f and f.get_parent() == _voci else -1
 	if not stessa:
 		_avviso_t = 0.0
+	if schermata == "opzioni" and not stessa:
+		fine_opzioni.emit()
 	schermata = nome
 	_primo = null
 	_online_btn = null
@@ -609,6 +613,15 @@ func _schermata_opzioni() -> void:
 	_valore("TELECAMERA", _camera_testo(), 860.0, 46, func(_d: int) -> String:
 		Salva.metti("camera", 1 - int(Salva.imp("camera")))
 		return _camera_testo())
+	_valore("GRAFICA", String(Salva.imp("grafica")), 860.0, 46, func(d: int) -> String:
+		var livelli: Array = Config.GRAFICA.keys()
+		var g: String = livelli[posmod(livelli.find(String(Salva.imp("grafica"))) + d, livelli.size())]
+		Salva.metti("grafica", g)
+		Qualita.applica(g)
+		return g)
+	_valore("TEMPO", String(Salva.imp("tempo")), 860.0, 46, func(_d: int) -> String:
+		Salva.metti("tempo", "PIOGGIA" if String(Salva.imp("tempo")) == "SOLE" else "SOLE")
+		return String(Salva.imp("tempo")))
 	_valore("VOLUME", _volume_testo(), 860.0, 46, func(d: int) -> String:
 		Salva.metti("volume", clampf(snappedf(float(Salva.imp("volume")) + d * 0.1, 0.1), 0.0, 1.0))
 		return _volume_testo())

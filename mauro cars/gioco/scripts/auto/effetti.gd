@@ -14,8 +14,10 @@ const SBUFFO_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, %s;
 varying vec4 col;
+varying float giro;
 void vertex() {
 	col = INSTANCE_CUSTOM;
+	giro = float(INSTANCE_ID) * 2.4;
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
 	MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0),
 			vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0), vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0),
@@ -24,7 +26,8 @@ void vertex() {
 void fragment() {
 	float d = length(UV - vec2(0.5)) * 2.0;
 	ALBEDO = col.rgb;
-	ALPHA = col.a * smoothstep(1.0, 0.15, d);
+	float s = sin(UV.x * 9.0 + giro) * sin(UV.y * 7.0 + giro * 1.7);                 // bordi irregolari, ognuna diversa
+	ALPHA = col.a * pow(clamp(1.0 - d * (1.0 + 0.22 * s), 0.0, 1.0), 1.35) * smoothstep(1.5, 5.0, -VERTEX.z);      // non davanti all'obiettivo
 }
 """
 
@@ -51,6 +54,8 @@ var _segni := MultiMesh.new()
 var _segno_k := 0
 var _fumo: Sbuffi
 var _scintille: Sbuffi
+var _spruzzi: Sbuffi               # acqua alzata dalle ruote quando è bagnato
+var bagnato := 0.0
 var _stato := {}                   # macchina -> {"p": posizione di prima, "metri", "fumo", "urto"}
 
 
@@ -143,6 +148,8 @@ func _ready() -> void:
 	_aggiungi(_segni, "SegniGomme")
 	_fumo = Sbuffi.new(Config.FUMO_MAX, SBUFFO_SHADER % "blend_mix", -0.6, 1.2)      # gravità al contrario: sale
 	_aggiungi(_fumo.mm, "Fumo")
+	_spruzzi = Sbuffi.new(Config.SPRUZZI_MAX, SBUFFO_SHADER % "blend_mix", 1.5, 1.6)
+	_aggiungi(_spruzzi.mm, "Spruzzi")
 	_scintille = Sbuffi.new(Config.SCINTILLE_MAX, SBUFFO_SHADER % "blend_add", 14.0, 0.5)
 	_aggiungi(_scintille.mm, "Scintille")
 
@@ -172,6 +179,8 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	_fumo.aggiorna(delta)
 	_scintille.aggiorna(delta)
+	if bagnato > 0.0:
+		_spruzzi.aggiorna(delta)
 
 
 func _macchina(a: Node3D, delta: float, cam: Vector3, mia: bool) -> void:
@@ -223,6 +232,18 @@ func _macchina(a: Node3D, delta: float, cam: Vector3, mia: bool) -> void:
 			var sv := -v * 0.1 + Vector3(randf_range(-0.3, 0.3), randf_range(0.8, 1.5), randf_range(-0.3, 0.3))
 			_fumo.emetti(cofano, sv, randf_range(1.0, 1.8), 0.4, 1.6 + k, Color(g, g, g, 0.3 + 0.25 * k))
 		st["fumo_danno"] = fd
+
+	if bagnato > 0.05 and vicina and v.length() > Config.SPRUZZI_VEL and bool(a.get("a_terra")):
+		var fs: float = float(st.get("spruzzi", 0.0)) - delta * v.length()
+		if fs <= 0.0:                          # uno ogni tot metri per ruota
+			fs = Config.SPRUZZI_OGNI if p.distance_to(cam) < 45.0 else Config.SPRUZZI_OGNI * 3.0
+			var k := clampf(v.length() / 38.0, 0.0, 1.0) * bagnato
+			var asse := p - avanti * (float(dati.get("passo", 2.4)) * 0.5 + 0.45)
+			for lato in [-1.0, 1.0]:
+				var w: Vector3 = asse + destra * (0.66 * float(lato)) + Vector3.UP * 0.18
+				var sv := v * 0.45 + destra * (float(lato) * randf_range(0.2, 1.3)) + Vector3.UP * randf_range(0.7, 2.2) * (0.5 + k)
+				_spruzzi.emetti(w, sv, randf_range(0.3, 0.7), 0.35, 1.3 + 2.0 * k, Color(0.42, 0.48, 0.51, 0.06 + 0.13 * k))
+		st["spruzzi"] = fs
 
 	if forza <= 0.0:
 		st["metri"] = 0.0

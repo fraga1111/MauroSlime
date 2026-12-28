@@ -5,6 +5,7 @@ extends RefCounted
 ## Quali muri: gioco/facciate/facciate.json. La mappa (.glb) non cambia: si fa al caricamento, senza Blender.
 
 const Config := preload("res://scripts/config.gd")
+const Materiali := preload("res://scripts/pista/materiali.gd")
 const CARTELLA := "res://facciate/"
 const ELENCO := CARTELLA + "facciate.json"
 ## Pezzi della mappa da NON toccare (il muro vero, il suolo, i tetti).
@@ -149,13 +150,11 @@ static func _pavimento(casa: Node3D, mappa: Node, d: Dictionary) -> void:
 			nuova.surface_set_material(nuova.get_surface_count() - 1, mi.get_active_material(k))
 		if coperti > 0:
 			mi.mesh = nuova
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
 	var luce := float(d.get("luce", 1.0))
-	mat.albedo_color = Color(luce, luce, luce)
-	mat.roughness = 0.95
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	luce = Color(luce, luce, luce).srgb_to_linear().r
+	var mat := Materiali.nuovo(Materiali.SUOLO)
+	mat.set_shader_parameter("foto", tex)
+	mat.set_shader_parameter("colore", Vector3(luce, luce, luce))
 	_aggiungi(casa, st, mat, false)
 
 
@@ -351,15 +350,10 @@ static func _monta(casa: Node3D, m: Dictionary) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_quadro(st, Vector3(0, z0, fuori), Vector3(_lungo(m), z0, fuori), Vector3(_lungo(m), z1, fuori), Vector3(0, z1, fuori), Color.WHITE)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = tex
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED        # luce e ombre sono già nella foto
-	mat.albedo_color = Color(Config.FACCIATE_LUCE, Config.FACCIATE_LUCE, Config.FACCIATE_LUCE) * _colore(m, "tinta", Color.WHITE)   # "tinta": lo stesso palazzo riusato con un altro intonaco
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if bool(m.get("trasparente", false)):                          # sagoma ritagliata (lo stemma con l'orologio)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.5
+	# col sole si illumina da sé (luce e ombre sono già nella foto). "tinta": lo stesso palazzo con un altro intonaco;
+	# "trasparente": sagoma ritagliata (lo stemma con l'orologio)
+	var tono := Color(Config.FACCIATE_LUCE, Config.FACCIATE_LUCE, Config.FACCIATE_LUCE) * _colore(m, "tinta", Color.WHITE)
+	var mat := Materiali.foto(tex, tono.srgb_to_linear(), bool(m.get("trasparente", false)))
 	_aggiungi(nodo, st, mat, false)
 
 	st = SurfaceTool.new()

@@ -54,7 +54,7 @@ NOTE = """## Come si gioca (Windows)
 1. Qui sotto, in **Assets**, clicca **MauroCars.exe** e aspetta che finisca di scaricare (circa 430 MB).
    Se il browser chiede se tenerlo, scegli **Mantieni** / **Conserva**.
 2. Fai **doppio clic** sul file scaricato. Fine: niente da installare. Si **aggiorna da solo**: quando parte
-   controlla qui se c'è una versione nuova e la scarica (di solito pochi MB). L'exe non va più riscaricato.
+   controlla qui se c'è una versione nuova e la scarica (circa 100 MB). L'exe non va più riscaricato.
 3. Se compare **"Windows ha protetto il PC"**: clicca **Ulteriori informazioni** e poi **Esegui comunque**
    (succede con tutti i giochi fatti in casa: il file non ha la "firma" a pagamento di Microsoft).
 4. La prima volta Windows chiede se Mauro Cars può usare la rete: rispondi **Consenti** (serve per giocare insieme).

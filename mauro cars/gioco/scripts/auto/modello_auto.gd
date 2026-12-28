@@ -3,6 +3,9 @@ extends Node3D
 ## Se c'è modelli/auto/<id>.glb (da Blender, vedi scripts/dati/macchine.gd) usa quello, altrimenti la costruisce
 ## col codice: per ora l'Opel Agila (la stessa di Mauro of Duty, qui a grandezza vera). Muso verso -Z, ruote a y = 0.
 
+const Carrozzeria := preload("res://scripts/auto/carrozzeria.gd")
+const Luci := preload("res://scripts/pista/luci.gd")
+
 var ruote: Array[Node3D] = []          # girano (rotazione x)
 var perni_sterzo: Array[Node3D] = []   # sterzano (rotazione y)
 var sedile := Vector3(-0.36, 0.5, 0.05)
@@ -12,6 +15,11 @@ var _fari: Array[StandardMaterial3D] = []
 var _luci: Array[SpotLight3D] = []
 var _giro := 0.0
 var fari_accesi := false
+var _pelle: Array[ShaderMaterial] = []     # carrozzeria.gd: polvere e graffi
+var _aloni: Node3D = null                   # fari e stop finti (aloni e macchia a terra), solo quando è buio
+var _stop: ShaderMaterial = null
+var _faro: SpotLight3D = null               # luce vera: solo la macchina che guidi (luce_vera)
+var _danno := -1.0
 
 
 func setup(dati: Dictionary, colore: Color) -> void:
@@ -35,14 +43,79 @@ func aggiorna(delta: float, vel: float, sterzo: float, frenando: bool) -> void:
 		p.rotation.y = -sterzo
 	for m in _freni:
 		m.emission_energy_multiplier = 3.5 if frenando else (1.0 if fari_accesi else 0.5)
+	if _stop:
+		_stop.set_shader_parameter("colore", Color(1.0, 0.05, 0.03) * (1.0 if frenando else 0.35))
 
 
 func fari(acceso: bool) -> void:
 	fari_accesi = acceso
 	for l in _luci:
 		l.visible = acceso
+	if _aloni:
+		_aloni.visible = acceso
+	if _faro:
+		_faro.visible = acceso
 	for m in _fari:
 		m.emission_energy_multiplier = 3.0 if acceso else 0.4
+
+
+## In gara: polvere, e fari finti (quelli veri costano: vedi luce_vera).
+func in_gara(dati: Dictionary, polvere: float) -> void:
+	for m in _pelle:
+		m.set_shader_parameter("polvere", polvere)
+	var x := float(dati["larghezza"]) * 0.35
+	var y := float(dati["altezza"]) * 0.42
+	var muso := -float(dati.get("davanti", 1.9))
+	var coda := float(dati.get("dietro", 1.9))
+	_aloni = Node3D.new()
+	_aloni.visible = false
+	add_child(_aloni)
+	var bianco := Luci.materiale(Luci.ALONE, Color(1.0, 0.9, 0.72))
+	_stop = Luci.materiale(Luci.ALONE, Color(0.35, 0.02, 0.01))
+	for lato: float in [-1.0, 1.0]:
+		_foglio(QuadMesh.new(), Vector3(x * lato, y, muso - 0.05), Vector3.ONE * 1.1, bianco)
+		_foglio(QuadMesh.new(), Vector3(x * lato, y * 1.15, coda + 0.05), Vector3.ONE * 0.75, _stop)
+	var piano := PlaneMesh.new()
+	piano.size = Vector2.ONE
+	var terra := Luci.materiale(Luci.MACCHIA, Color(1.0, 0.9, 0.72))
+	terra.set_shader_parameter("vicino", 0.1)
+	_foglio(piano, Vector3(0, 0.02, muso - 5.5), Vector3(5.0, 1.0, 11.0), terra)
+
+
+func _foglio(mesh: PrimitiveMesh, dove: Vector3, grande: Vector3, mat: Material) -> void:
+	var mi := MeshInstance3D.new()
+	mesh.material = mat
+	mi.mesh = mesh
+	mi.position = dove
+	mi.scale = grande
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_aloni.add_child(mi)
+
+
+## Fari che illuminano davvero la strada (la macchina che guidi).
+func luce_vera(dati: Dictionary) -> void:
+	_faro = SpotLight3D.new()
+	_faro.position = Vector3(0, float(dati["altezza"]) * 0.45, -float(dati.get("davanti", 1.9)) - 0.1)
+	_faro.rotation_degrees.x = -5.0
+	_faro.spot_angle = 34.0
+	_faro.spot_angle_attenuation = 0.8
+	_faro.spot_range = 42.0
+	_faro.spot_attenuation = 0.8
+	_faro.light_color = Color(1.0, 0.92, 0.78)
+	_faro.light_energy = 7.0
+	_faro.light_volumetric_fog_energy = 1.2
+	_faro.shadow_enabled = RenderingServer.get_current_rendering_method() == "forward_plus"
+	_faro.visible = fari_accesi
+	add_child(_faro)
+
+
+## Graffi e vernice saltata (0..1).
+func danno(quanto: float) -> void:
+	if absf(quanto - _danno) < 0.01:
+		return
+	_danno = quanto
+	for m in _pelle:
+		m.set_shader_parameter("danno", quanto)
 
 
 # ---------------------------------------------------------------- modello da Blender
@@ -93,6 +166,7 @@ func _carica(path: String, colore: Color) -> void:
 				f2.emission_texture = f2.albedo_texture
 				mi.set_surface_override_material(k, f2)
 				_fari.append(f2)
+		_pelle.append_array(Carrozzeria.vesti(mi))
 
 
 # ---------------------------------------------------------------- Opel Agila fatta col codice

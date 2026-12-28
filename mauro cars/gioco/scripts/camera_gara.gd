@@ -87,7 +87,12 @@ func _physics_process(delta: float) -> void:
 	_urto_prima = u
 	_trema = maxf(_trema - delta * 3.0, 0.0)
 	_t += delta
-	var scossa := Vector3(sin(_t * 37.0), sin(_t * 29.0 + 1.3), sin(_t * 41.0 + 2.1)) * _trema * Config.CAM_TREMA
+	# la strada si sente: tremolio leggero che cresce con la velocità, e un colpetto sulle buche
+	var strada := Vector3(sin(_t * 23.0 + 0.7) * 0.6, sin(_t * 31.0) + sin(_t * 53.0) * 0.5, 0.0) * Config.CAM_STRADA * vel_k * vel_k
+	var molla: Variant = bersaglio.get("_molla")
+	if molla is Vector3 and modo == Modo.ESTERNA:
+		strada.y += (molla as Vector3).z * 0.5
+	var scossa := strada + Vector3(sin(_t * 37.0), sin(_t * 29.0 + 1.3), sin(_t * 41.0 + 2.1)) * _trema * Config.CAM_TREMA
 	global_position = _pos + scossa
 	if global_position.distance_to(_guarda) > 0.1:
 		look_at(_guarda, Vector3.UP)
