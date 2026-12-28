@@ -1,12 +1,12 @@
 {
- "_note": "ATMOSFERA PIOGGIA (menu OPZIONI -> TEMPO). Stesse chiavi di atmosfera_sole.json; si cambia a mano, si vede alla gara dopo. bagnato 0 = asciutto, 1 = allagato (l'asfalto si scurisce, riflette, pozzanghere); pioggia 0-1 = quante gocce; notte 0-1 = quanto sono accesi lampioni, finestre e fari; foschia = [metri dove comincia, metri dove copre tutto]; tinta_ombre / tinta_luci = colore dato alle zone scure / chiare; saturazione 0.75 = -25%.",
+ "_note": "ATMOSFERA PIOGGIA (menu GIOCA OFFLINE o OPZIONI -> CIELO). Stesse chiavi di atmosfera_sole.json; si cambia a mano, si vede alla gara dopo. bagnato 0 = asciutto, 1 = allagato (l'asfalto si scurisce, riflette, pozzanghere); pioggia 0-1 = quante gocce; notte 0-1 = quanto sono accesi lampioni, finestre, insegne e fari; banchi 1 = foschia bassa a chiazze; foschia = [metri dove comincia, metri dove copre tutto]; tinta_ombre / tinta_luci = colore dato alle zone scure / chiare; saturazione 0.75 = -25%.",
  "cielo": "pioggia", "cielo_luce": 0.48, "cielo_tinta": [0.86, 0.97, 1.0],
  "ambiente_colore": [0.62, 0.74, 0.78], "ambiente_energia": 0.52, "ambiente_cielo": 0.5,
  "nebbia_colore": [0.30, 0.345, 0.36], "foschia": [10, 300], "foschia_curva": 0.75,
  "sole_colore": [0.78, 0.9, 1.0], "sole_energia": 0.28, "sole_gradi": [-52, -40, 0], "ombre": 0.6,
  "esposizione": 1.05, "luminosita": 1.0, "contrasto": 1.12, "saturazione": 0.78, "tonalita": "agx",
- "bagliore": 0.9, "bagliore_soglia": 0.9,
+ "bagliore": 1.0, "bagliore_soglia": 0.85, "bagliore_velo": 0.06,
  "tinta_ombre": [0.86, 1.03, 1.06], "tinta_luci": [1.03, 1.0, 0.95],
  "bagnato": 0.8, "pioggia": 0.7, "notte": 1.0, "luce_foto": 0.06,
- "volumetrica": 0.018
+ "volumetrica": 0.018, "banchi": 1.0
 }

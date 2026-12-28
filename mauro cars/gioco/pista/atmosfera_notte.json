@@ -1,0 +1,12 @@
+{
+ "_note": "ATMOSFERA NOTTE (menu GIOCA OFFLINE o OPZIONI -> CIELO). Stesse chiavi di atmosfera_sole.json e atmosfera_pioggia.json; si cambia a mano, si vede alla gara dopo. Troppo buio? alza ambiente_energia o esposizione. sole_* qui e' la LUNA (se cambia sole_gradi, rifai python tools/cielo.py --solo=notte). bagnato basso = asfalto umido: i lampioni ci si riflettono un po'.",
+ "cielo": "notte", "cielo_luce": 1.0, "cielo_tinta": [1.0, 1.0, 1.0],
+ "ambiente_colore": [0.56, 0.60, 0.76], "ambiente_energia": 0.36, "ambiente_cielo": 0.0,
+ "nebbia_colore": [0.075, 0.085, 0.14], "foschia": [60, 430], "foschia_curva": 0.9,
+ "sole_colore": [0.74, 0.82, 1.0], "sole_energia": 0.28, "sole_gradi": [-30, -40, 0], "ombre": 0.8,
+ "esposizione": 1.2, "luminosita": 1.0, "contrasto": 1.1, "saturazione": 1.0, "tonalita": "agx",
+ "bagliore": 1.4, "bagliore_soglia": 0.65, "bagliore_velo": 0.07,
+ "tinta_ombre": [0.97, 0.99, 1.05], "tinta_luci": [1.03, 1.0, 0.96],
+ "bagnato": 0.12, "pioggia": 0.0, "notte": 1.0, "luce_foto": 0.04,
+ "volumetrica": 0.006
+}

@@ -1,11 +1,11 @@
 extends RefCounted
-## IL TEMPO: SOLE o PIOGGIA (menu OPZIONI -> TEMPO, o --tempo=pioggia). Cielo, sole, foschia, colori e quanto è
-## bagnata la città. I numeri stanno in pista/atmosfera_sole.json e pista/atmosfera_pioggia.json (si cambiano a mano: le
-## chiavi che mancano sono quelle di BASE). Si applica a ogni partenza; la guida non cambia.
+## IL CIELO: GIORNO, NOTTE o PIOGGIA (menu GIOCA OFFLINE o OPZIONI -> CIELO, o --tempo=notte). Cielo, sole o luna,
+## foschia, colori, bagliore e quanto è bagnata la città. I numeri stanno in pista/atmosfera_sole.json (GIORNO),
+## atmosfera_notte.json e atmosfera_pioggia.json (si cambiano a mano: le chiavi che mancano sono quelle di BASE). Si applica a ogni partenza; la guida non cambia.
 ## Gli shader leggono i valori "globali": bagnato, pioggia, notte (0..1) e luce_foto (facciate dalle foto).
 
 const Config := preload("res://scripts/config.gd")
-const FILE := {"SOLE": "res://pista/atmosfera_sole.json", "PIOGGIA": "res://pista/atmosfera_pioggia.json"}
+const FILE := {"GIORNO": "res://pista/atmosfera_sole.json", "NOTTE": "res://pista/atmosfera_notte.json", "PIOGGIA": "res://pista/atmosfera_pioggia.json"}
 
 const BASE := {
 	"cielo": "sole", "cielo_luce": 1.0, "cielo_tinta": [1.0, 1.0, 1.0],
@@ -13,8 +13,8 @@ const BASE := {
 	"nebbia_colore": [0.72, 0.82, 0.95], "foschia": [180, 420], "foschia_curva": 1.0,
 	"sole_colore": [1.0, 0.97, 0.9], "sole_energia": 1.0, "sole_gradi": [-50, 150, 0], "ombre": 1.0,
 	"esposizione": 1.0, "luminosita": 1.0, "contrasto": 1.0, "saturazione": 1.0, "tonalita": "agx",
-	"bagliore": 0.0, "bagliore_soglia": 1.0, "tinta_ombre": [1.0, 1.0, 1.0], "tinta_luci": [1.0, 1.0, 1.0],
-	"bagnato": 0.0, "pioggia": 0.0, "notte": 0.0, "luce_foto": 1.0, "volumetrica": 0.0,
+	"bagliore": 0.0, "bagliore_soglia": 1.0, "bagliore_velo": 0.04, "tinta_ombre": [1.0, 1.0, 1.0], "tinta_luci": [1.0, 1.0, 1.0],
+	"bagnato": 0.0, "pioggia": 0.0, "notte": 0.0, "luce_foto": 1.0, "volumetrica": 0.0, "banchi": 0.0,
 }
 const TONALITA := {"agx": Environment.TONE_MAPPER_AGX, "filmic": Environment.TONE_MAPPER_FILMIC,
 		"aces": Environment.TONE_MAPPER_ACES, "lineare": Environment.TONE_MAPPER_LINEAR}
@@ -81,9 +81,15 @@ static func crea(radice: Node3D, env: Environment) -> DirectionalLight3D:
 	return _sole
 
 
+## Il prossimo (o il precedente) nel menu.
+static func altro(nome: String, d: int) -> String:
+	var nomi: Array = FILE.keys()
+	return nomi[posmod(nomi.find(nome) + d, nomi.size())]
+
+
 static func leggi(nome: String) -> Dictionary:
 	var a := BASE.duplicate()
-	var f := FileAccess.open(String(FILE.get(nome, FILE["SOLE"])), FileAccess.READ)
+	var f := FileAccess.open(String(FILE.get(nome, FILE["GIORNO"])), FileAccess.READ)
 	if f:
 		var letto: Variant = JSON.parse_string(f.get_as_text())
 		if letto is Dictionary:
@@ -122,7 +128,7 @@ static func applica(nome: String) -> void:
 	_env.adjustment_color_correction = _tinte(_vec(a["tinta_ombre"]), _vec(a["tinta_luci"]))
 	_env.glow_enabled = float(a["bagliore"]) > 0.0
 	_env.glow_intensity = float(a["bagliore"])
-	_env.glow_bloom = 0.04
+	_env.glow_bloom = float(a["bagliore_velo"])
 	_env.glow_hdr_threshold = float(a["bagliore_soglia"])
 	_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	_sole.light_energy = float(a["sole_energia"])
@@ -185,3 +191,10 @@ static func _col(v: Variant) -> Color:
 static func _vec(v: Variant) -> Vector3:
 	var a: Array = v
 	return Vector3(float(a[0]), float(a[1]), float(a[2]))
+
+## Alla chiusura del gioco (main.gd _exit_tree): quello che resta nelle variabili statiche va lasciato PRIMA che si spenga
+## il motore grafico, se no ogni tanto il gioco va in errore mentre si chiude.
+static func libera() -> void:
+	_env = null
+	_sole = null
+	_cielo = null

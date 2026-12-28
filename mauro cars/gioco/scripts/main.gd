@@ -80,6 +80,10 @@ var _viste_fatte := false
 var _qualita_t := 0.0
 var _fps_n := 0                    # prova: fotogrammi e secondi, per gli FPS medi
 var _fps_t := 0.0
+var _fps_tutti := PackedFloat32Array()
+var _gara_n := 0                   # gara vera: fotogrammi e secondi (_segna_fluidita)
+var _gara_t := 0.0
+var _lento := 0                    # controlli di fila sotto FPS_ALLEGGERISCI
 
 
 func _ready() -> void:
@@ -89,6 +93,9 @@ func _ready() -> void:
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		_args[kv[0]] = kv[1] if kv.size() > 1 else ""
 	DisplayServer.window_set_title("Mauro Cars")
+	if _args.has("prova") or _args.has("shot"):
+		Salva.di_prova = true
+	_grafica_automatica()
 	if _scheda_giusta():
 		return
 	Atmosfera.prepara()
@@ -112,7 +119,7 @@ func _ready() -> void:
 	if _args.has("grafica"):
 		Salva.metti("grafica", String(_args["grafica"]).to_upper())
 	if _args.has("tempo"):
-		Salva.metti("tempo", String(_args["tempo"]).to_upper())
+		Salva.metti("tempo", String(_args["tempo"]).to_upper().replace("SOLE", "GIORNO"))
 	if _args.has("camera"):
 		Salva.metti("camera", 1 if _args["camera"] == "drone" else 0)
 	if _args.has("macchina"):
@@ -164,23 +171,79 @@ func _ready() -> void:
 		_shot_frame = Engine.get_process_frames() + 40
 
 
-## Se Godot ha scelto una scheda video lentissima (Config.SCHEDE_LENTE) e nel computer ce n'è un'altra, riparte su
-## quella (--gpu-index 1). "scheda_provata" si scrive prima: se di là non parte, la volta dopo resta di qua. Ritorna true se il gioco si sta riavviando.
+## La scheda video che Godot ha scelto è una di quelle lentissime?
+func _scheda_lenta() -> bool:
+	for l: String in Config.SCHEDE_LENTE:
+		if RenderingServer.get_video_adapter_name().contains(l):
+			return true
+	return false
+
+
+## Finché il giocatore non sceglie la GRAFICA nel menu la decide il gioco: MEDIO, o BASSO sulle schede lente e su quelle
+## dove in gara non ce la faceva (_alleggerisci).
+func _grafica_automatica() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	if Salva.imp("grafica_scelta") == null:                 # salvataggi di prima: BASSO o ALTO li aveva scelti il giocatore
+		Salva.metti("grafica_scelta", String(Salva.imp("grafica")) != "MEDIO")
+	if bool(Salva.imp("grafica_scelta")):
+		return
+	var decisa: Dictionary = Salva.imp("grafica_auto")
+	Salva.metti("grafica", String(decisa.get(RenderingServer.get_video_adapter_name(), "BASSO" if _scheda_lenta() else "MEDIO")))
+
+
+## Se Godot ha scelto una scheda lentissima e l'ultima gara vera andava a scatti, riparte sull'altra (--gpu-index 1), ma
+## solo se non l'ha mai provata o se lì gli FPS erano di più. "?" si scrive prima di provarla: se non parte non si
+## riprova. Ritorna true se il gioco si sta riavviando.
 func _scheda_giusta() -> bool:
 	if DisplayServer.get_name() == "headless" or _args.has("prova") or _args.has("shot"):
 		return false
-	var nome := RenderingServer.get_video_adapter_name()
-	var lenta := false
-	for s: String in Config.SCHEDE_LENTE:
-		lenta = lenta or nome.contains(s)
-	if _args.has("scheda"):                                # siamo ripartiti: se ora la scheda è buona si rifà ogni volta,
-		Salva.metti("scheda_provata", lenta)               # se è sempre quella lenta (ce n'è una sola) non si riprova più
+	if _args.has("scheda") or not _scheda_lenta():
 		return _motore_giusto()
-	if not lenta or bool(Salva.imp("scheda_provata")):
+	var schede: Dictionary = (Salva.imp("schede") as Dictionary).duplicate()
+	var qui := float(schede.get(RenderingServer.get_video_adapter_name(), 999.0))
+	var altra := -1.0
+	for n: String in schede:
+		if n != RenderingServer.get_video_adapter_name():
+			altra = maxf(altra, float(schede[n]))
+	if qui >= Config.FPS_CAMBIA_SCHEDA or (altra >= 0.0 and altra <= qui):
 		return _motore_giusto()
-	Salva.metti("scheda_provata", true)
+	schede["?"] = 0.1
+	Salva.metti("schede", schede)
 	_riavvia(["--gpu-index", "1"], ["--scheda"])
 	return true
+
+
+## In gara gli FPS sono pochi anche alla risoluzione minima: via subito gli effetti pesanti (preset BASSO), e la
+## prossima volta su questa scheda si parte già così.
+func _alleggerisci() -> void:
+	Salva.metti("grafica", "BASSO")
+	var decisa: Dictionary = (Salva.imp("grafica_auto") as Dictionary).duplicate()
+	decisa[RenderingServer.get_video_adapter_name()] = "BASSO"
+	Salva.metti("grafica_auto", decisa)
+	Qualita.applica("BASSO")
+	env.environment.glow_enabled = false
+	luci.call("accendi", float(Atmosfera.ora["notte"]), 0, false)
+	_metti_sonde(false)
+	if lente and is_instance_valid(lente):
+		lente.queue_free()
+		lente = null
+	print("fluidità: troppo lento, passo a BASSO")
+	gara.emit_signal("messaggio", "GRAFICA PIÙ LEGGERA", 2.0)
+
+
+## Fine gara: FPS medi veri (nel log e, per la scelta della scheda, nelle impostazioni).
+func _segna_fluidita() -> void:
+	if _gara_t > 15.0:
+		var nome := RenderingServer.get_video_adapter_name()
+		var fps := _gara_n / _gara_t
+		print("fluidità: %.1f FPS medi in %d s, %s, %s, risoluzione 3D %.2f, finestra %s" % [fps, _gara_t, nome, Salva.imp("grafica"), get_viewport().scaling_3d_scale, get_window().size])
+		var schede: Dictionary = (Salva.imp("schede") as Dictionary).duplicate()
+		schede[nome] = snappedf(fps, 0.1)
+		Salva.metti("schede", schede)
+	_gara_t = 0.0
+	_gara_n = 0
+	_lento = 0
 
 
 ## Il preset ALTO vuole il renderer Forward+, gli altri no: se quello acceso è sbagliato il gioco si riavvia (una volta
@@ -196,7 +259,7 @@ func cambia_motore() -> bool:
 	if DisplayServer.get_name() == "headless" or RenderingServer.get_current_rendering_method() == vuole:
 		return false
 	var motore_arg := ["--rendering-method", vuole]
-	if _args.has("scheda") and not bool(Salva.imp("scheda_provata")):       # eravamo già passati sull'altra scheda
+	if _args.has("scheda"):                                # eravamo già passati sull'altra scheda
 		motore_arg.append_array(["--gpu-index", "1"])
 	_riavvia(motore_arg, ["--motore"])
 	return true
@@ -362,7 +425,7 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 		luci = Luci.new()
 		luci.name = "Luci"
 		mondo.add_child(luci)
-		luci.call("costruisci")
+		luci.call("costruisci", pista.get("pos"), pista.get("tang"))
 		luci.call("banchi", pista.get("pos"), pista.get("tang"))
 		Qualita.applica(String(Salva.imp("grafica")))
 		if _args.has("strada_vecchia"):                    # confronti: l'asfalto di prima, senza difetti
@@ -377,15 +440,25 @@ func _avvia(cfg: Dictionary, online: bool) -> void:
 			env.environment.glow_enabled = false
 		elif k == "msaa":
 			get_viewport().msaa_3d = Viewport.MSAA_2X
+		elif k == "muri":
+			Materiali.livello(false)
+		elif k == "piumuri":
+			Materiali.livello(true)
+		elif k == "asfalto":
+			Strada.livello(false, 70.0)
+		elif k == "ombre":
+			Qualita.sole.shadow_enabled = false
 		elif k == "vissuto":
 			Vissuto.livello(0.0)
 		elif k == "lampade" or k == "gocce":
 			preset[k] = 0
 		else:
 			preset[k] = false
+	if not bool(preset["bagliore"]):
+		env.environment.glow_enabled = false
 	var notte := float(Atmosfera.ora["notte"])
 	Materiali.notte(notte)
-	luci.call("accendi", notte, int(preset["lampade"]), bool(preset["banchi"]))
+	luci.call("accendi", notte, int(preset["lampade"]), bool(preset["banchi"]) and float(Atmosfera.ora["banchi"]) > 0.0)
 	_metti_sonde(bool(preset["sonde"]))
 	gara = Gara.new()
 	gara.name = "Gara"
@@ -482,6 +555,7 @@ func _metti_sonde(si: bool) -> void:
 
 
 func _chiudi_gara() -> void:
+	_segna_fluidita()
 	get_tree().paused = false
 	_pausa = false
 	for n in [gara, camera, hud, motore, suoni, effetti, pioggia, lente]:
@@ -638,11 +712,15 @@ func _process(delta: float) -> void:
 	if _prova > 0.0 and gara and _prova_t > 3.0:             # FPS medi della prova (dopo la partenza)
 		_fps_n += 1
 		_fps_t += delta
+		_fps_tutti.append(delta)
 	if _args.has("scala"):                                 # misure: risoluzione 3D ferma
 		get_viewport().scaling_3d_scale = float(_args["scala"])
 		return
 	if not Config.QUALITA_AUTO or gara == null or _pausa or _foto_ora:
 		return
+	if String(gara.get("stato")) == "gara":
+		_gara_n += 1
+		_gara_t += delta
 	_qualita_t += delta
 	if _qualita_t < 2.0:
 		return
@@ -655,6 +733,11 @@ func _process(delta: float) -> void:
 		nuova = maxf(s - 0.05, float(Qualita.scala[0]))
 	elif fps > float(Config.QUALITA_FPS[1]):
 		nuova = minf(s + 0.05, float(Qualita.scala[1]))
+	_lento = _lento + 1 if fps < Config.FPS_ALLEGGERISCI and s <= float(Qualita.scala[0]) + 0.001 else 0
+	if _lento >= 3 and String(Salva.imp("grafica")) != "BASSO" and not bool(Salva.imp("grafica_scelta")):
+		_lento = 0
+		_alleggerisci()
+		return
 	if absf(nuova - s) > 0.001:
 		vp.scaling_3d_scale = nuova
 		if _prova > 0.0:
@@ -688,6 +771,12 @@ func _physics_process(delta: float) -> void:
 
 func _stampa_prova(fine: bool) -> void:
 	if fine and _fps_t > 0.0:
+		_fps_tutti.sort()
+		var n := _fps_tutti.size()
+		var lenti := 0
+		for d in _fps_tutti:
+			lenti += int(d > 0.05)
+		print("scatti: 1%% peggiore %.0f FPS, fotogramma più lungo %.0f ms, fotogrammi sopra 50 ms: %d" % [1.0 / _fps_tutti[int(n * 0.99)], _fps_tutti[n - 1] * 1000.0, lenti])
 		print("FPS medi %.1f (%s, %s)" % [_fps_n / _fps_t, RenderingServer.get_video_adapter_name(), String(Salva.imp("grafica"))])
 	var lung: float = pista.get("lunghezza")
 	var righe := []
@@ -789,3 +878,10 @@ func _scatta(k: int) -> void:
 	camera.set("modo", modo_prima)
 	camera.call("segui", gara.get("mia"))
 	_foto_ora = false
+
+func _exit_tree() -> void:
+	Materiali.libera()
+	Strada.libera()
+	Vissuto.libera()
+	Atmosfera.libera()
+	Qualita.libera()

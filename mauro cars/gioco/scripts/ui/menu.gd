@@ -24,6 +24,7 @@ signal fine_opzioni                    # uscendo dalle opzioni: il preset ALTO v
 const Config := preload("res://scripts/config.gd")
 const Salva := preload("res://scripts/gara/salvataggi.gd")
 const Qualita := preload("res://scripts/qualita.gd")
+const Atmosfera := preload("res://scripts/pista/atmosfera.gd")
 const Macchine := preload("res://scripts/dati/macchine.gd")
 const Vetrina := preload("res://scripts/ui/vetrina.gd")
 const Pulsante := preload("res://scripts/ui/pulsante.gd")
@@ -421,8 +422,17 @@ func _schermata_principale() -> void:
 func _schermata_offline() -> void:
 	_titoletto("offline")
 	_giri_e_bot(func(_o: Dictionary): pass)
+	_cielo(460.0, 52)
 	_spazio(26)
 	_primo = _voce("PARTI", func(): avvia_offline.emit(), 88)
+
+
+## CIELO: GIORNO, NOTTE o PIOGGIA (solo grafica: online ognuno ha il suo, quello scelto qui o nelle OPZIONI).
+func _cielo(larga: float, dim: int) -> void:
+	_valore("CIELO", String(Salva.imp("tempo")), larga, dim, func(d: int) -> String:
+		var t := Atmosfera.altro(String(Salva.imp("tempo")), d)
+		Salva.metti("tempo", t)
+		return t)
 
 
 ## Le righe GIRI e BOT (offline e stanza). "poi" riceve la scelta appena cambiata, per dirla agli altri in rete.
@@ -617,11 +627,10 @@ func _schermata_opzioni() -> void:
 		var livelli: Array = Config.GRAFICA.keys()
 		var g: String = livelli[posmod(livelli.find(String(Salva.imp("grafica"))) + d, livelli.size())]
 		Salva.metti("grafica", g)
+		Salva.metti("grafica_scelta", true)
 		Qualita.applica(g)
 		return g)
-	_valore("TEMPO", String(Salva.imp("tempo")), 860.0, 46, func(_d: int) -> String:
-		Salva.metti("tempo", "PIOGGIA" if String(Salva.imp("tempo")) == "SOLE" else "SOLE")
-		return String(Salva.imp("tempo")))
+	_cielo(860.0, 46)
 	_valore("VOLUME", _volume_testo(), 860.0, 46, func(d: int) -> String:
 		Salva.metti("volume", clampf(snappedf(float(Salva.imp("volume")) + d * 0.1, 0.1), 0.0, 1.0))
 		return _volume_testo())

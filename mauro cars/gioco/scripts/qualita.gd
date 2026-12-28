@@ -34,5 +34,11 @@ static func applica(nome: String) -> void:
 		sole.directional_shadow_mode = int(g["fasce"]) as DirectionalLight3D.ShadowMode
 		sole.directional_shadow_max_distance = float(g["ombre"])
 	Vissuto.livello(float(g["vissuto"]))
-	Materiali.livello(bool(g["asfalto"]))
+	Materiali.livello(bool(g["muri"]))
 	Strada.livello(bool(g["asfalto"]), float(g["difetti"]))
+
+## Alla chiusura del gioco (main.gd _exit_tree): quello che resta nelle variabili statiche va lasciato PRIMA che si spenga
+## il motore grafico, se no ogni tanto il gioco va in errore mentre si chiude.
+static func libera() -> void:
+	vp = null
+	sole = null

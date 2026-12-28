@@ -89,6 +89,7 @@ void fragment() {
 }
 """
 
+static var _grigi := {}
 static var _pezzi: Array = []                # [MeshInstance3D, superficie, materiale nuovo]
 static var _difetti: Array[MeshInstance3D] = []
 static var _buche := {}                      # quadretto di 2 m -> [[centro (x, z), raggio, quanto fonda 0..1], ...]
@@ -131,11 +132,23 @@ static func asfalto(mappa: Node) -> void:
 				_pezzi.append([mi, i, nuovi[mat.resource_name]])
 
 
+## Preset BASSO: l'asfalto semplice di prima, ma grigio (il sole caldo lo faceva marrone). Costa come l'originale.
+static func _vecchio(mi: MeshInstance3D, i: int) -> Material:
+	var m := mi.mesh.surface_get_material(i) as BaseMaterial3D
+	if m == null or not String(m.resource_name).begins_with("strada"):
+		return null
+	if not _grigi.has(m):
+		var g := m.duplicate() as BaseMaterial3D
+		g.albedo_color = m.albedo_color * Color(0.80, 0.90, 1.08)
+		_grigi[m] = g
+	return _grigi[m]
+
+
 ## Preset grafico: asfalto nuovo o vecchio, fin dove si vedono i difetti.
 static func livello(nuovo: bool, lontano: float) -> void:
 	for p: Array in _pezzi:
 		if is_instance_valid(p[0]):
-			(p[0] as MeshInstance3D).set_surface_override_material(int(p[1]), p[2] if nuovo else null)
+			(p[0] as MeshInstance3D).set_surface_override_material(int(p[1]), p[2] if nuovo else _vecchio(p[0], int(p[1])))
 	for mi in _difetti:
 		if is_instance_valid(mi):
 			mi.visible = lontano > 0.0
@@ -346,3 +359,10 @@ static func _nome(hit: Dictionary) -> String:
 	var corpo := hit["collider"] as CollisionObject3D
 	var forma := corpo.shape_owner_get_owner(corpo.shape_find_owner(int(hit["shape"])))
 	return String(forma.get_meta("suolo", "")) if forma else ""
+
+## Alla chiusura del gioco (main.gd _exit_tree): quello che resta nelle variabili statiche va lasciato PRIMA che si spenga
+## il motore grafico, se no ogni tanto il gioco va in errore mentre si chiude.
+static func libera() -> void:
+	_grigi.clear()
+	_pezzi.clear()
+	_difetti.clear()

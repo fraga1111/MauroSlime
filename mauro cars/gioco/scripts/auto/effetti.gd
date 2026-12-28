@@ -13,6 +13,9 @@ const Config := preload("res://scripts/config.gd")
 const SBUFFO_SHADER := """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, %s;
+global uniform float notte;
+global uniform float pioggia;
+uniform float buio = 0.0;                   // di notte il fumo non brilla da solo
 varying vec4 col;
 varying float giro;
 void vertex() {
@@ -25,7 +28,7 @@ void vertex() {
 }
 void fragment() {
 	float d = length(UV - vec2(0.5)) * 2.0;
-	ALBEDO = col.rgb;
+	ALBEDO = col.rgb * mix(vec3(1.0), vec3(0.24, 0.25, 0.30), buio * notte * step(pioggia, 0.01));
 	float s = sin(UV.x * 9.0 + giro) * sin(UV.y * 7.0 + giro * 1.7);                 // bordi irregolari, ognuna diversa
 	ALPHA = col.a * pow(clamp(1.0 - d * (1.0 + 0.22 * s), 0.0, 1.0), 1.35) * smoothstep(1.5, 5.0, -VERTEX.z);      // non davanti all'obiettivo
 }
@@ -148,6 +151,7 @@ func _ready() -> void:
 	_aggiungi(_segni, "SegniGomme")
 	_fumo = Sbuffi.new(Config.FUMO_MAX, SBUFFO_SHADER % "blend_mix", -0.6, 1.2)      # gravità al contrario: sale
 	_aggiungi(_fumo.mm, "Fumo")
+	((_fumo.mm.mesh as PrimitiveMesh).material as ShaderMaterial).set_shader_parameter("buio", 1.0)
 	_spruzzi = Sbuffi.new(Config.SPRUZZI_MAX, SBUFFO_SHADER % "blend_mix", 1.5, 1.6)
 	_aggiungi(_spruzzi.mm, "Spruzzi")
 	_scintille = Sbuffi.new(Config.SCINTILLE_MAX, SBUFFO_SHADER % "blend_add", 14.0, 0.5)

@@ -230,6 +230,7 @@ void fragment() {
 static var pezzi: Array = []               # [MeshInstance3D, superficie, materiale nuovo]
 static var _shader := {}
 static var _lampade: Array[StandardMaterial3D] = []
+static var _accese := []                   # insegne e vetrine: [materiale, quanta luce fanno di notte]
 
 
 static func codice(testo: String) -> Shader:
@@ -269,6 +270,7 @@ static func foto(tex: Texture2D, colore: Color, bucata: bool) -> ShaderMaterial:
 static func citta(radici: Array) -> void:
 	pezzi.clear()
 	_lampade.clear()
+	_accese.clear()
 	var fatti := {}
 	for radice: Node in radici:
 		for n in radice.find_children("*", "MeshInstance3D", true, false):
@@ -303,7 +305,13 @@ static func _converti(v: StandardMaterial3D) -> Material:
 		var g := v.duplicate() as StandardMaterial3D
 		g.roughness = 0.12 if nome.begins_with("finestra") or nome.begins_with("vetr") else 0.3
 		g.metallic_specular = 0.6
+		if nome.begins_with("vetrina"):
+			_accendi(g, Color(1.0, 0.74, 0.44), 0.9)
 		return g
+	if nome.begins_with("insegna") or nome.begins_with("tex_insegna"):
+		var ins := v.duplicate() as StandardMaterial3D
+		_accendi(ins, Color.WHITE, 1.3)
+		return ins
 	if v.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or v.vertex_color_use_as_albedo:
 		return null
 	if _inizia(nome, ["chioma", "siepe"]):
@@ -332,6 +340,17 @@ static func _converti(v: StandardMaterial3D) -> Material:
 	return m
 
 
+## Insegna o vetrina: brilla del suo colore quando è buio (notte()).
+static func _accendi(m: StandardMaterial3D, tinta: Color, quanto: float) -> void:
+	m.emission_enabled = true
+	m.emission = m.albedo_color * tinta
+	if m.albedo_texture:
+		m.emission_texture = m.albedo_texture
+		m.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	m.emission_energy_multiplier = 0.0
+	_accese.append([m, quanto])
+
+
 static func livello(nuovi: bool) -> void:
 	for p: Array in pezzi:
 		if is_instance_valid(p[0]):
@@ -341,6 +360,8 @@ static func livello(nuovi: bool) -> void:
 static func notte(quanto: float) -> void:
 	for l in _lampade:
 		l.emission_energy_multiplier = 5.0 * quanto
+	for a: Array in _accese:
+		(a[0] as StandardMaterial3D).emission_energy_multiplier = float(a[1]) * quanto
 
 
 static func _inizia(nome: String, lista: Array) -> bool:
@@ -348,3 +369,11 @@ static func _inizia(nome: String, lista: Array) -> bool:
 		if nome.begins_with(s):
 			return true
 	return false
+
+## Alla chiusura del gioco (main.gd _exit_tree): quello che resta nelle variabili statiche va lasciato PRIMA che si spenga
+## il motore grafico, se no ogni tanto il gioco va in errore mentre si chiude.
+static func libera() -> void:
+	pezzi.clear()
+	_shader.clear()
+	_lampade.clear()
+	_accese.clear()

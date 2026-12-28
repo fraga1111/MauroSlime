@@ -3,8 +3,11 @@ extends Node3D
 ## pista/citta.json (tools/citta_viva.py li legge dalla mappa).
 ## Le lampade vere costano: solo le più vicine alla telecamera sono luci (preset GRAFICA, "lampade"); tutte le altre
 ## sono finte ma si vedono uguale: alone nella foschia, cono di luce, macchia chiara a terra.
+## Dove la mappa non ha lampioni (vicoli, Corso, Murat) ce ne sono di appesi a un cavo tra i palazzi, come in centro a
+## Bari, o a un braccio sul muro: Config.LANTERNE_OGNI.
 
 const Config := preload("res://scripts/config.gd")
+const Vissuto := preload("res://scripts/pista/vissuto.gd")
 const FILE := "res://pista/citta.json"
 const CALDA := Color(1.0, 0.66, 0.34)
 const LONTANA := 48.0                       # metri: oltre, la luce vera è spenta e resta la macchia finta
@@ -46,6 +49,7 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 global uniform float notte;
 uniform vec3 colore : source_color = vec3(1.0);
 uniform float vicino = 40.0;
+uniform float forza = 0.16;
 varying float k;
 void vertex() {
 	vec3 p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -55,7 +59,7 @@ void vertex() {
 }
 void fragment() {
 	float r = length(UV - 0.5) * 2.0;
-	ALBEDO = colore * pow(max(1.0 - r, 0.0), 1.7) * 0.16 * notte * k;
+	ALBEDO = colore * pow(max(1.0 - r, 0.0), 1.7) * forza * notte * k;
 }
 """
 ## Finestra accesa: tende, stanza più chiara in alto, qualcuna fredda (televisore).
@@ -123,7 +127,7 @@ static func materiale(codice: String, colore := CALDA) -> ShaderMaterial:
 	return m
 
 
-func costruisci() -> void:
+func costruisci(pos: PackedVector3Array, tang: PackedVector3Array) -> void:
 	var f := FileAccess.open(FILE, FileAccess.READ)
 	if f == null:
 		return
@@ -133,8 +137,10 @@ func costruisci() -> void:
 	var coni: Array[Transform3D] = []
 	var macchie: Array[Transform3D] = []
 	for a: Array in d["lampioni"]:
-		var p := Vector3(float(a[0]), float(a[1]) - 0.1, float(a[2]))
-		_punti.append(p)
+		_punti.append(Vector3(float(a[0]), float(a[1]) - 0.1, float(a[2])))
+	if Config.LANTERNE_OGNI > 0.0:
+		_lanterne(spazio, pos, tang)
+	for p in _punti:
 		var hit := spazio.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3.DOWN * 16.0, Config.LAYER_SUOLO))
 		var alto := p.y - float((hit["position"] as Vector3).y) if hit else 6.0
 		aloni.append(Transform3D(Basis().scaled(Vector3.ONE * 4.2), p))
@@ -162,6 +168,63 @@ func costruisci() -> void:
 		fin.append(Transform3D(Basis(Vector3.UP, float(w[5])).scaled_local(Vector3(float(w[3]) * 0.92, float(w[4]) * 0.94, 1.0)),
 				Vector3(float(w[0]), float(w[1]), float(w[2]))))
 	_multi(fin, QuadMesh.new(), materiale(FINESTRA), "Finestre")
+
+
+## Luci appese a un cavo tra due palazzi (strade strette) o a un braccio sul muro (strade larghe).
+func _lanterne(spazio: PhysicsDirectSpaceState3D, pos: PackedVector3Array, tang: PackedVector3Array) -> void:
+	var cavi: Array[Transform3D] = []
+	var corpi: Array[Transform3D] = []
+	var veri := _punti.size()
+	for i in range(0, pos.size(), 3):
+		var p := pos[i] + Vector3.UP * 5.8
+		var lato := tang[i].cross(Vector3.UP).normalized()
+		var a := Vissuto._muro(spazio, p, lato, 24.0)
+		var b := Vissuto._muro(spazio, p, -lato, 24.0)
+		if a.is_empty() and b.is_empty():
+			continue
+		var dove := p
+		var da := p
+		var fino := p
+		if not a.is_empty() and not b.is_empty() and float(a["d"]) + float(b["d"]) < 20.0:
+			da = (a["p"] as Vector3) + Vector3.UP * 0.5
+			fino = (b["p"] as Vector3) + Vector3.UP * 0.5
+			dove = (da + fino) * 0.5 + Vector3.DOWN * 0.35
+		else:
+			var m := a if b.is_empty() or (not a.is_empty() and float(a["d"]) <= float(b["d"])) else b
+			da = m["p"]
+			fino = da + (m["n"] as Vector3) * 1.1
+			dove = fino + Vector3.DOWN * 0.25
+		var libero := true
+		for k in _punti.size():
+			if _punti[k].distance_to(dove) < (18.0 if k < veri else Config.LANTERNE_OGNI):
+				libero = false
+				break
+		if not libero:
+			continue
+		_punti.append(dove)
+		corpi.append(Transform3D(Basis(), dove + Vector3.UP * 0.14))
+		var v := fino - da
+		var asse := v.normalized()
+		var x := asse.cross(Vector3.UP).normalized()
+		cavi.append(Transform3D(Basis(x * 0.03, v, x.cross(asse) * 0.03), (da + fino) * 0.5))
+	var scuro := StandardMaterial3D.new()
+	scuro.albedo_color = Color(0.05, 0.05, 0.055)
+	scuro.roughness = 0.6
+	var filo := CylinderMesh.new()
+	filo.top_radius = 0.5
+	filo.bottom_radius = 0.5
+	filo.height = 1.0
+	filo.radial_segments = 5
+	filo.rings = 0
+	_multi(cavi, filo, scuro, "Cavi")
+	var cappello := CylinderMesh.new()
+	cappello.top_radius = 0.07
+	cappello.bottom_radius = 0.27
+	cappello.height = 0.24
+	cappello.radial_segments = 10
+	cappello.rings = 0
+	_multi(corpi, cappello, scuro, "Cappelli")
+	print("luci: %d lampioni della mappa, %d appesi" % [veri, corpi.size()])
 
 
 ## Foschia bassa lungo la pista (e di lato, dove ci sono il mare e le piazze).
@@ -223,6 +286,7 @@ func accendi(notte: float, quante: int, foschia: bool) -> void:
 	for m in _finte:
 		if m.name == "Macchie":
 			((m.multimesh.mesh as PrimitiveMesh).material as ShaderMaterial).set_shader_parameter("vicino", LONTANA if quante > 0 else 1.0)
+			((m.multimesh.mesh as PrimitiveMesh).material as ShaderMaterial).set_shader_parameter("forza", 0.16 if quante > 0 else 0.34)
 	_t = 0.0
 
 

@@ -368,3 +368,10 @@ static func _su_foto(foto: Array, p: Vector3) -> bool:
 		if Geometry2D.get_closest_point_to_segment(q, s[0], s[1]).distance_squared_to(q) < 9.0:
 			return true
 	return false
+
+## Alla chiusura del gioco (main.gd _exit_tree): quello che resta nelle variabili statiche va lasciato PRIMA che si spenga
+## il motore grafico, se no ogni tanto il gioco va in errore mentre si chiude.
+static func libera() -> void:
+	_tutto = null
+	_a_distanza.clear()
+	_pezzi.clear()

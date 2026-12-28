@@ -14,6 +14,9 @@ const TIENI := ["facciata", "tetto", "terreno", "strada", "ciclabile", "marciapi
 const FERRO := Color(0.09, 0.085, 0.08)
 const PIETRA := Color(0.8, 0.76, 0.69)
 const RAME := Color(0.2, 0.15, 0.13)
+## Balconi leggeri del Corso ("balconate"): fasce di corso_ringhiere.webp, un metro di parapetto che si ripete.
+const RINGHIERE := {"ferro": 0, "pietra": 1, "petrolio": 2, "bronzo": 3, "vetro": 4}
+const FIORI := [Color(0.24, 0.4, 0.17), Color(0.75, 0.2, 0.28), Color(0.3, 0.46, 0.2), Color(0.86, 0.45, 0.55)]
 
 
 ## Un muro della foto in coordinate del gioco: origine nello spigolo sinistro in basso, x lungo il muro, y su, z fuori.
@@ -43,6 +46,7 @@ static func costruisci(radice: Node3D, mappe: Array[Node]) -> void:
 		return
 	var muri: Array = (letto as Dictionary)["muri"]
 	var via: Array = (letto as Dictionary).get("via", [])
+	var ombre: Array = (letto as Dictionary).get("ombrelloni", [])
 	for mappa in mappe:
 		for nome in via:                                           # pezzi vecchi rifatti per intero dalle foto
 			var vecchio := mappa.find_child(String(nome), true, false)
@@ -51,12 +55,13 @@ static func costruisci(radice: Node3D, mappe: Array[Node]) -> void:
 				vecchio.get_parent().remove_child(vecchio)
 		for a: Dictionary in (letto as Dictionary).get("abbassa", []):
 			_abbassa(mappa, a)
-		_sgombra(mappa, muri)
+		_sgombra(mappa, muri + ombre)
 	var casa := Node3D.new()
 	casa.name = "FacciateFoto"
 	radice.add_child(casa)
 	for m: Dictionary in muri:
 		_monta(casa, m)
+	_balconate(casa, muri, ombre)
 	for v: Dictionary in (letto as Dictionary).get("volumi", []):
 		_volume(casa, v)
 	for p: Dictionary in (letto as Dictionary).get("pavimenti", []):
@@ -422,6 +427,104 @@ static func _balcone(st: SurfaceTool, b: Dictionary, da: float, ferro: Color, pi
 		var y := lerpf(da, fine, float(i) / k)
 		for lato in [s0 + 0.007, s1 - 0.023]:
 			_scatola(st, Vector3(lato, z, y), Vector3(lato + 0.016, alta, y + 0.016), ferro)
+
+
+## Tutti i balconi "balconate" in due mesh sole (solette e ringhiere): la ringhiera e' un'immagine coi buchi, non sbarre
+## vere, cosi' un centinaio di balconi costa due disegni.
+static func _balconate(casa: Node3D, muri: Array, ombre: Array) -> void:
+	var pietre := SurfaceTool.new()
+	var ferri := SurfaceTool.new()
+	pietre.begin(Mesh.PRIMITIVE_TRIANGLES)
+	ferri.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var quanti := 0
+	for m: Dictionary in muri:
+		var t := _telaio(m)
+		var da := float(m["stacco"])
+		for b: Dictionary in m.get("balconate", []):
+			quanti += 1
+			var s: Array = b["s"]
+			var s0 := float(s[0])
+			var s1 := float(s[1])
+			var z := float(b["z"])
+			var fine := da + float(b["fuori"])
+			var alta := z + float(b["alta"])
+			var pietra := _colore(b, "pietra", PIETRA)
+			var suola := SurfaceTool.new()                         # nel telaio del muro, poi girata al suo posto
+			suola.begin(Mesh.PRIMITIVE_TRIANGLES)
+			_scatola(suola, Vector3(s0 - 0.04, z - 0.13, da), Vector3(s1 + 0.04, z, fine + 0.05), pietra)
+			if b.has("fiori"):
+				var x := s0 + 0.1
+				var i := 0
+				while x < s1 - 0.4:
+					_scatola(suola, Vector3(x, alta - 0.12, fine + 0.01), Vector3(x + 0.36, alta + 0.14, fine + 0.2), FIORI[i % 4])
+					x += 0.46
+					i += 1
+			pietre.append_from(suola.commit(), 0, t)
+			var fascia := float(RINGHIERE.get(String(b["tipo"]), 0))
+			var v := Vector2((fascia + 0.03) / 5.0, (fascia + 0.965) / 5.0)
+			_telo(ferri, t, Vector3(s0, z, fine), Vector3(s1, z, fine), alta - z, v)
+			_telo(ferri, t, Vector3(s0, z, da), Vector3(s0, z, fine), alta - z, v)
+			_telo(ferri, t, Vector3(s1, z, fine), Vector3(s1, z, da), alta - z, v)
+	for d: Dictionary in ombre:
+		pietre.append_from(_dehors(_lungo(d), float((d["z"] as Array)[0])), 0, _telaio(d))
+	if quanti == 0:
+		return
+	var colori := StandardMaterial3D.new()
+	colori.vertex_color_use_as_albedo = true
+	colori.vertex_color_is_srgb = true
+	colori.roughness = 0.9
+	_aggiungi(casa, pietre, colori, false)
+	var ferro := StandardMaterial3D.new()
+	ferro.albedo_texture = load(CARTELLA + "corso_ringhiere.webp")
+	ferro.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ferro.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ferro.roughness = 0.8
+	ferro.metallic_specular = 0.2
+	_aggiungi(casa, ferri, ferro, false)
+
+
+## Un dehors: quattro ombrelloni bianchi quadrati, tavolini con le sedie e la siepe in vaso verso la strada.
+static func _dehors(lungo: float, z: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tela := Color(0.93, 0.91, 0.85)
+	for i in 2:
+		for k in 2:
+			var c := Vector3(lungo * (0.25 + 0.5 * i), z, 1.3 + 2.75 * k)
+			var r := 1.4
+			var orlo := 2.45
+			_scatola(st, c + Vector3(-0.035, 0, -0.035), c + Vector3(0.035, 3.05, 0.035), Color(0.32, 0.24, 0.17))
+			var q := [Vector3(-r, orlo, r), Vector3(r, orlo, r), Vector3(r, orlo, -r), Vector3(-r, orlo, -r)]
+			for n in 4:
+				var a: Vector3 = c + q[n]
+				var b: Vector3 = c + q[(n + 1) % 4]
+				var cima := c + Vector3(0, 3.05, 0)
+				var giu := Vector3(0, 0.2, 0)
+				_quadro(st, a, b, cima, cima, tela)
+				_quadro(st, b, a, cima, cima, tela.darkened(0.35))             # da sotto
+				_quadro(st, a - giu, b - giu, b, a, tela.darkened(0.06))
+				_quadro(st, b - giu, a - giu, a, b, tela.darkened(0.3))
+			_scatola(st, c + Vector3(-0.85, 0.7, -0.35), c + Vector3(0.85, 0.75, 0.35), Color(0.36, 0.26, 0.19))
+			for s in [-0.75, 0.6]:
+				_scatola(st, c + Vector3(s, 0.0, -0.2), c + Vector3(s + 0.15, 0.7, 0.2), Color(0.2, 0.18, 0.17))
+				for l in [-0.95, 0.55]:
+					_scatola(st, c + Vector3(s - 0.1, 0.0, l), c + Vector3(s + 0.32, 0.45, l + 0.4), Color(0.55, 0.42, 0.3))
+	var x := 0.1
+	while x < lungo - 1.2:                                         # vasi con la siepe
+		_scatola(st, Vector3(x, z, 5.45), Vector3(x + 1.2, z + 0.42, 5.8), Color(0.42, 0.4, 0.38))
+		_scatola(st, Vector3(x + 0.05, z + 0.42, 5.5), Vector3(x + 1.15, z + 0.95, 5.75), Color(0.2, 0.33, 0.15))
+		x += 1.65
+	return st.commit()
+
+
+## Un pezzo di ringhiera da `a` a `b` (piedi), alto `alta`: u = metri, v = la fascia dell'immagine.
+static func _telo(st: SurfaceTool, t: Transform3D, a: Vector3, b: Vector3, alta: float, v: Vector2) -> void:
+	var su := Vector3(0, alta, 0)
+	var u := maxf(1.0, roundf(a.distance_to(b))) if a.distance_to(b) > 1.0 else a.distance_to(b)
+	st.set_normal(t.basis * (b - a).cross(Vector3.UP).normalized())
+	for p: Array in [[a, 0.0, v.y], [b + su, u, v.x], [b, u, v.y], [a, 0.0, v.y], [a + su, 0.0, v.x], [b + su, u, v.x]]:
+		st.set_uv(Vector2(float(p[1]), float(p[2])))
+		st.add_vertex(t * (p[0] as Vector3))
 
 
 static func _scatola(st: SurfaceTool, a: Vector3, b: Vector3, col: Color) -> void:

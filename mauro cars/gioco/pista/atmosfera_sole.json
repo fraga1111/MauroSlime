@@ -1,5 +1,5 @@
 {
- "_note": "ATMOSFERA SOLE (menu OPZIONI -> TEMPO), la legge scripts/pista/atmosfera.gd a ogni partenza. Colori [rosso, verde, blu] da 0 a 1. cielo_luce = quanto e' chiaro il cielo; ambiente_* = luce nelle ombre (ambiente_cielo 0 = tutta del colore scelto, 1 = tutta del cielo); sole_gradi = [inclinazione (negativa = dall'alto), direzione, 0]: se cambia, rifai python tools/cielo.py; foschia = [metri dove comincia, metri dove copre tutto]; bagliore = alone sulle cose molto chiare; bagnato, pioggia, notte: vedi atmosfera_pioggia.json. Luce CALDA voluta (tonalita agx).",
+ "_note": "ATMOSFERA GIORNO (menu GIOCA OFFLINE o OPZIONI -> CIELO), la legge scripts/pista/atmosfera.gd a ogni partenza. Colori [rosso, verde, blu] da 0 a 1. cielo_luce = quanto e' chiaro il cielo; ambiente_* = luce nelle ombre (ambiente_cielo 0 = tutta del colore scelto, 1 = tutta del cielo); sole_gradi = [inclinazione (negativa = dall'alto), direzione, 0]: se cambia, rifai python tools/cielo.py; foschia = [metri dove comincia, metri dove copre tutto]; bagliore = alone intorno alle cose chiare, da bagliore_soglia in su; bagliore_velo = un po' di alone su tutta l'immagine; bagnato, pioggia, notte: vedi atmosfera_pioggia.json. Luce CALDA voluta (tonalita agx).",
  "ambiente_colore": [0.94, 0.89, 0.81],
  "ambiente_energia": 0.62,
  "nebbia_colore": [0.7, 0.76, 0.84],
@@ -10,12 +10,13 @@
  "luminosita": 1.0,
  "contrasto": 1.1,
  "saturazione": 1.12,
- "bagliore": 0.35,
+ "bagliore": 0.6,
  "tonalita": "agx",
  "cielo": "sole",
  "cielo_luce": 1.0,
  "cielo_tinta": [0.86, 0.96, 1.12],
  "ambiente_cielo": 0.28,
  "foschia": [150, 430],
- "bagliore_soglia": 1.15
+ "bagliore_soglia": 1.0,
+ "bagliore_velo": 0.07
 }

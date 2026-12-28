@@ -96,7 +96,7 @@ func _foglio(mesh: PrimitiveMesh, dove: Vector3, grande: Vector3, mat: Material)
 func luce_vera(dati: Dictionary) -> void:
 	_faro = SpotLight3D.new()
 	_faro.position = Vector3(0, float(dati["altezza"]) * 0.45, -float(dati.get("davanti", 1.9)) - 0.1)
-	_faro.rotation_degrees.x = -5.0
+	_faro.rotation_degrees.x = -11.0
 	_faro.spot_angle = 34.0
 	_faro.spot_angle_attenuation = 0.8
 	_faro.spot_range = 42.0

@@ -138,22 +138,26 @@ const TIFOSI_OGNI := 1          # 1 = tutti i gruppi di percorso.json, 2 = uno s
 ## Preset del menu (OPZIONI -> GRAFICA), li applica scripts/qualita.gd:
 ##   scala = risoluzione 3D minima e massima; msaa = bordi lisci (0 no, 1 = 2x, 2 = 4x); ombre = metri fin dove il sole
 ##   fa ombra; fasce = precisione delle ombre (0 = 1 fascia, 1 = 2, 2 = 4); ombre_px = grandezza della loro texture;
-##   asfalto = materiali nuovi di strada, muri, mare (false = quelli vecchi); difetti = metri fin dove si vedono crepe,
+##   asfalto = strada nuova, muri = materiali nuovi di muri, suolo, mare (false = quelli vecchi); bagliore = alone delle luci; difetti = metri fin dove si vedono crepe,
 ##   buche...; vissuto = lo stesso per cavi, cassonetti, manifesti, foglie; lampade = lampioni che illuminano davvero
 ##   (quando è buio); gocce = righe di pioggia; banchi = foschia bassa a chiazze; lente = effetti dell'obiettivo; sonde = riflessi della strada sulle macchine
 ## ALTO usa il renderer Forward+ (ombre negli angoli, riflessi veri sul bagnato, luce nella foschia, TAA): il gioco si
 ## riavvia da solo per accenderlo (main.gd _motore_giusto).
 const GRAFICA := {
-	"BASSO": {"scala": [0.5, 0.7], "msaa": 0, "ombre": 50.0, "fasce": 0, "ombre_px": 1024, "asfalto": false, "difetti": 70.0,
+	"BASSO": {"scala": [0.45, 0.7], "muri": true, "bagliore": true, "msaa": 0, "ombre": 50.0, "fasce": 0, "ombre_px": 1024, "asfalto": false, "difetti": 70.0,
 			"vissuto": 0.0, "lampade": 0, "gocce": 350, "banchi": false, "lente": false, "sonde": false},
-	"MEDIO": {"scala": [0.62, 0.85], "msaa": 1, "ombre": 90.0, "fasce": 1, "ombre_px": 2048, "asfalto": true, "difetti": 120.0,
+	"MEDIO": {"scala": [0.62, 0.85], "muri": true, "bagliore": true, "msaa": 1, "ombre": 90.0, "fasce": 1, "ombre_px": 2048, "asfalto": true, "difetti": 120.0,
 			"vissuto": 80.0, "lampade": 4, "gocce": 1300, "banchi": true, "lente": true, "sonde": true},
-	"ALTO": {"scala": [0.67, 1.0], "msaa": 2, "ombre": 140.0, "fasce": 2, "ombre_px": 4096, "asfalto": true, "difetti": 220.0,
+	"ALTO": {"scala": [0.67, 1.0], "muri": true, "bagliore": true, "msaa": 2, "ombre": 140.0, "fasce": 2, "ombre_px": 4096, "asfalto": true, "difetti": 220.0,
 			"vissuto": 130.0, "lampade": 10, "gocce": 2200, "banchi": true, "lente": true, "sonde": true},
 }
-## Schede video molto lente: se il computer ne ha un'altra (quella dentro al processore) il gioco riparte da solo su
-## quella (main.gd _scheda_giusta). Misurato: GT 710 = 42-59 FPS, Intel UHD 770 dello stesso PC = 60 fissi.
+## Schede video molto lente: partono da BASSO. Il gioco resta sulla scheda scelta da Godot (di solito quella del monitor):
+## disegnare su un'altra vuol dire copiare ogni fotogramma da una scheda all'altra, e sul monitor vero andava sotto i 15
+## FPS (GT 710 + Intel, segnalato dall'utente). Passa sull'altra solo se l'ultima gara qui stava sotto FPS_CAMBIA_SCHEDA
+## (main.gd _scheda_giusta). Misurato sulla GT 710 a 1080p: MEDIO 19 FPS, BASSO 50.
 const SCHEDE_LENTE := ["GT 710", "GT 705", "GT 720", "GT 730", "GT 610", "GT 620", "GT 630", "R5 230", "HD 5450", "HD 6450"]
+const FPS_CAMBIA_SCHEDA := 30.0
+const FPS_ALLEGGERISCI := 40.0     # sotto, con la risoluzione già al minimo per 6 s: si passa da soli a BASSO (se la grafica non l'ha scelta il giocatore)
 const QUALITA_AUTO := true         # in gara la risoluzione 3D si abbassa da sola se gli FPS scendono
 const QUALITA_FPS := [54, 59]      # sotto il primo: risoluzione più bassa; sopra il secondo: torna su
 
@@ -171,6 +175,7 @@ const MOLLA_FRENA := 9.0
 const VISSUTO := 1.0                 # quanta roba in giro: cavi, cassonetti, cartelli, manifesti, foglie (0 = niente)
 const FINESTRE_ACCESE := 0.62        # parte delle finestre di pista/citta.json accese quando è buio
 const LAMPIONE_LUCE := 9.0           # forza dei lampioni veri
+const LANTERNE_OGNI := 26.0          # metri tra le luci appese tra i palazzi o ai muri, dove la mappa non ha lampioni (0 = niente)
 const POLVERE := 0.55                # sporco sulle macchine (0 = appena lavate)
 const SONDE_OGNI := 72.0             # metri tra un punto e l'altro dove si "fotografano" i riflessi (al massimo 60 punti)
 

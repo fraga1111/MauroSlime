@@ -116,7 +116,26 @@ for p in lam:                                                      # lampade dop
     if all(np.linalg.norm(p - s) > 2.5 for s in scelti):
         scelti.append(p)
 # ---------------- finestre
-foto = [(np.array(m["a"]), np.array(m["b"])) for m in json.loads((QUI / "facciate/facciate.json").read_text(encoding="utf8"))["muri"]]
+FACCIATE = json.loads((QUI / "facciate/facciate.json").read_text(encoding="utf8"))
+foto = [(np.array(m["a"]), np.array(m["b"])) for m in FACCIATE["muri"]]
+
+
+def in_aria(q, alto):
+    """La finestra stava nei piani che facciate.gd toglie ("abbassa"): resterebbe accesa nel cielo."""
+    for d in FACCIATE["abbassa"]:
+        p = np.array(d["pianta"]) * [1, -1]
+        r = np.roll(p, -1, 0)
+        if alto < d.get("pulisci", d["a"]):
+            continue
+        t = np.clip(((q - p) * (r - p)).sum(1) / np.maximum(((r - p) ** 2).sum(1), 1e-6), 0, 1)
+        vicino = np.linalg.norm(p + t[:, None] * (r - p) - q, axis=1).min() < d.get("margine", 0.45)
+        taglia = (p[:, 1] > q[1]) != (r[:, 1] > q[1])
+        x = p[:, 0] + (q[1] - p[:, 1]) / np.where(r[:, 1] == p[:, 1], 1e-9, r[:, 1] - p[:, 1]) * (r[:, 0] - p[:, 0])
+        if vicino or (taglia & (q[0] < x)).sum() % 2:
+            return True
+    return False
+
+
 rnd = np.random.default_rng(7)
 fin = []
 for v, f in pezzi(("finestra", "q_fin_")):
@@ -141,7 +160,7 @@ for v, f in pezzi(("finestra", "q_fin_")):
         n = n if n @ verso > 0 else -n
         spesso = (p @ n).max()
         q = m[[0, 2]]
-        cieco = False
+        cieco = in_aria(q, m[1])
         for a, bb in foto:                                         # lì davanti ora c'è una facciata dalla foto
             a2, b2 = a * [1, -1], bb * [1, -1]
             t = np.clip((q - a2) @ (b2 - a2) / max((b2 - a2) @ (b2 - a2), 1e-6), 0, 1)
@@ -152,6 +171,15 @@ for v, f in pezzi(("finestra", "q_fin_")):
             continue
         q = q + n * (spesso + 0.02)
         fin.append([q[0], m[1], q[1], largo, alta, np.arctan2(n[0], n[1])])
+rnd = np.random.default_rng(11)
+for m in FACCIATE["muri"]:                                         # vetri delle facciate disegnate (facciate_corso.py)
+    a, b = np.array(m["a"]) * [1, -1], np.array(m["b"]) * [1, -1]
+    u = (b - a) / np.linalg.norm(b - a)
+    n = np.array([-u[1], u[0]])
+    for x, y, w, h in m.get("luci", []):
+        q = a + u * x + n * (m["stacco"] + 0.02)
+        if rnd.random() < ACCESE and albero.query(q)[0] < VICINO:
+            fin.append([q[0], y, q[1], w, h, np.arctan2(n[0], n[1])])
 tondo = lambda l, n: [[round(float(x), n) for x in t] for t in l]
 (QUI / "pista/citta.json").write_text(json.dumps({"_note": "scritto da tools/citta_viva.py", "lampioni": tondo(scelti, 2),
         "finestre": tondo(fin, 2)}, separators=(",", ":")), encoding="utf8")

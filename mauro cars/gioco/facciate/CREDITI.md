@@ -16,7 +16,7 @@ da queste foto di Wikimedia Commons e sono distribuite con la stessa licenza, CC
 
 ## Murat
 
-`piccinni*`, `pesce_*`, `rinascente_*`, `diana_*`, `calefati_*`, `atti*`, `marroccoli`, `acquedotto_*`, `argiro*`, `stoppelli*`, `corso22*`:
+`piccinni*`, `pesce_*`, `rinascente_*`, `diana_*`, `calefati_*`, `atti*`, `marroccoli`, `acquedotto_*`, `argiro*`, `stoppelli*`, `corso22*`, `corso_civico22*`:
 ricavate allo stesso modo dalle foto qui sotto, stessa licenza CC BY-SA 4.0.
 
 | File | Titolo | Autore | Licenza | Pagina |
@@ -42,3 +42,7 @@ ricavate allo stesso modo dalle foto qui sotto, stessa licenza CC BY-SA 4.0.
 | corso22.jpg | Immeuble 22-24-26 Corso Vittorio Emanuele II - Bari (IT75) - 2026-10-25 - 1.jpg | Chabe01 | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Immeuble_22-24-26_Corso_Vittorio_Emanuele_II_-_Bari_(IT75)_-_2026-10-25_-_1.jpg |
 
 Cielo (sole e pioggia): HDRI "Kloofendal 48d Partly Cloudy (Pure Sky)" e "Kloofendal Overcast (Pure Sky)" di Poly Haven, CC0, https://polyhaven.com/hdris
+
+## Corso Vittorio Emanuele
+
+Tutte le altre `corso_*` sono disegnate da zero (`tools/facciate_corso.py`), senza pixel di foto altrui.

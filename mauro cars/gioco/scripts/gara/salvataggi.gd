@@ -2,7 +2,8 @@ extends RefCounted
 ## IMPOSTAZIONI E RECORD, salvati in user://mauro_cars.json
 ## (su Windows: %APPDATA%\Godot\app_userdata\Mauro Cars\mauro_cars.json).
 ##   impostazioni: macchina, colore, giri, bot, difficolta, camera, volume, schermo_intero, ultimo_ip, grafica,
-##     scheda_provata (vedi main.gd _scheda_giusta)
+##     grafica_scelta (l'ha scelta il giocatore nel menu?), grafica_auto (preset deciso dal gioco per ogni scheda video),
+##     schede (FPS medi dell'ultima gara per ogni scheda video): vedi main.gd _scheda_giusta e _grafica_automatica
 ##   (nei record e nelle ultime gare la chiave "pilota" è l'auto con cui si è corso)
 ##   record: giro più veloce di sempre; gara più veloce per numero di giri; vittorie e gare fatte; ultime gare
 
@@ -12,7 +13,7 @@ const STORICO_MAX := 40
 const IMPOSTAZIONI := {
 	"macchina": "parente_agile", "colore": 0, "giri": 3, "bot": 5, "difficolta": "MEDIA",
 	"camera": 0, "volume": 0.7, "schermo_intero": false, "ultimo_ip": "",
-	"grafica": "MEDIO", "tempo": "SOLE", "scheda_provata": false,
+	"grafica": "MEDIO", "tempo": "GIORNO", "grafica_scelta": null, "grafica_auto": {}, "schede": {},
 }
 
 static var _dati := {}
@@ -34,6 +35,8 @@ static func _carica() -> void:
 		for k in IMPOSTAZIONI:
 			if not imp.has(k):
 				imp[k] = IMPOSTAZIONI[k]
+		if String(imp["tempo"]) == "SOLE":                 # si chiamava così prima che ci fosse la NOTTE
+			imp["tempo"] = "GIORNO"
 
 
 static func _salva() -> void:
